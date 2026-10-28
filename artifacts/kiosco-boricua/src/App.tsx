@@ -1,0 +1,392 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Bell, Check, ChevronLeft, Coins, CupSoda, Flower2, House, Pause, Play, RotateCw, Settings, ShoppingBasket, Sparkles, Volume2, VolumeX, Wheat, X } from 'lucide-react';
+
+type Category = 'starch' | 'fried' | 'drink' | 'dessert' | 'sauce' | 'side';
+type Food = { id: string; es: string; en: string; category: Category; icon: 'rice' | 'plantain' | 'meat' | 'juice' | 'coconut' | 'cake' | 'bowl' | 'soup'; supply: string };
+type Slot = { category: Category; foodId: string };
+type Supply = { id: string; es: string; en: string; icon: string; qty: number; max: number; cost: number; pack: number };
+type Save = { score: number; highScore: number; coins: number; orders: number; stage: number; stageOrders: number; level: number; inventory: Supply[]; language: 'es' | 'en'; sound: boolean; music: boolean };
+
+const ART = '/game-art/';
+const character = `${ART}Main_character_1793160666366.png`;
+const FOOD: Food[] = [
+  { id: 'arroz', es: 'Arroz con Gandules', en: 'Rice with Pigeon Peas', category: 'starch', icon: 'rice', supply: 'rice' },
+  { id: 'mofongo', es: 'Mofongo', en: 'Mofongo', category: 'starch', icon: 'bowl', supply: 'plantain' },
+  { id: 'tostones', es: 'Tostones', en: 'Fried Green Plantains', category: 'starch', icon: 'plantain', supply: 'plantain' },
+  { id: 'maduros', es: 'Maduros', en: 'Sweet Fried Plantains', category: 'starch', icon: 'plantain', supply: 'plantain' },
+  { id: 'chicharron', es: 'Chicharrón', en: 'Pork Cracklings', category: 'fried', icon: 'meat', supply: 'pork' },
+  { id: 'carne', es: 'Carne Frita', en: 'Fried Pork', category: 'fried', icon: 'meat', supply: 'pork' },
+  { id: 'pollo', es: 'Chicharrones de Pollo', en: 'Chicken Cracklings', category: 'fried', icon: 'meat', supply: 'pork' },
+  { id: 'albondigas', es: 'Albóndigas Fritas', en: 'Fried Meatballs', category: 'fried', icon: 'meat', supply: 'pork' },
+  { id: 'parcha', es: 'Jugo de Parcha', en: 'Passion Fruit Juice', category: 'drink', icon: 'juice', supply: 'fruit' },
+  { id: 'coco', es: 'Agua de Coco', en: 'Coconut Water', category: 'drink', icon: 'coconut', supply: 'fruit' },
+  { id: 'pina', es: 'Jugo de Piña', en: 'Pineapple Juice', category: 'drink', icon: 'juice', supply: 'fruit' },
+  { id: 'malta', es: 'Malta', en: 'Malta', category: 'drink', icon: 'juice', supply: 'fruit' },
+  { id: 'flan', es: 'Flan de Leche', en: 'Milk Flan', category: 'dessert', icon: 'cake', supply: 'dairy' },
+  { id: 'flancoco', es: 'Flan de Coco', en: 'Coconut Flan', category: 'dessert', icon: 'cake', supply: 'dairy' },
+  { id: 'tembleque', es: 'Tembleque', en: 'Tembleque Coconut Pudding', category: 'dessert', icon: 'cake', supply: 'dairy' },
+  { id: 'arrozdulce', es: 'Arroz con Dulce', en: 'Puerto Rican Rice Pudding', category: 'dessert', icon: 'bowl', supply: 'dairy' },
+  { id: 'mayoketchup', es: 'Mayoketchup', en: 'Mayoketchup', category: 'sauce', icon: 'soup', supply: 'seasoning' },
+  { id: 'salsaajo', es: 'Salsa de Ajo', en: 'Garlic Sauce', category: 'sauce', icon: 'soup', supply: 'seasoning' },
+  { id: 'ensalada', es: 'Ensalada de Coditos', en: 'Macaroni Salad', category: 'side', icon: 'bowl', supply: 'dairy' },
+  { id: 'habichuelas', es: 'Habichuelas Guisadas', en: 'Stewed Beans', category: 'side', icon: 'soup', supply: 'rice' },
+];
+const CATEGORY: Record<Category, { es: string; en: string; color: string }> = {
+  starch: { es: 'Vianda', en: 'Starch', color: 'yellow' }, fried: { es: 'Fritura', en: 'Fried', color: 'coral' },
+  drink: { es: 'Bebida', en: 'Drink', color: 'blue' }, dessert: { es: 'Postre', en: 'Dessert', color: 'pink' },
+  sauce: { es: 'Salsa', en: 'Sauce', color: 'green' }, side: { es: 'Acompañante', en: 'Side', color: 'violet' },
+};
+const INITIAL_SUPPLIES: Supply[] = [
+  { id: 'rice', es: 'Arroz de grano mediano', en: 'Medium grain rice', icon: '◉', qty: 18, max: 30, cost: 8, pack: 10 },
+  { id: 'plantain', es: 'Plátanos verdes', en: 'Green plantains', icon: '⌁', qty: 14, max: 30, cost: 10, pack: 10 },
+  { id: 'pork', es: 'Pernil de cerdo', en: 'Pork shoulder', icon: '✦', qty: 12, max: 24, cost: 13, pack: 8 },
+  { id: 'fruit', es: 'Frutas frescas', en: 'Fresh fruit', icon: '✿', qty: 16, max: 30, cost: 7, pack: 10 },
+  { id: 'dairy', es: 'Leche y coco', en: 'Milk & coconut', icon: '◌', qty: 13, max: 24, cost: 9, pack: 8 },
+  { id: 'seasoning', es: 'Especias criollas', en: 'Island seasonings', icon: '✧', qty: 10, max: 20, cost: 6, pack: 8 },
+];
+const CONFIG = { stageOrders: [10, 15, 25, 35, 50], stagesPerLevel: 5, basePoints: 100, maxSpeedBonus: 100, coinsPerOrder: 18, lowStock: 5, alertSeconds: 55 };
+const DEFAULT: Save = { score: 0, highScore: 0, coins: 120, orders: 0, stage: 1, stageOrders: 0, level: 1, inventory: INITIAL_SUPPLIES, language: 'es', sound: true, music: true };
+const TEXT = {
+  es: { front: 'MOSTRADOR', frontSub: 'ATENDEMOS TU ORDEN', back: 'ALMACÉN', backSub: 'REPÓN LOS SUMINISTROS', play: 'JUGAR', take: '¡Una orden para llevar!', ticket: 'ORDEN DE LA CASA', complete: '¡LISTA PARA SERVIR!', next: 'Siguiente cliente', pause: 'Pausa', resume: 'Seguir jugando', settings: 'Ajustes', sound: 'Efectos', music: 'Música', language: 'Idioma', return: 'Volver al mostrador', buy: 'Comprar suministros', total: 'Total de compra', after: 'Te quedan', insufficient: 'Te faltan monedas para esta compra', stock: 'Existencia', status: 'ESTADO', purchase: 'COMPRA', coins: 'MONEDAS', itemUnit: 'platos', outOfStock: 'SIN EXISTENCIA', enough: 'SUFICIENTE', lowStatus: 'BAJO', criticalStatus: 'CRÍTICO', outStatus: 'AGOTADO', stage: 'ETAPA', level: 'NIVEL', orders: 'órdenes', low: '¡OJO! Se están acabando', restock: 'Visita el almacén', restockBonus: '¡BONO DE SUMINISTRO!', continue: 'Continuar', stageComplete: '¡ETAPA COMPLETA!', levelComplete: '¡NIVEL COMPLETO!', newStage: 'Nueva etapa', reset: 'Borrar partida guardada', resetConfirm: '¿Borrar todo el progreso?', restartStage: 'Reiniciar etapa', restartConfirm: '¿Reiniciar la etapa actual? Se borrará su progreso.', returnHome: 'Volver al inicio', rotate: 'GIRA TU DISPOSITIVO', rotateSub: 'Pon tu teléfono de lado para atender el kiosco.', served: 'ÓRDENES SERVIDAS', customers: 'En la fila', choose: 'Toca cada plato para completar la orden', ready: 'Servir orden', pauseTitle: 'Un pequeño descanso', lost: '¡Ese cliente tuvo que irse!', bonus: '¡Buen trabajo!', closed: 'Cierra esta ventana para volver al juego' },
+  en: { front: 'FRONT COUNTER', frontSub: 'TAKE CUSTOMER ORDERS', back: 'STOCKROOM', backSub: 'KEEP THE GOOD STUFF COMING', play: 'PLAY', take: 'One order, coming right up!', ticket: 'HOUSE SPECIAL', complete: 'READY TO SERVE!', next: 'Next customer', pause: 'Paused', resume: 'Keep playing', settings: 'Settings', sound: 'Sound effects', music: 'Music', language: 'Language', return: 'Back to the counter', buy: 'Buy supplies', total: 'Purchase total', after: 'Coins after', insufficient: 'Not enough coins for this purchase', stock: 'In stock', status: 'STATUS', purchase: 'BUY', coins: 'COINS', itemUnit: 'items', outOfStock: 'OUT OF STOCK', enough: 'ENOUGH', lowStatus: 'LOW', criticalStatus: 'CRITICAL', outStatus: 'OUT', stage: 'STAGE', level: 'LEVEL', orders: 'orders', low: 'Heads up! Running low', restock: 'Visit the stockroom', restockBonus: 'SUPPLY BONUS!', continue: 'Continue', stageComplete: 'STAGE COMPLETE!', levelComplete: 'LEVEL COMPLETE!', newStage: 'Next stage', reset: 'Reset saved game', resetConfirm: 'Clear all game progress?', restartStage: 'Restart stage', restartConfirm: 'Restart this stage? Current stage progress will be cleared.', returnHome: 'Return home', rotate: 'TURN YOUR DEVICE SIDEWAYS', rotateSub: 'Rotate your phone to run the kiosk.', served: 'ORDERS SERVED', customers: 'In line', choose: 'Tap each dish to fill the order', ready: 'Serve order', pauseTitle: 'Take a little break', lost: 'That customer had to leave!', bonus: 'Nice work!', closed: 'Close this window to return to the game' },
+};
+const icons = { rice: Wheat, plantain: Flower2, meat: Sparkles, juice: CupSoda, coconut: CupSoda, cake: Flower2, bowl: ShoppingBasket, soup: ShoppingBasket };
+let gameAudio: AudioContext | null = null;
+function playTone(enabled: boolean, frequency: number, duration = 0.12, volume = 0.055) {
+  if (!enabled || typeof window === 'undefined' || !window.AudioContext) return;
+  try {
+    gameAudio ||= new window.AudioContext();
+    if (gameAudio.state === 'suspended') void gameAudio.resume();
+    const oscillator = gameAudio.createOscillator();
+    const gain = gameAudio.createGain();
+    oscillator.type = 'sine';
+    oscillator.frequency.value = frequency;
+    gain.gain.setValueAtTime(volume, gameAudio.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, gameAudio.currentTime + duration);
+    oscillator.connect(gain);
+    gain.connect(gameAudio.destination);
+    oscillator.start();
+    oscillator.stop(gameAudio.currentTime + duration);
+  } catch { /* audio is an optional enhancement */ }
+}
+function newOrder(level: number): Slot[] {
+  const cats: Category[] = ['starch', 'fried', 'drink', 'dessert', ...(level >= 2 ? ['sauce' as Category] : []), ...(level >= 3 ? ['side' as Category] : [])];
+  return cats.map((category) => {
+    const items = FOOD.filter((f) => f.category === category);
+    return { category, foodId: items[Math.floor(Math.random() * items.length)].id };
+  });
+}
+function loadSave(): Save {
+  try {
+    const raw = localStorage.getItem('kiosco-boricua-save-v1');
+    if (raw) return { ...DEFAULT, ...JSON.parse(raw), stageOrders: JSON.parse(raw).stageOrders ?? 0, inventory: JSON.parse(raw).inventory ?? INITIAL_SUPPLIES };
+  } catch { /* use fresh local game */ }
+  return DEFAULT;
+}
+function loadSession() {
+  try {
+    const raw = localStorage.getItem('kiosco-boricua-session-v1');
+    if (raw) return JSON.parse(raw) as { order?: Slot[]; placed?: Record<number, boolean>; timeLeft?: number; room?: 'front' | 'back' };
+  } catch { /* start a fresh customer order */ }
+  return {};
+}
+function FoodIcon({ food, size = 'large' }: { food: Food; size?: 'large' | 'small' }) {
+  const Icon = icons[food.icon];
+  return <span className={`food-art ${food.icon} ${size}`} aria-hidden="true"><Icon size={size === 'large' ? 31 : 19} strokeWidth={1.8} /></span>;
+}
+function App() {
+  const [save, setSave] = useState<Save>(loadSave);
+  const [screen, setScreen] = useState<'home' | 'game'>('home');
+  const [room, setRoom] = useState<'front' | 'back'>(() => loadSession().room || 'front');
+  const [order, setOrder] = useState<Slot[]>(() => loadSession().order || newOrder(loadSave().level));
+  const [placed, setPlaced] = useState<Record<number, boolean>>(() => loadSession().placed || {});
+  const [timeLeft, setTimeLeft] = useState(() => loadSession().timeLeft || 36);
+  const [paused, setPaused] = useState(false);
+  const [modal, setModal] = useState<'settings' | 'pause' | 'stage' | 'level' | null>(null);
+  const [orientation, setOrientation] = useState(typeof window !== 'undefined' && window.innerWidth < window.innerHeight);
+  const [alert, setAlert] = useState(false);
+  const [supplyBonusPending, setSupplyBonusPending] = useState(false);
+  const [alertTime, setAlertTime] = useState(CONFIG.alertSeconds);
+  const [purchase, setPurchase] = useState<Record<string, number>>({});
+  const [toast, setToast] = useState('');
+  const [errorSlot, setErrorSlot] = useState<number | null>(null);
+  const [celebrating, setCelebrating] = useState(false);
+  const [dragItem, setDragItem] = useState<string | null>(null);
+  const [dragPoint, setDragPoint] = useState({ x: 0, y: 0 });
+  const [selected, setSelected] = useState<string | null>(null);
+  const timer = useRef<number | undefined>(undefined);
+  const alertRef = useRef<number | undefined>(undefined);
+  const t = TEXT[save.language];
+  useEffect(() => { document.documentElement.lang = save.language; }, [save.language]);
+
+  const patchSave = useCallback((patch: Partial<Save>) => setSave((prev) => ({ ...prev, ...patch })), []);
+  useEffect(() => { localStorage.setItem('kiosco-boricua-save-v1', JSON.stringify(save)); }, [save]);
+  useEffect(() => { localStorage.setItem('kiosco-boricua-session-v1', JSON.stringify({ order, placed, timeLeft, room })); }, [order, placed, timeLeft, room]);
+  useEffect(() => {
+    const check = () => setOrientation(window.innerWidth < window.innerHeight);
+    window.addEventListener('resize', check);
+    window.addEventListener('orientationchange', check);
+    return () => { window.removeEventListener('resize', check); window.removeEventListener('orientationchange', check); };
+  }, []);
+  useEffect(() => {
+    if (screen !== 'game' || paused || modal || room !== 'front' || orientation || celebrating) return;
+    timer.current = window.setInterval(() => setTimeLeft((v) => Math.max(0, v - 1)), 1000);
+    return () => window.clearInterval(timer.current);
+  }, [screen, paused, modal, room, orientation, celebrating]);
+  useEffect(() => {
+    if (timeLeft !== 0 || room !== 'front' || screen !== 'game' || paused || celebrating) return;
+    setToast(t.lost);
+    window.setTimeout(() => {
+      setOrder(newOrder(save.level)); setPlaced({}); setTimeLeft(Math.max(25, 36 - save.level)); setToast('');
+    }, 1250);
+  }, [timeLeft, room, screen, paused, celebrating, save.level, t.lost]);
+  useEffect(() => {
+    if (!alert && !supplyBonusPending) return;
+    alertRef.current = window.setInterval(() => setAlertTime((v) => Math.max(0, v - 1)), 1000);
+    return () => window.clearInterval(alertRef.current);
+  }, [alert, room, supplyBonusPending]);
+  useEffect(() => {
+    if ((!alert && !supplyBonusPending) || alertTime > 0) return;
+    setAlert(false); setSupplyBonusPending(false); setAlertTime(CONFIG.alertSeconds);
+  }, [alert, alertTime, supplyBonusPending]);
+  useEffect(() => {
+    if (room !== 'front' || screen !== 'game') return;
+    const low = save.inventory.some((s) => s.qty <= s.max * 0.28);
+    if (low && !alert) { setAlert(true); setAlertTime(CONFIG.alertSeconds); }
+  }, [save.inventory, room, screen, alert]);
+  useEffect(() => {
+    if (screen !== 'game' || !save.music || paused || orientation) return;
+    const notes = [392, 494, 587, 494, 440, 523, 659, 523];
+    let note = 0;
+    const musicLoop = window.setInterval(() => {
+      playTone(true, notes[note++ % notes.length], 0.26, 0.012);
+    }, 820);
+    return () => window.clearInterval(musicLoop);
+  }, [screen, save.music, paused, orientation]);
+  const categories: Category[] = useMemo(() => ['starch', 'fried', 'drink', 'dessert', ...(save.level >= 2 ? ['sauce' as Category] : []), ...(save.level >= 3 ? ['side' as Category] : [])], [save.level]);
+  const stageGoal = CONFIG.stageOrders[Math.min(save.stage - 1, CONFIG.stageOrders.length - 1)];
+  const progress = save.stageOrders;
+  const orderComplete = order.length > 0 && order.every((_, i) => placed[i]);
+  const stockStatus = (s: Supply) => s.qty === 0 ? 'OUT' : s.qty <= 3 ? 'CRITICAL' : s.qty <= 7 ? 'LOW' : 'ENOUGH';
+  const placeFood = (foodId: string, slotIndex: number) => {
+    if (placed[slotIndex] || paused || modal) return;
+    const food = FOOD.find((f) => f.id === foodId);
+    if (!food || food.category !== order[slotIndex]?.category || foodId !== order[slotIndex]?.foodId) {
+      playTone(save.sound, 165, .2, .06);
+      setErrorSlot(slotIndex); window.setTimeout(() => setErrorSlot(null), 600); setSelected(null); return;
+    }
+    playTone(save.sound, 620, .12);
+    setPlaced((prev) => ({ ...prev, [slotIndex]: true }));
+    setSelected(null);
+  };
+  const finishOrder = () => {
+    if (!orderComplete || celebrating) return;
+    playTone(save.sound, 784, .3, .07);
+  const speed = Math.round((timeLeft / Math.max(1, 36 - save.level + 1)) * CONFIG.maxSpeedBonus);
+    const points = CONFIG.basePoints + speed;
+    const useBySupply = new Map<string, number>();
+    order.forEach((slot) => {
+      const food = FOOD.find((f) => f.id === slot.foodId)!;
+      useBySupply.set(food.supply, (useBySupply.get(food.supply) || 0) + 1);
+    });
+    const inventory = save.inventory.map((item) => ({ ...item, qty: Math.max(0, item.qty - (useBySupply.get(item.id) || 0)) }));
+    const served = save.orders + 1;
+    const nextProgress = save.stageOrders + 1;
+    const doneStage = nextProgress >= stageGoal;
+    const doneLevel = doneStage && save.stage >= CONFIG.stagesPerLevel;
+    patchSave({ score: save.score + points, highScore: Math.max(save.highScore, save.score + points), coins: save.coins + CONFIG.coinsPerOrder, orders: served, stageOrders: doneStage ? 0 : nextProgress, stage: doneStage ? (doneLevel ? 1 : save.stage + 1) : save.stage, level: doneLevel ? save.level + 1 : save.level, inventory });
+    setCelebrating(true);
+    setToast(`+${points} pts  ·  +${CONFIG.coinsPerOrder} coins`);
+    window.setTimeout(() => {
+      setToast('');
+      if (doneLevel) setModal('level');
+      else if (doneStage) setModal('stage');
+      else { setOrder(newOrder(save.level)); setPlaced({}); setTimeLeft(Math.max(25, 36 - save.level)); }
+      setCelebrating(false);
+    }, 1050);
+  };
+  useEffect(() => { if (orderComplete) finishOrder(); }, [orderComplete]);
+  const startGame = () => { playTone(save.sound, 523, .16, .05); setScreen('game'); setModal(null); setPaused(false); };
+  const openBack = () => { if (alert) setSupplyBonusPending(true); setRoom('back'); setAlert(false); setPurchase({}); setToast(''); };
+  const totalPurchase = save.inventory.reduce((sum, s) => sum + (purchase[s.id] || 0) * s.cost, 0);
+  const completePurchase = () => {
+    if (totalPurchase <= 0 || totalPurchase > save.coins) return;
+    const inventory = save.inventory.map((s) => ({ ...s, qty: Math.min(s.max, s.qty + (purchase[s.id] || 0) * s.pack) }));
+    const earnedBonus = supplyBonusPending && alertTime > 0;
+    playTone(save.sound, 660, .16, .05);
+    patchSave({ inventory, coins: save.coins - totalPurchase + (earnedBonus ? 12 : 0), score: save.score + (earnedBonus ? 60 : 0) });
+    setPurchase({});
+    setToast(earnedBonus ? t.restockBonus : t.bonus);
+    setAlert(false); setSupplyBonusPending(false); setAlertTime(CONFIG.alertSeconds);
+    window.setTimeout(() => setToast(''), 2000);
+  };
+  const togglePause = () => { setPaused(true); setModal('pause'); };
+  const resume = () => { setPaused(false); setModal(null); };
+  const restartStage = () => {
+    if (!window.confirm(t.restartConfirm)) return;
+    patchSave({ stageOrders: 0 });
+    setOrder(newOrder(save.level));
+    setPlaced({});
+    setTimeLeft(Math.max(25, 36 - save.level));
+    setRoom('front');
+    setToast('');
+    setPaused(false);
+    setModal(null);
+  };
+  const returnHome = () => { setPaused(false); setModal(null); setScreen('home'); };
+  const selectLanguage = () => patchSave({ language: save.language === 'es' ? 'en' : 'es' });
+  const bindDragStart = (foodId: string) => (event: React.PointerEvent<HTMLButtonElement>) => {
+    if (event.pointerType === 'mouse' && event.button !== 0) return;
+    event.preventDefault(); setDragItem(foodId); setSelected(foodId); setDragPoint({ x: event.clientX, y: event.clientY });
+    event.currentTarget.setPointerCapture(event.pointerId);
+  };
+  const bindDragMove = (event: React.PointerEvent<HTMLButtonElement>) => { if (dragItem) setDragPoint({ x: event.clientX, y: event.clientY }); };
+  const bindDragEnd = (event: React.PointerEvent<HTMLButtonElement>) => {
+    if (!dragItem) { setSelected((v) => v === event.currentTarget.dataset.food ? null : event.currentTarget.dataset.food || null); return; }
+    const target = document.elementFromPoint(event.clientX, event.clientY)?.closest<HTMLElement>('[data-slot]');
+    if (target) placeFood(dragItem, Number(target.dataset.slot));
+    setDragItem(null);
+  };
+  const addQty = (supplyId: string, direction: number) => setPurchase((prev) => {
+    const supply = save.inventory.find((s) => s.id === supplyId)!;
+    const current = prev[supplyId] || 0;
+    const cap = Math.ceil((supply.max - supply.qty) / supply.pack);
+    const next = Math.min(cap, Math.max(0, current + direction));
+    if (totalPurchase - current * supply.cost + next * supply.cost > save.coins) return prev;
+    return { ...prev, [supplyId]: next };
+  });
+  const openSettings = () => setModal('settings');
+
+  if (screen === 'home') return <main className="home-screen" data-testid="home-screen">
+    <div className="home-sun" /><div className="home-flower flower-one"><Flower2 /></div><div className="home-flower flower-two"><Flower2 /></div>
+    <div className="home-content">
+      <div className="home-kicker"><span>ISLA · SABOR · ALEGRÍA</span><span className="flag-mark"><i /><i /><i /></span></div>
+      <div className="brand-lockup"><p>¡BUEN PROVECHO!</p><h1>KIOSCO<br /><em>BORICUA</em></h1><div className="brand-rule"><span>✦</span> UN JUEGUITO CON SABOR <span>✦</span></div></div>
+      <div className="home-host"><img src={character} alt="La amable dueña del Kiosco Boricua" /></div>
+      <div className="home-sign"><span>HOY SE SIRVE CON CARIÑO</span><span>★★★★☆</span></div>
+      <button className="play-button" onClick={startGame} data-testid="play-button"><Play size={24} fill="currentColor" />{t.play}</button>
+       <div className="home-footer"><span>LEVEL {save.level} · BEST {save.highScore.toLocaleString()} PTS</span><button onClick={openSettings} className="settings-pill" data-testid="home-settings"><Settings size={16} />{t.settings}</button></div>
+    </div>
+    {modal === 'settings' && <SettingsModal save={save} t={t} onLanguage={selectLanguage} onPatch={patchSave} onClose={() => setModal(null)} onReset={() => { if (window.confirm(t.resetConfirm)) { localStorage.removeItem('kiosco-boricua-save-v1'); localStorage.removeItem('kiosco-boricua-session-v1'); setSave({ ...DEFAULT, inventory: INITIAL_SUPPLIES.map((s) => ({ ...s })) }); setModal(null); } }} />}
+  </main>;
+
+  return <main className={`game-screen ${room === 'back' ? 'room-back' : 'room-front'}`} data-testid="game-screen">
+    <div className="scene-sky" />
+    {orientation && <div className="rotate-overlay" data-testid="rotate-overlay"><div className="rotate-card"><div className="rotate-visual"><div className="phone-outline"><span /></div><RotateCw size={28} /></div><p>¡UN MOMENTITO!</p><h2>{t.rotate}</h2><span>{t.rotateSub}</span></div></div>}
+    <header className="game-hud">
+      <button className="hud-back" onClick={() => setModal('pause')} data-testid="home-menu-button"><ChevronLeft size={18} /><span>KIOSCO<br />BORICUA</span></button>
+      <div className="room-heading"><span className="room-title" data-testid="room-title">{room === 'front' ? t.front : t.back}</span><span>{room === 'front' ? t.frontSub : t.backSub}</span></div>
+      <div className="hud-metrics">
+        {room === 'front' && <div className={`timer-chip ${timeLeft < 10 ? 'urgent' : ''}`} data-testid="order-timer"><span className="timer-clock">◷</span><strong>00:{String(timeLeft).padStart(2, '0')}</strong></div>}
+        <div className="metric-chip score-chip"><span>★</span><small>PTS</small><strong data-testid="score-value">{save.score.toLocaleString()}</strong></div>
+        <div className="metric-chip coin-chip"><Coins size={18} /><small>{t.coins}</small><strong data-testid="coin-value">{save.coins}</strong></div>
+        <button className="pause-button" onClick={togglePause} aria-label={t.pause} data-testid="pause-button"><Pause size={20} fill="currentColor" /></button>
+      </div>
+    </header>
+    {room === 'front' ? <section className="front-scene" aria-label="Front counter">
+      <div className="awning"><span /><span /><span /><span /><span /><span /><span /><span /><span /></div>
+      <div className="scene-garland">✦　✿　✦　✿　✦　✿　✦　✿　✦</div>
+      <div className="scene-sign">KIOSCO <b>EL SABORCITO</b></div>
+      <div className="counter-host"><img src={character} alt="Kiosco owner" /></div>
+      <div className="customer-stage">
+        <div className={`order-ticket ${celebrating ? 'ticket-happy' : ''}`}>
+          <div className="ticket-top"><span className="ticket-pin">✦</span><div><small>{t.ticket}</small><strong>{t.take}</strong></div><span className="ticket-number">№ 0{(save.orders % 9) + 1}</span></div>
+          <div className="ticket-slots" data-testid="order-slots">
+            {order.map((slot, index) => {
+              const food = FOOD.find((f) => f.id === slot.foodId)!;
+              const category = CATEGORY[slot.category];
+              return <button key={`${slot.foodId}-${index}`} className={`order-slot ${placed[index] ? 'filled' : ''} ${errorSlot === index ? 'wrong' : ''} ${selected && FOOD.find((f) => f.id === selected)?.category === slot.category ? 'slot-target' : ''}`} data-slot={index} onPointerUp={() => selected && placeFood(selected, index)} data-testid={`order-slot-${index}`} aria-label={`${category[save.language]}: ${food[save.language]}`}>
+                <span className={`slot-category ${category.color}`}>{category[save.language]}</span>
+                <FoodIcon food={food} size="small" />
+                <span className="slot-food-name">{food[save.language]}</span>
+                <span className="slot-check">{placed[index] ? <Check size={14} /> : <span>+</span>}</span>
+              </button>;
+            })}
+          </div>
+          <div className="ticket-bottom"><span>{t.choose}</span><span className="ticket-progress">{Object.values(placed).filter(Boolean).length}/{order.length}</span></div>
+        </div>
+        <div className="customer-portrait">
+          <div className="customer-bubble">{save.language === 'es' ? '¡Qué rico!' : 'So delicious!'}</div>
+          <div className="customer-hat" /><div className="customer-face"><span className="eye left" /><span className="eye right" /><span className="smile" /></div>
+          <div className="customer-body" />
+        </div>
+      </div>
+      <div className="queue-label">{t.customers} <div className="queue-people"><span className="waiting-person person-1">●</span><span className="waiting-person person-2">●</span><span className="waiting-person person-3">●</span><i>+2</i></div></div>
+      <div className="worktop"><div className="counter-edge" /></div>
+      <div className="front-menu" data-testid="food-menu">
+         {categories.map((category) => <section key={category} className={`food-column ${CATEGORY[category].color}`} data-testid={`category-${category}`}>
+           <h3><span>{CATEGORY[category][save.language]}</span><i>{FOOD.filter((f) => f.category === category).length} {t.itemUnit}</i></h3>
+          <div className="food-scroll">
+            {FOOD.filter((f) => f.category === category).map((food) => {
+              const supply = save.inventory.find((s) => s.id === food.supply);
+              const unavailable = !supply || supply.qty <= 0;
+               return <button key={food.id} className={`food-card ${selected === food.id ? 'selected' : ''} ${unavailable ? 'unavailable' : ''}`} data-food={food.id} data-testid={`food-${food.id}`} onPointerDown={bindDragStart(food.id)} onPointerMove={bindDragMove} onPointerUp={bindDragEnd} onPointerCancel={() => setDragItem(null)} onClick={() => { if (!dragItem && selected === food.id) setSelected(food.id); }} aria-label={food[save.language]} disabled={unavailable}>
+                 <FoodIcon food={food} /><span>{food[save.language]}</span><small>{unavailable ? t.outOfStock : ''}</small>
+              </button>;
+            })}
+          </div>
+        </section>)}
+      </div>
+      <div className="counter-front-name"><span>HECHO CON SABOR</span><span>PUERTO RICO · PR</span></div>
+      <div className={`progress-tab ${alert ? 'progress-alert' : ''}`}>
+        <div className="progress-top"><span><b>{t.level} {save.level}</b><i>{t.stage} {save.stage} / {CONFIG.stagesPerLevel}</i></span><span>{progress} / {stageGoal} {t.orders}</span></div>
+        <div className="progress-track"><i style={{ width: `${(progress / stageGoal) * 100}%` }} /></div>
+      </div>
+      <button className={`room-switch ${alert ? 'urgent-switch' : ''}`} onClick={openBack} data-testid="back-end-button"><ShoppingBasket size={19} /><span>{t.back}</span>{alert && <b className="alert-dot"><Bell size={12} /></b>}</button>
+      {alert && <button className="supply-alert" onClick={openBack} data-testid="supply-alert"><img src={`${ART}Alert_1793160666359.png`} alt="" /><span><b>{t.low}</b><small>{t.restock} · {alertTime}s</small></span><ChevronLeft className="alert-arrow" size={18} /></button>}
+      <button className="mini-settings" onClick={openSettings} aria-label={t.settings} data-testid="settings-button"><Settings size={17} /></button>
+    </section> : <section className="back-scene" aria-label="Stockroom">
+      <div className="back-plant"><Flower2 size={120} /></div><div className="shelf shelf-a"><span>ARROZ</span><span>ESPECIAS</span><span>FRUTA</span></div><div className="shelf shelf-b"><span>COCO</span><span>CAFÉ</span><span>HARINA</span></div>
+      <div className="stock-character"><img src={character} alt="Kiosco owner in stockroom" /><div className="character-speech">¡Vamos a reponer<br />lo que más urge!</div></div>
+      <div className="stock-panel">
+        <div className="stock-panel-heading"><div><span className="stock-eyebrow">{t.backSub}</span><h2>{t.back}</h2></div><div className="stock-coins"><Coins size={19} />{save.coins}<small>COINS</small></div></div>
+         <div className="supply-columns"><span>{t.stock}</span><span>{t.status}</span><span>{t.purchase}</span></div>
+        <div className="supply-list" data-testid="supply-list">
+          {save.inventory.map((s) => {
+            const status = stockStatus(s);
+            const count = purchase[s.id] || 0;
+             const statusLabel = status === 'ENOUGH' ? t.enough : status === 'LOW' ? t.lowStatus : status === 'CRITICAL' ? t.criticalStatus : t.outStatus;
+             return <div key={s.id} className={`supply-row status-${status.toLowerCase()}`} data-testid={`supply-${s.id}`}>
+               <div className="supply-icon">{s.icon}</div><div className="supply-name"><strong>{s[save.language]}</strong><div className="stock-bar"><i style={{ width: `${(s.qty / s.max) * 100}%` }} /></div></div>
+              <div className="supply-amount"><b>{s.qty}</b><small>/{s.max}</small></div>
+               <span className={`stock-status ${status.toLowerCase()}`}>{statusLabel}</span>
+              <div className="purchase-control"><button onClick={() => addQty(s.id, -1)} aria-label={`Remove ${s[save.language]}`} data-testid={`supply-minus-${s.id}`}>−</button><b>{count}</b><button onClick={() => addQty(s.id, 1)} aria-label={`Add ${s[save.language]}`} data-testid={`supply-plus-${s.id}`}>+</button></div>
+              <span className="unit-price">{s.cost} <Coins size={11} /></span>
+            </div>;
+          })}
+        </div>
+        <div className="purchase-summary"><div><small>{t.total}</small><strong><Coins size={16} />{totalPurchase}</strong></div><div><small>{t.after}</small><strong><Coins size={16} />{save.coins - totalPurchase}</strong></div><button onClick={completePurchase} disabled={!totalPurchase || totalPurchase > save.coins} data-testid="purchase-button"><ShoppingBasket size={17} />{t.buy}</button></div>
+        {totalPurchase > save.coins && <p className="fund-warning" data-testid="insufficient-funds">{t.insufficient}</p>}
+      </div>
+      <button className="return-button" onClick={() => { setRoom('front'); setPurchase({}); }} data-testid="return-front-button"><ChevronLeft size={19} />{t.return}</button>
+      <button className="mini-settings" onClick={openSettings} aria-label={t.settings} data-testid="settings-button"><Settings size={17} /></button>
+    </section>}
+    {dragItem && <div className="drag-ghost" style={{ left: dragPoint.x, top: dragPoint.y }}><FoodIcon food={FOOD.find((f) => f.id === dragItem)!} /></div>}
+    {toast && <div className="game-toast" data-testid="game-toast"><Sparkles size={19} />{toast}</div>}
+    {modal && <GameModal modal={modal} save={save} t={t} onClose={resume} onLanguage={selectLanguage} onPatch={patchSave} onSettings={openSettings} onRestart={restartStage} onHome={returnHome} onReset={() => { if (window.confirm(t.resetConfirm)) { localStorage.removeItem('kiosco-boricua-save-v1'); localStorage.removeItem('kiosco-boricua-session-v1'); setSave({ ...DEFAULT, inventory: INITIAL_SUPPLIES.map((s) => ({ ...s })) }); setModal(null); setScreen('home'); } }} onContinue={() => { setModal(null); setOrder(newOrder(save.level)); setPlaced({}); setTimeLeft(Math.max(25, 36 - save.level)); }} />}
+  </main>;
+}
+
+function SettingsModal({ save, t, onLanguage, onPatch, onClose, onReset }: { save: Save; t: typeof TEXT.es; onLanguage: () => void; onPatch: (patch: Partial<Save>) => void; onClose: () => void; onReset: () => void }) {
+  return <div className="modal-scrim" data-testid="settings-modal"><section className="game-modal settings-modal"><button className="modal-close" onClick={onClose} data-testid="close-settings"><X /></button><div className="modal-sticker"><Settings size={24} /></div><p className="modal-eyebrow">KIOSCO BORICUA</p><h2>{t.settings}</h2>
+    <button className="setting-row" onClick={() => onPatch({ sound: !save.sound })} data-testid="sound-toggle"><span>{save.sound ? <Volume2 /> : <VolumeX />}{t.sound}</span><b className={save.sound ? 'switch-on' : ''}>{save.sound ? 'ON' : 'OFF'}</b></button>
+    <button className="setting-row" onClick={() => onPatch({ music: !save.music })} data-testid="music-toggle"><span>{save.music ? <Volume2 /> : <VolumeX />}{t.music}</span><b className={save.music ? 'switch-on' : ''}>{save.music ? 'ON' : 'OFF'}</b></button>
+    <button className="setting-row" onClick={onLanguage} data-testid="language-toggle"><span><Flower2 />{t.language}</span><b className="language-value">{save.language === 'es' ? 'ESPAÑOL' : 'ENGLISH'}</b></button>
+    <button className="reset-button" onClick={onReset} data-testid="reset-game">{t.reset}</button>
+  </section></div>;
+}
+function GameModal({ modal, save, t, onClose, onLanguage, onPatch, onSettings, onRestart, onHome, onReset, onContinue }: { modal: 'settings' | 'pause' | 'stage' | 'level'; save: Save; t: typeof TEXT.es; onClose: () => void; onLanguage: () => void; onPatch: (patch: Partial<Save>) => void; onSettings: () => void; onRestart: () => void; onHome: () => void; onReset: () => void; onContinue: () => void }) {
+  if (modal === 'settings') return <SettingsModal save={save} t={t} onLanguage={onLanguage} onPatch={onPatch} onClose={onClose} onReset={onReset} />;
+  const completed = modal === 'stage' || modal === 'level';
+  return <div className="modal-scrim" data-testid={`${modal}-modal`}><section className={`game-modal ${completed ? 'celebration-modal' : ''}`}>
+    {completed && <div className="confetti confetti-a">✦　✿　✦</div>}
+    <button className="modal-close" onClick={onClose} aria-label="Close" data-testid="modal-close"><X /></button>
+    <div className="modal-host"><img src={character} alt="Kiosco Boricua host" /></div>
+    <p className="modal-eyebrow">{modal === 'pause' ? 'KIOSCO BORICUA' : '¡SABOR A VICTORIA!'}</p>
+    <h2>{modal === 'pause' ? t.pauseTitle : modal === 'level' ? t.levelComplete : t.stageComplete}</h2>
+    {modal === 'pause' ? <div className="pause-actions"><button className="primary-game-button" onClick={onClose} data-testid="resume-button"><Play size={18} fill="currentColor" />{t.resume}</button><button className="secondary-game-button" onClick={onSettings} data-testid="pause-settings"><Settings size={17} />{t.settings}</button><button className="secondary-game-button" onClick={onRestart} data-testid="restart-stage"><RotateCw size={17} />{t.restartStage}</button><button className="secondary-game-button" onClick={onHome} data-testid="return-home"><House size={17} />{t.returnHome}</button></div> :
+      <><div className="celebration-stats"><span><b>{save.score.toLocaleString()}</b><small>PTS</small></span><span><b>{save.coins}</b><small>COINS</small></span><span><b>{save.orders}</b><small>{t.served}</small></span></div><p className="unlock-note"><Sparkles size={17} />{modal === 'level' ? `${save.level === 2 ? 'SAUCE' : 'SIDES'} ${save.language === 'es' ? 'desbloqueada' : 'unlocked'}!` : `${t.newStage} ${save.stage}`}</p><button className="primary-game-button" onClick={onContinue} data-testid="continue-button">{modal === 'level' ? (save.language === 'es' ? 'EMPEZAR NIVEL' : 'START NEXT LEVEL') : t.continue}<Play size={18} fill="currentColor" /></button></>}
+    <button className="quiet-menu-link" onClick={onReset} data-testid="pause-reset">{t.reset}</button>
+  </section></div>;
+}
+export default App;

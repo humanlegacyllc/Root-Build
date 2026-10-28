@@ -1,0 +1,28 @@
+kind = "web"
+previewPath = "/"
+title = "Kiosco Boricua"
+description = "A colorful Puerto Rican food-kiosk management game where players fill customer orders, keep ingredients stocked, and progress through increasingly lively stages. Designed as a responsive web game that also runs inside mobile WebViews."
+version = "1.0.0"
+id = "artifacts/kiosco-boricua"
+router = "path"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 25339
+
+[services.development]
+run = "pnpm --filter @workspace/kiosco-boricua run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/kiosco-boricua", "run", "build" ]
+serve = "static"
+publicDir = "artifacts/kiosco-boricua/dist/public"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "25339"
+BASE_PATH = "/"
