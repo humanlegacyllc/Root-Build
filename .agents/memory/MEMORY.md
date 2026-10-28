@@ -1,0 +1,1 @@
+- [Embedded game artwork](embedded-game-artwork.md) — preserve complete supplied title art and anchor its interactive hit areas to the image frame.
