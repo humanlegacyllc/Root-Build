@@ -47,8 +47,8 @@ const INITIAL_SUPPLIES: Supply[] = [
 const CONFIG = { stageOrders: [10, 15, 25, 35, 50], stagesPerLevel: 5, basePoints: 100, maxSpeedBonus: 100, coinsPerOrder: 18, lowStock: 5, alertSeconds: 55 };
 const DEFAULT: Save = { score: 0, highScore: 0, coins: 120, orders: 0, stage: 1, stageOrders: 0, level: 1, inventory: INITIAL_SUPPLIES, language: 'en', sound: true, music: true };
 const TEXT = {
-  es: { front: 'MOSTRADOR', frontSub: 'ATENDEMOS TU ORDEN', back: 'ALMACÉN', backSub: 'REPÓN LOS SUMINISTROS', play: 'JUGAR', take: '¡Una orden para llevar!', ticket: 'ORDEN DE LA CASA', complete: '¡LISTA PARA SERVIR!', next: 'Siguiente cliente', pause: 'Pausa', resume: 'Seguir jugando', settings: 'Ajustes', sound: 'Efectos', music: 'Música', language: 'Idioma', return: 'Volver al mostrador', buy: 'Comprar suministros', total: 'Total de compra', after: 'Te quedan', insufficient: 'Te faltan monedas para esta compra', stock: 'Existencia', status: 'ESTADO', purchase: 'COMPRA', coins: 'MONEDAS', itemUnit: 'platos', outOfStock: 'SIN EXISTENCIA', enough: 'SUFICIENTE', lowStatus: 'BAJO', criticalStatus: 'CRÍTICO', outStatus: 'AGOTADO', stage: 'ETAPA', level: 'NIVEL', orders: 'órdenes', low: '¡OJO! Se están acabando', restock: 'Visita el almacén', restockBonus: '¡BONO DE SUMINISTRO!', continue: 'Continuar', stageComplete: '¡ETAPA COMPLETA!', levelComplete: '¡NIVEL COMPLETO!', newStage: 'Nueva etapa', reset: 'Borrar partida guardada', resetConfirm: '¿Borrar todo el progreso?', restartStage: 'Reiniciar etapa', restartConfirm: '¿Reiniciar la etapa actual? Se borrará su progreso.', returnHome: 'Volver al inicio', rotate: 'GIRA TU DISPOSITIVO', rotateSub: 'Pon tu teléfono de lado para atender el kiosco.', served: 'ÓRDENES SERVIDAS', customers: 'En la fila', choose: 'Toca cada plato para completar la orden', ready: 'Servir orden', pauseTitle: 'Un pequeño descanso', lost: '¡Ese cliente tuvo que irse!', bonus: '¡Buen trabajo!', closed: 'Cierra esta ventana para volver al juego' },
-  en: { front: 'FRONT END', frontSub: 'TAKE CUSTOMER ORDERS', back: 'BACK END', backSub: 'BUY SUPPLIES', play: 'PLAY', take: 'One order, coming right up!', ticket: 'HOUSE SPECIAL', complete: 'READY TO SERVE!', next: 'Next customer', pause: 'Paused', resume: 'Keep playing', settings: 'Settings', sound: 'Sound effects', music: 'Music', language: 'Language', return: 'RETURN TO FRONT END', buy: 'PURCHASE', total: 'Purchase total', after: 'Coins after', insufficient: 'Not enough coins for this purchase', stock: 'In stock', status: 'STATUS', purchase: 'BUY', coins: 'COINS', itemUnit: 'items', outOfStock: 'OUT OF STOCK', enough: 'ENOUGH', lowStatus: 'LOW', criticalStatus: 'CRITICAL', outStatus: 'OUT', stage: 'STAGE', level: 'LEVEL', orders: 'orders', low: 'Heads up! Running low', restock: 'Visit the stockroom', restockBonus: 'SUPPLY BONUS!', continue: 'Continue', stageComplete: 'STAGE COMPLETE!', levelComplete: 'LEVEL COMPLETE!', newStage: 'Next stage', reset: 'Reset saved game', resetConfirm: 'Clear all game progress?', restartStage: 'Restart stage', restartConfirm: 'Restart this stage? Current stage progress will be cleared.', returnHome: 'Return home', rotate: 'TURN YOUR DEVICE SIDEWAYS', rotateSub: 'Rotate your phone to run the kiosk.', served: 'ORDERS SERVED', customers: 'In line', choose: 'Tap each dish to fill the order', ready: 'Serve order', pauseTitle: 'Take a little break', lost: 'That customer had to leave!', bonus: 'Nice work!', closed: 'Close this window to return to the game' },
+  es: { front: 'MOSTRADOR', frontSub: 'ATENDEMOS TU ORDEN', back: 'ALMACÉN', backSub: 'REPÓN LOS SUMINISTROS', play: 'JUGAR', take: '¡Una orden para llevar!', ticket: 'ORDEN DE LA CASA', complete: '¡LISTA PARA SERVIR!', next: 'Siguiente cliente', pause: 'Pausa', resume: 'Seguir jugando', settings: 'Ajustes', sound: 'Efectos', music: 'Música', language: 'Idioma', return: 'Volver al mostrador', buy: 'Comprar suministros', total: 'Total de compra', after: 'Te quedan', insufficient: 'Te faltan monedas para esta compra', stock: 'Existencia', status: 'ESTADO', purchase: 'COMPRA', coins: 'MONEDAS', itemUnit: 'platos', outOfStock: 'SIN EXISTENCIA', enough: 'SUFICIENTE', lowStatus: 'BAJO', criticalStatus: 'CRÍTICO', outStatus: 'AGOTADO', stage: 'ETAPA', level: 'NIVEL', orders: 'órdenes', low: '¡OJO! Se están acabando', restock: 'Visita el almacén', restockBonus: '¡BONO DE SUMINISTRO!', bonusWindow: 'Compra antes de que termine para ganar +12 monedas y +60 puntos', continue: 'Continuar', stageComplete: '¡ETAPA COMPLETA!', levelComplete: '¡NIVEL COMPLETO!', newStage: 'Nueva etapa', reset: 'Borrar partida guardada', resetConfirm: '¿Borrar todo el progreso?', restartStage: 'Reiniciar etapa', restartConfirm: '¿Reiniciar la etapa actual? Se borrará su progreso.', returnHome: 'Volver al inicio', rotate: 'GIRA TU DISPOSITIVO', rotateSub: 'Pon tu teléfono de lado para atender el kiosco.', served: 'ÓRDENES SERVIDAS', customers: 'En la fila', choose: 'Toca cada plato para completar la orden', ready: 'Servir orden', pauseTitle: 'Un pequeño descanso', lost: '¡Ese cliente tuvo que irse!', bonus: '¡Buen trabajo!', closed: 'Cierra esta ventana para volver al juego' },
+  en: { front: 'FRONT END', frontSub: 'TAKE CUSTOMER ORDERS', back: 'BACK END', backSub: 'BUY SUPPLIES', play: 'PLAY', take: 'One order, coming right up!', ticket: 'HOUSE SPECIAL', complete: 'READY TO SERVE!', next: 'Next customer', pause: 'Paused', resume: 'Keep playing', settings: 'Settings', sound: 'Sound effects', music: 'Music', language: 'Language', return: 'RETURN TO FRONT END', buy: 'PURCHASE', total: 'Purchase total', after: 'Coins after', insufficient: 'Not enough coins for this purchase', stock: 'In stock', status: 'STATUS', purchase: 'BUY', coins: 'COINS', itemUnit: 'items', outOfStock: 'OUT OF STOCK', enough: 'ENOUGH', lowStatus: 'LOW', criticalStatus: 'CRITICAL', outStatus: 'OUT', stage: 'STAGE', level: 'LEVEL', orders: 'orders', low: 'Heads up! Running low', restock: 'Visit the stockroom', restockBonus: 'SUPPLY BONUS!', bonusWindow: 'Purchase before time runs out for +12 coins and +60 points', continue: 'Continue', stageComplete: 'STAGE COMPLETE!', levelComplete: 'LEVEL COMPLETE!', newStage: 'Next stage', reset: 'Reset saved game', resetConfirm: 'Clear all game progress?', restartStage: 'Restart stage', restartConfirm: 'Restart this stage? Current stage progress will be cleared.', returnHome: 'Return home', rotate: 'TURN YOUR DEVICE SIDEWAYS', rotateSub: 'Rotate your phone to run the kiosk.', served: 'ORDERS SERVED', customers: 'In line', choose: 'Tap each dish to fill the order', ready: 'Serve order', pauseTitle: 'Take a little break', lost: 'That customer had to leave!', bonus: 'Nice work!', closed: 'Close this window to return to the game' },
 };
 const icons = { rice: Wheat, plantain: Flower2, meat: Sparkles, juice: CupSoda, coconut: CupSoda, cake: Flower2, bowl: ShoppingBasket, soup: ShoppingBasket };
 const supplyIcons: Record<string, typeof Wheat> = { rice: Wheat, plantain: Flower2, pork: Sparkles, fruit: Flower2, dairy: CupSoda, seasoning: Sparkles };
@@ -85,10 +85,11 @@ function loadSave(): Save {
   } catch { /* use fresh local game */ }
   return DEFAULT;
 }
-function loadSession() {
+type Session = { order?: Slot[]; placed?: Record<number, boolean>; timeLeft?: number; room?: 'front' | 'back'; alert?: boolean; supplyBonusPending?: boolean; alertTime?: number; lowStockCycleActive?: boolean };
+function loadSession(): Session {
   try {
     const raw = localStorage.getItem('kiosco-boricua-session-v1');
-    if (raw) return JSON.parse(raw) as { order?: Slot[]; placed?: Record<number, boolean>; timeLeft?: number; room?: 'front' | 'back' };
+    if (raw) return JSON.parse(raw) as Session;
   } catch { /* start a fresh customer order */ }
   return {};
 }
@@ -97,18 +98,20 @@ function FoodIcon({ food, size = 'large' }: { food: Food; size?: 'large' | 'smal
   return <span className={`food-art ${food.icon} ${size} ${SPRITE_FOODS.has(food.id) ? `sprite-${food.id}` : ''}`} aria-hidden="true"><Icon size={size === 'large' ? 31 : 19} strokeWidth={1.8} /></span>;
 }
 function App() {
+  const [session] = useState(loadSession);
   const [save, setSave] = useState<Save>(loadSave);
   const [screen, setScreen] = useState<'home' | 'game'>('home');
-  const [room, setRoom] = useState<'front' | 'back'>(() => loadSession().room || 'front');
-  const [order, setOrder] = useState<Slot[]>(() => loadSession().order || newOrder(loadSave().level));
-  const [placed, setPlaced] = useState<Record<number, boolean>>(() => loadSession().placed || {});
-  const [timeLeft, setTimeLeft] = useState(() => loadSession().timeLeft || 36);
+  const [room, setRoom] = useState<'front' | 'back'>(session.room || 'front');
+  const [order, setOrder] = useState<Slot[]>(session.order || newOrder(loadSave().level));
+  const [placed, setPlaced] = useState<Record<number, boolean>>(session.placed || {});
+  const [timeLeft, setTimeLeft] = useState(() => session.timeLeft ?? 36);
   const [paused, setPaused] = useState(false);
   const [modal, setModal] = useState<'settings' | 'pause' | 'stage' | 'level' | null>(null);
   const [orientation, setOrientation] = useState(typeof window !== 'undefined' && window.innerWidth < window.innerHeight);
-  const [alert, setAlert] = useState(false);
-  const [supplyBonusPending, setSupplyBonusPending] = useState(false);
-  const [alertTime, setAlertTime] = useState(CONFIG.alertSeconds);
+  const [alert, setAlert] = useState(session.alert || false);
+  const [supplyBonusPending, setSupplyBonusPending] = useState(session.supplyBonusPending || false);
+  const [alertTime, setAlertTime] = useState(session.alertTime ?? CONFIG.alertSeconds);
+  const [lowStockCycleActive, setLowStockCycleActive] = useState(session.lowStockCycleActive || false);
   const [purchase, setPurchase] = useState<Record<string, number>>({});
   const [toast, setToast] = useState('');
   const [errorSlot, setErrorSlot] = useState<number | null>(null);
@@ -124,7 +127,7 @@ function App() {
 
   const patchSave = useCallback((patch: Partial<Save>) => setSave((prev) => ({ ...prev, ...patch })), []);
   useEffect(() => { localStorage.setItem('kiosco-boricua-save-v1', JSON.stringify(save)); }, [save]);
-  useEffect(() => { localStorage.setItem('kiosco-boricua-session-v1', JSON.stringify({ order, placed, timeLeft, room })); }, [order, placed, timeLeft, room]);
+  useEffect(() => { localStorage.setItem('kiosco-boricua-session-v1', JSON.stringify({ order, placed, timeLeft, room, alert, supplyBonusPending, alertTime, lowStockCycleActive })); }, [order, placed, timeLeft, room, alert, supplyBonusPending, alertTime, lowStockCycleActive]);
   useEffect(() => {
     const check = () => setOrientation(window.innerWidth < window.innerHeight);
     window.addEventListener('resize', check);
@@ -155,14 +158,24 @@ function App() {
   useEffect(() => {
     if (room !== 'front' || screen !== 'game') return;
     const low = save.inventory.some((s) => s.qty <= s.max * 0.28);
-    if (!low) { alertSoundedRef.current = false; return; }
+    if (!low) {
+      alertSoundedRef.current = false;
+      setLowStockCycleActive(false);
+      return;
+    }
     if (!alertSoundedRef.current) {
       alertSoundedRef.current = true;
       playTone(save.sound, 880, .18, .05);
       window.setTimeout(() => playTone(save.sound, 660, .28, .05), 160);
     }
-    if (!alert) { setAlert(true); setAlertTime(CONFIG.alertSeconds); }
-  }, [save.inventory, room, screen, alert, save.sound]);
+    if (!lowStockCycleActive) {
+      setLowStockCycleActive(true);
+      setAlert(true);
+      setAlertTime(CONFIG.alertSeconds);
+    } else if (supplyBonusPending && !alert) {
+      setAlert(true);
+    }
+  }, [save.inventory, room, screen, alert, supplyBonusPending, lowStockCycleActive, save.sound]);
   useEffect(() => {
     if (screen !== 'game' || !save.music || paused || orientation) return;
     const notes = [392, 494, 587, 494, 440, 523, 659, 523];
@@ -216,7 +229,7 @@ function App() {
   };
   useEffect(() => { if (orderComplete) finishOrder(); }, [orderComplete]);
   const startGame = () => { playTone(save.sound, 523, .16, .05); setScreen('game'); setModal(null); setPaused(false); };
-  const openBack = () => { if (alert) setSupplyBonusPending(true); setRoom('back'); setAlert(false); setPurchase({}); setToast(''); };
+  const openBack = () => { if (alert && lowStockCycleActive) setSupplyBonusPending(true); setRoom('back'); setAlert(false); setPurchase({}); setToast(''); };
   const totalPurchase = save.inventory.reduce((sum, s) => sum + (purchase[s.id] || 0) * s.cost, 0);
   const completePurchase = () => {
     if (totalPurchase <= 0 || totalPurchase > save.coins) return;
@@ -363,8 +376,10 @@ function App() {
     </section> : <section className="back-scene" aria-label="Stockroom">
        <div className="back-plant"><Flower2 size={120} /></div><div className="shelf shelf-a"><span>RICE</span><span>SEASONINGS</span><span>FRESH FRUIT</span></div><div className="shelf shelf-b"><span>COCONUT</span><span>DAIRY</span><span>PLANTAINS</span></div>
        <div className="stock-character"><img src={character} alt="Kiosco owner in the stockroom" /><div className="character-speech">Let’s keep<br />the shelves full!</div></div>
-      <div className="stock-panel">
-         <div className="stock-panel-heading"><div className="stock-title-wrap"><span className="stock-eyebrow">{t.backSub}</span><h2><TriangleAlert size={24} />SUPPLIES NEEDED!</h2></div></div>
+       <div className="stock-panel">
+          <div className="stock-panel-heading"><div className="stock-title-wrap"><span className="stock-eyebrow">{t.backSub}</span><h2><TriangleAlert size={24} />SUPPLIES NEEDED!</h2></div>
+            {supplyBonusPending && <div className="supply-bonus-countdown" role="status" aria-live="polite" data-testid="supply-bonus-timer"><strong>{t.restockBonus} {alertTime}s</strong><small>{t.bonusWindow}</small></div>}
+          </div>
         <div className="supply-list" data-testid="supply-list">
           {save.inventory.map((s) => {
             const status = stockStatus(s);
@@ -373,14 +388,14 @@ function App() {
              const statusLabel = status === 'ENOUGH' ? t.enough : status === 'LOW' ? t.lowStatus : status === 'CRITICAL' ? t.criticalStatus : t.outStatus;
              return <div key={s.id} className={`supply-row status-${status.toLowerCase()}`} data-testid={`supply-${s.id}`}>
                 <div className="supply-icon"><SupplyIcon size={22} strokeWidth={2.4} /></div><div className="supply-name"><strong>{s[save.language]}</strong><div className="stock-bar"><i style={{ width: `${(s.qty / s.max) * 100}%` }} /></div></div>
-               <div className="supply-amount" aria-label={`${s.qty} of ${s.max} in stock`}><b>{s.qty}</b><small>/{s.max}</small></div>
+                <div className="supply-amount" aria-label={`${s.qty} of ${s.max} in stock`} data-testid={`stock-quantity-${s.id}`}><b>{s.qty}</b><small>/{s.max}</small></div>
                 <span className={`stock-status ${status.toLowerCase()}`} aria-label={`Stock status: ${statusLabel}`}><i aria-hidden="true" />{statusLabel}</span>
-              <div className="purchase-control"><button onClick={() => addQty(s.id, -1)} aria-label={`Remove ${s[save.language]}`} data-testid={`supply-minus-${s.id}`}>−</button><b>{count}</b><button onClick={() => addQty(s.id, 1)} aria-label={`Add ${s[save.language]}`} data-testid={`supply-plus-${s.id}`}>+</button></div>
+              <div className="purchase-control"><button onClick={() => addQty(s.id, -1)} aria-label={`Remove ${s[save.language]}`} data-testid={`supply-minus-${s.id}`}>−</button><b data-testid={`purchase-quantity-${s.id}`}>{count}</b><button onClick={() => addQty(s.id, 1)} aria-label={`Add ${s[save.language]}`} data-testid={`supply-plus-${s.id}`}>+</button></div>
               <span className="unit-price">{s.cost} <Coins size={11} /></span>
             </div>;
           })}
         </div>
-        <div className="purchase-summary"><div><small>{t.total}</small><strong><Coins size={16} />{totalPurchase}</strong></div><div><small>{t.after}</small><strong><Coins size={16} />{save.coins - totalPurchase}</strong></div><button onClick={completePurchase} disabled={!totalPurchase || totalPurchase > save.coins} data-testid="purchase-button"><ShoppingBasket size={17} />{t.buy}</button></div>
+        <div className="purchase-summary"><div><small>{t.total}</small><strong data-testid="purchase-total"><Coins size={16} />{totalPurchase}</strong></div><div><small>{t.after}</small><strong data-testid="coins-after-purchase"><Coins size={16} />{save.coins - totalPurchase}</strong></div><button onClick={completePurchase} disabled={!totalPurchase || totalPurchase > save.coins} data-testid="purchase-button"><ShoppingBasket size={17} />{t.buy}</button></div>
         {totalPurchase > save.coins && <p className="fund-warning" data-testid="insufficient-funds">{t.insufficient}</p>}
       </div>
       <button className="return-button" onClick={() => { setRoom('front'); setPurchase({}); }} data-testid="return-front-button"><ChevronLeft size={19} />{t.return}</button>
