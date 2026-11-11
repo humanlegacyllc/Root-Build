@@ -124,6 +124,7 @@ function App() {
   const alertRef = useRef<number | undefined>(undefined);
   const musicAudio = useRef<HTMLAudioElement | null>(null);
   const orderSuccessAudio = useRef<HTMLAudioElement | null>(null);
+  const supplyAlertAudio = useRef<HTMLAudioElement | null>(null);
   const alertSoundedRef = useRef(false);
   const t = TEXT[save.language];
   useEffect(() => { document.documentElement.lang = save.language; }, [save.language]);
@@ -148,6 +149,17 @@ function App() {
     return () => {
       audio.pause();
       orderSuccessAudio.current = null;
+    };
+  }, []);
+
+  useEffect(() => {
+    const audio = new Audio('/game-audio/supply-alert.mp3');
+    audio.volume = 0.4;
+    audio.preload = 'auto';
+    supplyAlertAudio.current = audio;
+    return () => {
+      audio.pause();
+      supplyAlertAudio.current = null;
     };
   }, []);
 
@@ -191,8 +203,11 @@ function App() {
     }
     if (!alertSoundedRef.current) {
       alertSoundedRef.current = true;
-      playTone(save.sound, 880, .18, .05);
-      window.setTimeout(() => playTone(save.sound, 660, .28, .05), 160);
+      const alertAudio = supplyAlertAudio.current;
+      if (save.sound && alertAudio) {
+        alertAudio.currentTime = 0;
+        void alertAudio.play().catch(() => {});
+      }
     }
     if (!lowStockCycleActive) {
       setLowStockCycleActive(true);
