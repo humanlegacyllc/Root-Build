@@ -90,13 +90,20 @@ const FOOD: Food[] = [
   { id: 'torrijas', es: 'Torrijas', en: 'French Toast', category: 'dessert', icon: 'cake', supply: 'dairy' },
   { id: 'mayoketchup', es: 'Mayoketchup', en: 'Mayoketchup', category: 'sauce', icon: 'soup', supply: 'seasoning' },
   { id: 'salsaajo', es: 'Salsa de Ajo', en: 'Garlic Sauce', category: 'sauce', icon: 'soup', supply: 'seasoning' },
+  { id: 'caldodepollo', es: 'Caldo de Pollo', en: 'Chicken Soup', category: 'sauce', icon: 'soup', supply: 'seasoning' },
+  { id: 'caldoderes', es: 'Caldo de Res', en: 'Beef Soup', category: 'sauce', icon: 'soup', supply: 'seasoning' },
+  { id: 'mojoisleno', es: 'Mojo Isleño', en: 'Island-Style Mojo', category: 'sauce', icon: 'soup', supply: 'seasoning' },
+  { id: 'piquecriollo', es: 'Pique Criollo', en: 'Puerto Rican Hot Sauce', category: 'sauce', icon: 'soup', supply: 'seasoning' },
+  { id: 'piquedepina', es: 'Pique de Piña', en: 'Pineapple Hot Sauce', category: 'sauce', icon: 'soup', supply: 'seasoning' },
+  { id: 'salsacriolla', es: 'Salsa Criolla', en: 'Creole Sauce', category: 'sauce', icon: 'soup', supply: 'seasoning' },
+  { id: 'salsadecuajito', es: 'Salsa de Cuajito', en: 'Cuajito Sauce', category: 'sauce', icon: 'soup', supply: 'seasoning' },
   { id: 'ensalada', es: 'Ensalada de Coditos', en: 'Macaroni Salad', category: 'side', icon: 'bowl', supply: 'dairy' },
   { id: 'habichuelas', es: 'Habichuelas Guisadas', en: 'Stewed Beans', category: 'side', icon: 'soup', supply: 'rice' },
 ];
 const CATEGORY: Record<Category, { es: string; en: string; color: string }> = {
   starch: { es: 'Vianda', en: 'Starch', color: 'yellow' }, fried: { es: 'Fritura', en: 'Fried Item', color: 'coral' },
   drink: { es: 'Bebida', en: 'Drink', color: 'blue' }, dessert: { es: 'Postre', en: 'Dessert', color: 'pink' },
-  sauce: { es: 'Salsa', en: 'Sauce', color: 'green' }, side: { es: 'Acompañante', en: 'Side', color: 'violet' },
+  sauce: { es: 'Salsas', en: 'Sauces', color: 'green' }, side: { es: 'Acompañante', en: 'Side', color: 'violet' },
 };
 const INITIAL_SUPPLIES: Supply[] = [
   { id: 'rice', es: 'Arroz de grano mediano', en: 'Medium grain rice', icon: '◉', qty: 18, max: 30, cost: 8, pack: 10 },
@@ -195,6 +202,15 @@ const FOOD_IMAGES: Partial<Record<string, string>> = {
   quesitos: `${ART}foods/quesitos.png`,
   tembleque: `${ART}foods/tembleque.png`,
   torrijas: `${ART}foods/torrijas.png`,
+  mayoketchup: `${ART}foods/mayoketchup.png`,
+  salsaajo: `${ART}foods/salsa-de-ajo.png`,
+  caldodepollo: `${ART}foods/caldo-de-pollo.png`,
+  caldoderes: `${ART}foods/caldo-de-res.png`,
+  mojoisleno: `${ART}foods/mojo-isleno.png`,
+  piquecriollo: `${ART}foods/pique-criollo.png`,
+  piquedepina: `${ART}foods/pique-de-pina.png`,
+  salsacriolla: `${ART}foods/salsa-criolla.png`,
+  salsadecuajito: `${ART}foods/salsa-de-cuajito.png`,
 };
 function playTone(enabled: boolean, frequency: number, duration = 0.12, volume = 0.055) {
   if (!enabled || typeof window === 'undefined' || !window.AudioContext) return;
