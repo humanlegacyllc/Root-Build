@@ -615,6 +615,7 @@ function App() {
         {room === 'front' && <div className="level-chip"><span>LV</span><strong data-testid="level-value">{save.level}</strong></div>}
         <button className="pause-button" onClick={togglePause} aria-label={t.pause} data-testid="pause-button"><Pause size={20} fill="currentColor" /></button>
       </div>
+      {room === 'front' && <button className={`room-switch ${alert ? 'urgent-switch' : ''}`} onClick={openBack} data-testid="back-end-button"><ShoppingBasket size={19} /><span>{t.back}</span>{alert && <b className="alert-dot"><Bell size={12} /></b>}</button>}
     </header>
     {room === 'front' ? <section className="front-scene" aria-label="Front counter">
       <div className="awning"><span /><span /><span /><span /><span /><span /><span /><span /><span /></div>
@@ -663,7 +664,6 @@ function App() {
         <div className="progress-top"><span><b>{t.level} {save.level}</b><i>{t.stage} {save.stage} / {CONFIG.stagesPerLevel}</i></span><span>{progress} / {stageGoal} {t.orders}</span></div>
         <div className="progress-track"><i style={{ width: `${(progress / stageGoal) * 100}%` }} /></div>
       </div>
-      <button className={`room-switch ${alert ? 'urgent-switch' : ''}`} onClick={openBack} data-testid="back-end-button"><ShoppingBasket size={19} /><span>{t.back}</span>{alert && <b className="alert-dot"><Bell size={12} /></b>}</button>
       {alert && <aside className="supply-alert-panel" role="alert" aria-live="polite" data-testid="supply-alert-panel">
         <img src={`${ART}Alert_1793160666359.png`} alt="Supply alert: supplies are running low. Visit the back end before time runs out." />
         <button className="supply-alert-action" onClick={openBack} data-testid="supply-alert" aria-label={save.language === 'es' ? 'Ir al almacén' : 'Go to the back end'}>
@@ -672,7 +672,7 @@ function App() {
       </aside>}
       <button className="mini-settings" onClick={openSettings} aria-label={t.settings} data-testid="settings-button"><Settings size={17} /></button>
     </section> : <section className="back-scene" aria-label="Stockroom">
-       <img className="stockroom-background" src={`${ART}back-end-stockroom.webp`} alt="Illustrated stockroom with supply shelves, a shopping cart, and the Kiosco owner." data-testid="stockroom-background" />
+       <img className="stockroom-background" src={`${ART}back-end-stockroom.webp?v=2`} alt="Illustrated stockroom with supply shelves, a shopping cart, and the Kiosco owner." data-testid="stockroom-background" />
        <div className="stock-panel">
           <div className="stock-panel-heading"><div className="stock-title-wrap"><span className="stock-eyebrow">{t.backSub}</span><h2><TriangleAlert size={24} />SUPPLIES NEEDED!</h2></div>
             {supplyBonusPending && <div className="supply-bonus-countdown" role="status" aria-live="polite" data-testid="supply-bonus-timer"><strong>{t.restockBonus} {alertTime}s</strong><small>{t.bonusWindow}</small></div>}

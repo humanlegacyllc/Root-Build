@@ -204,6 +204,19 @@ test('all 111 foods are scrollable and the category images load', async ({ page 
     const image = page.locator(`[data-testid="food-${foodId}"] .food-image img`);
     await expect.poll(() => image.evaluate((element: HTMLImageElement) => element.complete && element.naturalWidth > 0)).toBe(true);
   }
+  for (const category of ['starch', 'fried', 'drink', 'dessert', 'sauce', 'side', 'alacarte']) {
+    const layout = await page.getByTestId(`category-${category}`).evaluate((column) => {
+      const cards = column.querySelectorAll('.food-card');
+      const first = cards[0].getBoundingClientRect();
+      const second = cards[1].getBoundingClientRect();
+      const artwork = cards[0].querySelector('.food-art')!.getBoundingClientRect();
+      const label = cards[0].querySelector(':scope > span:not(.food-art)')!.getBoundingClientRect();
+      return { firstX: first.x, secondX: second.x, firstBottom: first.bottom, secondTop: second.top, artworkBottom: artwork.bottom, labelTop: label.top };
+    });
+    expect(layout.firstX).toBeCloseTo(layout.secondX, 0);
+    expect(layout.secondTop).toBeGreaterThanOrEqual(layout.firstBottom);
+    expect(layout.labelTop).toBeGreaterThanOrEqual(layout.artworkBottom - 1);
+  }
 });
 
 test('background music follows the active room and the stockroom track stays subtle', async ({ page }) => {
@@ -238,6 +251,9 @@ test('background music follows the active room and the stockroom track stays sub
     call.action === 'play' && call.src.endsWith('/game-audio/kiosco-background.mp3'),
   )).toBe(true);
 
+  const frontBanner = await page.locator('.room-heading').boundingBox();
+  const scorePlaque = await page.locator('.score-chip').boundingBox();
+  expect(scorePlaque!.y).toBeGreaterThanOrEqual(frontBanner!.y + frontBanner!.height + 2);
   await page.getByTestId('back-end-button').click();
   await expect(page.locator('.game-screen')).toHaveClass(/room-back/);
   const stockroomBackground = page.getByTestId('stockroom-background');
@@ -246,13 +262,11 @@ test('background music follows the active room and the stockroom track stays sub
     image.complete && image.naturalWidth > 0,
   )).toBe(true);
   await expect(stockroomBackground).toHaveCSS('object-fit', 'contain');
-  await expect(page.locator('.room-heading')).toHaveCSS('visibility', 'hidden');
-  const stockPanelPosition = await page.evaluate(() => {
-    const scene = document.querySelector('.back-scene')!.getBoundingClientRect();
-    const panel = document.querySelector('.stock-panel')!.getBoundingClientRect();
-    return { sceneTop: scene.top, sceneHeight: scene.height, panelTop: panel.top };
-  });
-  expect(stockPanelPosition.panelTop - stockPanelPosition.sceneTop).toBeGreaterThan(stockPanelPosition.sceneHeight * 0.14);
+  await expect(page.locator('.room-heading')).toBeVisible();
+  await expect(page.getByTestId('room-title')).toHaveText('BACK END');
+  const backBanner = await page.locator('.room-heading').boundingBox();
+  expect(backBanner!.y).toBeCloseTo(frontBanner!.y, 0);
+  expect(backBanner!.x + backBanner!.width / 2).toBeCloseTo(frontBanner!.x + frontBanner!.width / 2, 0);
   await expect.poll(async () => (await audioCalls()).some((call) =>
     call.action === 'play' && call.src.endsWith('/game-audio/back-end-background.mp3'),
   )).toBe(true);
