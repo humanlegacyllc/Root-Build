@@ -99,11 +99,17 @@ const FOOD: Food[] = [
   { id: 'salsadecuajito', es: 'Salsa de Cuajito', en: 'Cuajito Sauce', category: 'sauce', icon: 'soup', supply: 'seasoning' },
   { id: 'ensalada', es: 'Ensalada de Coditos', en: 'Macaroni Salad', category: 'side', icon: 'bowl', supply: 'dairy' },
   { id: 'habichuelas', es: 'Habichuelas Guisadas', en: 'Stewed Beans', category: 'side', icon: 'soup', supply: 'rice' },
+  { id: 'aguacate', es: 'Aguacate', en: 'Avocado', category: 'side', icon: 'bowl', supply: 'fruit' },
+  { id: 'ensaladaaguacate', es: 'Ensalada de Aguacate', en: 'Avocado Salad', category: 'side', icon: 'bowl', supply: 'fruit' },
+  { id: 'ensaladapapa', es: 'Ensalada de Papa', en: 'Potato Salad', category: 'side', icon: 'bowl', supply: 'dairy' },
+  { id: 'ensaladapulpo', es: 'Ensalada de Pulpo', en: 'Octopus Salad', category: 'side', icon: 'bowl', supply: 'fruit' },
+  { id: 'gandules', es: 'Gandules Guisados', en: 'Stewed Pigeon Peas', category: 'side', icon: 'soup', supply: 'rice' },
+  { id: 'garbanzos', es: 'Garbanzos Guisados', en: 'Stewed Chickpeas', category: 'side', icon: 'soup', supply: 'rice' },
 ];
 const CATEGORY: Record<Category, { es: string; en: string; color: string }> = {
   starch: { es: 'Vianda', en: 'Starch', color: 'yellow' }, fried: { es: 'Fritura', en: 'Fried Item', color: 'coral' },
   drink: { es: 'Bebida', en: 'Drink', color: 'blue' }, dessert: { es: 'Postre', en: 'Dessert', color: 'pink' },
-  sauce: { es: 'Salsas', en: 'Sauces', color: 'green' }, side: { es: 'Acompañante', en: 'Side', color: 'violet' },
+  sauce: { es: 'Salsas', en: 'Sauces', color: 'green' }, side: { es: 'Acompañantes', en: 'Sides', color: 'orange' },
 };
 const INITIAL_SUPPLIES: Supply[] = [
   { id: 'rice', es: 'Arroz de grano mediano', en: 'Medium grain rice', icon: '◉', qty: 18, max: 30, cost: 8, pack: 10 },
@@ -211,6 +217,14 @@ const FOOD_IMAGES: Partial<Record<string, string>> = {
   piquedepina: `${ART}foods/pique-de-pina.png`,
   salsacriolla: `${ART}foods/salsa-criolla.png`,
   salsadecuajito: `${ART}foods/salsa-de-cuajito.png`,
+  aguacate: `${ART}foods/aguacate.png`,
+  ensaladaaguacate: `${ART}foods/ensalada-de-aguacate.png`,
+  ensalada: `${ART}foods/ensalada-de-coditos.png`,
+  ensaladapapa: `${ART}foods/ensalada-de-papa.png`,
+  ensaladapulpo: `${ART}foods/ensalada-de-pulpo.png`,
+  gandules: `${ART}foods/gandules-guisados.png`,
+  garbanzos: `${ART}foods/garbanzos-guisados.png`,
+  habichuelas: `${ART}foods/habichuelas-guisadas.png`,
 };
 function playTone(enabled: boolean, frequency: number, duration = 0.12, volume = 0.055) {
   if (!enabled || typeof window === 'undefined' || !window.AudioContext) return;
