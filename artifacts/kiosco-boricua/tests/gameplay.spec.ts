@@ -256,6 +256,8 @@ test('all 111 foods are scrollable and the category images load', async ({ page 
     await expect.poll(() => image.evaluate((element: HTMLImageElement) => element.complete && element.naturalWidth > 0)).toBe(true);
   }
   for (const category of ['starch', 'fried', 'drink', 'dessert', 'sauce', 'side', 'alacarte']) {
+    await expect(page.getByTestId(`category-${category}`)).toHaveCSS('background-image', /linear-gradient/);
+    await expect(page.getByTestId(`category-${category}`).locator('h3')).toHaveCSS('background-image', /linear-gradient/);
     const layout = await page.getByTestId(`category-${category}`).evaluate((column) => {
       const cards = column.querySelectorAll('.food-card');
       const first = cards[0].getBoundingClientRect();

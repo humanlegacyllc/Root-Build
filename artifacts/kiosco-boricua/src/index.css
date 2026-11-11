@@ -1090,38 +1090,56 @@
 }
 .pause-button:hover, .room-switch:hover, .return-button:hover, .primary-game-button:hover { transform: translateY(-2px); }
 .pause-button:active { transform: translateY(2px) scale(.96); }
-/* Category columns: single vertical stacks */
+/* Category columns: saturated glossy shells, single vertical stacks */
 .room-front .front-menu { gap: clamp(5px, .9vw, 12px); }
+.room-front .food-column { --shell-hi: #ffe27a; --shell: #f4b81c; --shell-lo: #c98a07; --shell-edge: #7a4a04; }
+.room-front .food-column.coral { --shell-hi: #ff7a6a; --shell: #e8322a; --shell-lo: #b51b18; --shell-edge: #6b0e0c; }
+.room-front .food-column.blue { --shell-hi: #6cc4ff; --shell: #1f8ae8; --shell-lo: #1263b8; --shell-edge: #0a3770; }
+.room-front .food-column.pink { --shell-hi: #f37fd0; --shell: #d33aa6; --shell-lo: #a1207d; --shell-edge: #5c0f47; }
+.room-front .food-column.violet { --shell-hi: #b39af0; --shell: #7d5ad6; --shell-lo: #5a3aa8; --shell-edge: #321e66; }
+.room-front .food-column.green { --shell-hi: #9cf76a; --shell: #46e600; --shell-lo: #24a60a; --shell-edge: #0f5a0b; }
+.room-front .food-column.orange { --shell-hi: #ffcb6a; --shell: #fda111; --shell-lo: #d0730a; --shell-edge: #6e3a05; }
+.room-front .food-column.black { --shell-hi: #4a4a4a; --shell: #1d1d1d; --shell-lo: #0c0c0c; --shell-edge: #000000; }
 .room-front .food-column {
-  border: 3px solid #3d1c08; border-radius: 16px 16px 10px 10px;
-  box-shadow: inset 0 0 0 2px #ffffff55, 0 4px 0 #3d1c08, 0 9px 14px #2a1a0e55;
+  border: 2px solid var(--shell-edge); border-radius: 16px 16px 12px 12px;
+  background-image: linear-gradient(180deg, var(--shell-hi) 0%, var(--shell) 18%, var(--shell) 70%, var(--shell-lo) 100%);
+  box-shadow: inset 0 0 0 2px #ffffff40, inset 2px 0 0 #ffffff30, inset -2px 0 0 #0000001f, 0 4px 0 var(--shell-edge), 0 9px 14px #2a1a0e55;
+  padding: 0 4px 4px;
 }
 .room-front .food-column h3 {
-  position: relative; border-bottom: 3px solid #3d1c08; color: #fff !important;
-  font: 800 clamp(10px, 1.35vw, 17px)/1 'Baloo 2', sans-serif;
-  text-shadow: -1px -1px 0 #3d1c08, 1px -1px 0 #3d1c08, -1px 1px 0 #3d1c08, 1px 1px 0 #3d1c08, 0 2px 0 #3d1c08;
-  box-shadow: inset 0 3px #ffffff59, inset 0 -3px #0002;
-  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  position: relative; margin: 0 -4px; border-bottom: 2px solid var(--shell-edge); color: #fff !important;
+  background-image: linear-gradient(180deg, #ffffff73 0%, #ffffff26 46%, #0000 50%, #00000024 100%);
+  font: 800 clamp(10px, 1.35vw, 17px)/1 'Baloo 2', sans-serif; letter-spacing: .02em;
+  text-shadow: 0 1px 0 var(--shell-edge), 0 2px 0 var(--shell-edge), 0 0 2px #0006;
+  box-shadow: inset 0 2px #ffffff80, inset 0 -3px #00000030, 0 3px 4px #0000002e;
+  border-radius: 14px 14px 0 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
-.room-front .food-scroll { display: flex; flex-direction: column; align-items: stretch; gap: clamp(5px, .8vh, 9px); padding: 6px; }
+.room-front .food-column.yellow h3, .room-front .food-column.coral h3,
+.room-front .food-column.blue h3, .room-front .food-column.pink h3,
+.room-front .food-column.violet h3 { background-color: var(--shell); }
+.room-front .food-column.yellow h3 { color: #3d2904 !important; text-shadow: 0 1px 0 #ffffff8c; }
+.room-front .food-scroll { display: flex; flex-direction: column; align-items: stretch; gap: clamp(5px, .8vh, 9px); padding: 6px 2px 4px; scrollbar-color: #ffffff88 transparent; }
 .room-front .food-card {
   flex: 0 0 auto; flex-direction: column; justify-content: flex-start; align-items: center;
   gap: 3px; min-height: 0; padding: 5px 4px 6px; text-align: center;
-  border: 2px solid #3d1c0833; border-radius: 12px;
-  background: linear-gradient(180deg, #fffdf6, #f7ecd0);
-  box-shadow: inset 0 2px #fff, 0 3px 0 #c9a771, 0 5px 7px #3d1c0822;
-  color: #3d2a17; font: 800 clamp(8px, .9vw, 12px)/1.1 'DM Sans', sans-serif;
+  border: 1.5px solid #00000026; border-radius: 12px;
+  background: linear-gradient(180deg, #fffefa 0%, #fff8e8 45%, #f3e6c8 100%);
+  box-shadow: inset 0 2px #fff, inset 0 -2px #d9c49a80, 0 3px 0 #00000038, 0 5px 6px #0000002b;
+  color: #2e1f10; font: 800 clamp(8px, .9vw, 12px)/1.1 'DM Sans', sans-serif;
   transition: transform .18s var(--pop), box-shadow .18s ease;
 }
 .room-front .food-card > span:last-of-type { flex: none; }
-.room-front .food-card:hover:not(:disabled) { transform: translateY(-2px); }
-.room-front .food-card.selected { border-color: #2c8ff0; background: linear-gradient(180deg, #f2fbff, #d8efff); box-shadow: inset 0 2px #fff, 0 3px 0 #0f4fa8, 0 0 0 3px #7cc8ff88; transform: translateY(-3px) scale(1.03); }
+.room-front .food-card:hover:not(:disabled) { transform: translateY(-2px); box-shadow: inset 0 2px #fff, inset 0 -2px #d9c49a80, 0 5px 0 #00000038, 0 8px 9px #0000002b; }
+.room-front .food-card:focus-visible { outline: 3px solid #fff; outline-offset: 1px; box-shadow: 0 0 0 5px var(--shell-edge, #174f43); }
+.room-front .food-card.selected { border: 2px solid #2c8ff0; background: linear-gradient(180deg, #f6fcff, #d8efff); box-shadow: inset 0 2px #fff, 0 3px 0 #0f4fa8, 0 0 0 3px #ffffffcc; transform: translateY(-3px) scale(1.03); }
+.room-front .food-card.unavailable { opacity: .45; filter: grayscale(1); }
 .room-front .food-card .food-art.large, .room-front .food-art.large {
   flex: none; width: 100%; max-width: clamp(44px, 6.5vw, 86px); height: auto; aspect-ratio: 1;
   border: 0; border-radius: 10px; box-shadow: none; filter: drop-shadow(0 3px 2px #3d1c0844);
 }
 .room-front .food-card small:empty { display: none; }
-.food-column.black .food-card { background: linear-gradient(180deg, #3a3a3a, #222); color: #fff6e0; border-color: #ffffff22; box-shadow: inset 0 1px #ffffff22, 0 3px 0 #000; }
+.food-column.black .food-card { background: linear-gradient(180deg, #fffefa 0%, #fff8e8 45%, #f3e6c8 100%); color: #1a1208; border-color: #ffffff30; box-shadow: inset 0 2px #fff, 0 3px 0 #000, 0 5px 6px #0005; }
+.room-front .food-column.black h3 { background-image: linear-gradient(180deg, #ffffff40 0%, #ffffff14 46%, #0000 50%, #0000 100%); }
 /* Ticket, slots, progress, switches */
 .room-front .order-ticket { border: 3px solid #3d1c08; box-shadow: inset 0 0 0 3px #fff, 0 5px 0 #3d1c08, 0 12px 20px #10223a44; }
 .room-front .ticket-top strong { font-weight: 800; }

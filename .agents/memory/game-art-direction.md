@@ -9,6 +9,8 @@ Keep Front End and Back End titles in matching top-banner locations. Do not hide
 
 Item categories should be distinct single vertical columns, with food titles beneath the illustrations rather than beside them.
 
+Food columns should be color-vibrant and polished, with depth and a semi-glossy look, following the user's Starches, Fried Items, Drinks, and Dessert strip references.
+
 **Why:** the user requested these visual conventions and corrected the earlier removal of the Back End's top banner.
 
 **How to apply:** retain these conventions when adjusting the HUD, stockroom background, food menu, buttons, and other game graphics. Check both desktop and landscape-phone layouts.
