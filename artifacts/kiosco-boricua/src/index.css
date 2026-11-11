@@ -1164,6 +1164,23 @@
 .secondary-game-button { border: 3px solid #3d1c0855; box-shadow: inset 0 2px #fff, 0 4px 0 #c9a771; transition: transform .16s var(--pop); }
 .secondary-game-button:active { transform: translateY(3px); }
 .game-toast { border: 3px solid #3d1c08; box-shadow: 0 5px 0 #3d1c08; }
+/* New illustrated front-counter backdrop */
+.room-front .front-scene { background-color: #245b85; }
+.room-front .front-scene::before {
+  z-index: 0; inset: -16px; display: block; opacity: .58;
+  background: url('/game-art/front-end-background.webp?v=1') center / cover no-repeat;
+  filter: blur(14px) brightness(.56);
+  clip-path: none;
+}
+.room-front .front-background {
+  position: absolute; z-index: 1; inset: 0; width: 100%; height: 100%;
+  object-fit: cover; object-position: center top; pointer-events: none; user-select: none;
+}
+.room-front .awning, .room-front .scene-garland, .room-front .scene-sign,
+.room-front .counter-host, .room-front .customer-portrait, .room-front .queue-label,
+.room-front .worktop { display: none; }
+.room-front .customer-stage { left: 37%; right: 31%; }
+.room-front .order-ticket { width: 100%; }
 @media (max-height: 560px) and (orientation: landscape) {
   .room-front .game-hud, .room-back .game-hud { height: 94px; }
   .room-front .front-scene, .room-back .back-scene { inset: 94px 0 0; top: 94px; }

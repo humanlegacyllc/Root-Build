@@ -618,10 +618,7 @@ function App() {
       {room === 'front' && <button className={`room-switch ${alert ? 'urgent-switch' : ''}`} onClick={openBack} data-testid="back-end-button"><ShoppingBasket size={19} /><span>{t.back}</span>{alert && <b className="alert-dot"><Bell size={12} /></b>}</button>}
     </header>
     {room === 'front' ? <section className="front-scene" aria-label="Front counter">
-      <div className="awning"><span /><span /><span /><span /><span /><span /><span /><span /><span /></div>
-      <div className="scene-garland" aria-hidden="true" />
-      <div className="scene-sign">KIOSCO <b>EL SABORCITO</b></div>
-      <div className="counter-host"><img src={character} alt="Kiosco owner" /></div>
+      <img className="front-background" src={`${ART}front-end-background.webp?v=1`} alt="Illustrated Kiosco counter with the shopkeeper and a customer." data-testid="front-background" draggable={false} />
       <div className="customer-stage">
         <div className={`order-ticket ${celebrating ? 'ticket-happy' : ''}`}>
           <div className="ticket-top"><span className="ticket-pin">✦</span><div><small>{t.ticket}</small><strong>{t.take}</strong></div><span className="ticket-number">№ 0{(save.orders % 9) + 1}</span></div>
@@ -639,12 +636,7 @@ function App() {
           </div>
           <div className="ticket-bottom"><span>{t.choose}</span><span className="ticket-progress">{Object.values(placed).filter(Boolean).length}/{order.length}</span></div>
         </div>
-        <div className="customer-portrait">
-          <img src={`${ART}Customer_Line_1793160666365.jpeg`} alt={save.language === 'es' ? 'Cliente esperando su orden' : 'Customer waiting for an order'} />
-        </div>
       </div>
-      <div className="queue-label">{t.customers} <div className="queue-people"><img src={`${ART}Customer_Line_1793160666365.jpeg`} alt={save.language === 'es' ? 'Clientes esperando en la fila' : 'Cartoon customers waiting in line'} /></div></div>
-      <div className="worktop"><div className="counter-edge" /></div>
       <div className="front-menu" data-testid="food-menu">
          {categories.map((category) => <section key={category} className={`food-column ${CATEGORY[category].color}`} data-testid={`category-${category}`}>
            <h3><span>{CATEGORY[category][save.language]}</span><i>{FOOD.filter((f) => f.category === category).length} {t.itemUnit}</i></h3>

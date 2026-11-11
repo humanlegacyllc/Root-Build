@@ -125,6 +125,12 @@ test('all 111 foods are scrollable and the category images load', async ({ page 
   await page.goto('/');
   await page.getByTestId('play-button').click();
   await expect(page.getByTestId('game-screen')).toBeVisible();
+  const frontBackground = page.getByTestId('front-background');
+  await expect(frontBackground).toBeVisible();
+  await expect.poll(() => frontBackground.evaluate((image: HTMLImageElement) =>
+    image.complete && image.naturalWidth > 0,
+  )).toBe(true);
+  await expect(frontBackground).toHaveCSS('object-fit', 'cover');
   await expect(page.locator('[data-testid="food-menu"] .food-card')).toHaveCount(111);
   await expect(page.locator('[data-testid="category-starch"] .food-card')).toHaveCount(8);
   await expect(page.locator('[data-testid="category-starch"] .food-image img')).toHaveCount(8);
