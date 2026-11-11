@@ -583,6 +583,11 @@ function App() {
     };
     const moveDrag = (event: PointerEvent) => {
       if (dragPointerRef.current !== event.pointerId) return;
+      // Recover if a release outside the preview never delivered pointerup.
+      if (event.pointerType === 'mouse' && event.buttons === 0) {
+        clearDrag();
+        return;
+      }
       dragPointRef.current = { x: event.clientX, y: event.clientY };
       if (dragFrameRef.current !== null) return;
       dragFrameRef.current = window.requestAnimationFrame(() => {

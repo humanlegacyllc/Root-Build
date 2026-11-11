@@ -118,9 +118,10 @@ test('touch orders, timer, and progress survive reloads', async ({ page }) => {
 
 test('food drag reaches its order slot and clears on pointer cancellation', async ({ page }) => {
   await page.setViewportSize({ width: 844, height: 390 });
-  await page.addInitScript((save) => {
+  await page.addInitScript(({ save, session }) => {
     localStorage.setItem('kiosco-boricua-save-v1', JSON.stringify(save));
-  }, initialSave);
+    localStorage.setItem('kiosco-boricua-session-v1', JSON.stringify(session));
+  }, { save: initialSave, session: initialSession });
 
   await page.goto('/');
   await page.getByTestId('play-button').click();
@@ -140,6 +141,7 @@ test('food drag reaches its order slot and clears on pointer cancellation', asyn
   await expect(page.locator('.drag-ghost')).toHaveCount(0);
 
   const secondFood = page.getByTestId('food-carne');
+  await secondFood.scrollIntoViewIfNeeded();
   const secondFoodBox = await secondFood.boundingBox();
   expect(secondFoodBox).not.toBeNull();
   await page.mouse.move(secondFoodBox!.x + secondFoodBox!.width / 2, secondFoodBox!.y + secondFoodBox!.height / 2);
@@ -149,6 +151,14 @@ test('food drag reaches its order slot and clears on pointer cancellation', asyn
   await expect(page.locator('.drag-ghost')).toHaveCount(0);
   await page.mouse.up();
   await expect(page.getByTestId('order-slot-1')).not.toHaveClass(/filled/);
+
+  await page.mouse.down();
+  await expect(page.locator('.drag-ghost')).toBeVisible();
+  await page.evaluate(() => window.dispatchEvent(new PointerEvent('pointermove', {
+    pointerId: 1, pointerType: 'mouse', buttons: 0, bubbles: true,
+  })));
+  await expect(page.locator('.drag-ghost')).toHaveCount(0);
+  await page.mouse.up();
 });
 
 test('all 111 foods are scrollable and the category images load', async ({ page }) => {
