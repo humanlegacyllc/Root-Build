@@ -811,7 +811,7 @@
   top: 16%;
   right: 2.6%;
   bottom: 7%;
-  width: min(61%, 790px);
+  width: min(51.85%, 671.5px);
   padding: clamp(9px, 1.5vh, 16px);
   border: 4px solid #674329;
   border-radius: 21px 21px 15px 15px;
@@ -990,7 +990,7 @@
 
 @media (max-width: 760px) and (orientation: landscape) {
   .room-back .room-heading { width: 43vw; }
-  .room-back .stock-panel { right: 1.5%; width: 64%; padding: 7px; }
+  .room-back .stock-panel { right: 1.5%; width: 54.4%; padding: 7px; }
   .room-back .stock-panel-heading { min-height: 42px; margin-bottom: 5px; }
   .room-back .supply-row { flex-basis: 39px; min-height: 36px; }
   .room-back .supply-status { min-width: 48px; }

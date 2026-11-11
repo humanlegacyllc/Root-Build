@@ -267,6 +267,12 @@ test('background music follows the active room and the stockroom track stays sub
   const backBanner = await page.locator('.room-heading').boundingBox();
   expect(backBanner!.y).toBeCloseTo(frontBanner!.y, 0);
   expect(backBanner!.x + backBanner!.width / 2).toBeCloseTo(frontBanner!.x + frontBanner!.width / 2, 0);
+  const stockPanelWidth = await page.locator('.stock-panel').evaluate((panel) => {
+    const panelWidth = panel.getBoundingClientRect().width;
+    const sceneWidth = panel.parentElement!.getBoundingClientRect().width;
+    return panelWidth / sceneWidth;
+  });
+  expect(stockPanelWidth).toBeCloseTo(0.5185, 2);
   await expect.poll(async () => (await audioCalls()).some((call) =>
     call.action === 'play' && call.src.endsWith('/game-audio/back-end-background.mp3'),
   )).toBe(true);
