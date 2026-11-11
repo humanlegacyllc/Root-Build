@@ -122,9 +122,22 @@ function App() {
   const [selected, setSelected] = useState<string | null>(null);
   const timer = useRef<number | undefined>(undefined);
   const alertRef = useRef<number | undefined>(undefined);
+  const musicAudio = useRef<HTMLAudioElement | null>(null);
   const alertSoundedRef = useRef(false);
   const t = TEXT[save.language];
   useEffect(() => { document.documentElement.lang = save.language; }, [save.language]);
+
+  useEffect(() => {
+    const audio = new Audio('/game-audio/kiosco-background.mp3');
+    audio.loop = true;
+    audio.volume = 0.07;
+    audio.preload = 'auto';
+    musicAudio.current = audio;
+    return () => {
+      audio.pause();
+      musicAudio.current = null;
+    };
+  }, []);
 
   const patchSave = useCallback((patch: Partial<Save>) => setSave((prev) => ({ ...prev, ...patch })), []);
   useEffect(() => { localStorage.setItem('kiosco-boricua-save-v1', JSON.stringify(save)); }, [save]);
@@ -178,13 +191,13 @@ function App() {
     }
   }, [save.inventory, room, screen, alert, supplyBonusPending, lowStockCycleActive, save.sound]);
   useEffect(() => {
-    if (screen !== 'game' || !save.music || paused || orientation) return;
-    const notes = [392, 494, 587, 494, 440, 523, 659, 523];
-    let note = 0;
-    const musicLoop = window.setInterval(() => {
-      playTone(true, notes[note++ % notes.length], 0.26, 0.012);
-    }, 820);
-    return () => window.clearInterval(musicLoop);
+    const audio = musicAudio.current;
+    if (!audio) return;
+    if (screen === 'game' && save.music && !paused && !orientation) {
+      void audio.play().catch(() => {});
+    } else {
+      audio.pause();
+    }
   }, [screen, save.music, paused, orientation]);
   const categories: Category[] = useMemo(() => ['starch', 'fried', 'drink', 'dessert', ...(save.level >= 2 ? ['sauce' as Category] : []), ...(save.level >= 3 ? ['side' as Category] : [])], [save.level]);
   const stageGoal = CONFIG.stageOrders[Math.min(save.stage - 1, CONFIG.stageOrders.length - 1)];
@@ -232,6 +245,7 @@ function App() {
   useEffect(() => { if (orderComplete) finishOrder(); }, [orderComplete]);
   const startGame = () => {
     playTone(save.sound, 523, .16, .05);
+    if (save.music && !orientation) void musicAudio.current?.play().catch(() => {});
     if (completionAwarded) {
       setOrder(newOrder(save.level));
       setPlaced({});
