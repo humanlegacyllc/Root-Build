@@ -327,8 +327,12 @@ function App() {
   const [errorSlot, setErrorSlot] = useState<number | null>(null);
   const [celebrating, setCelebrating] = useState(false);
   const [dragItem, setDragItem] = useState<string | null>(null);
-  const [dragPoint, setDragPoint] = useState({ x: 0, y: 0 });
   const [selected, setSelected] = useState<string | null>(null);
+  const dragItemRef = useRef<string | null>(null);
+  const dragPointerRef = useRef<number | null>(null);
+  const dragPointRef = useRef({ x: 0, y: 0 });
+  const dragGhostRef = useRef<HTMLDivElement | null>(null);
+  const dragFrameRef = useRef<number | null>(null);
   const timer = useRef<number | undefined>(undefined);
   const alertRef = useRef<number | undefined>(undefined);
   const musicAudio = useRef<HTMLAudioElement | null>(null);
@@ -465,7 +469,7 @@ function App() {
   const progress = save.stageOrders;
   const orderComplete = order.length > 0 && order.every((_, i) => placed[i]);
   const stockStatus = (s: Supply) => s.qty === 0 ? 'OUT' : s.qty <= 3 ? 'CRITICAL' : s.qty <= 7 ? 'LOW' : 'ENOUGH';
-  const placeFood = (foodId: string, slotIndex: number) => {
+  const placeFood = useCallback((foodId: string, slotIndex: number) => {
     if (placed[slotIndex] || paused || modal) return;
     const food = FOOD.find((f) => f.id === foodId);
     if (!food || food.category !== order[slotIndex]?.category || foodId !== order[slotIndex]?.foodId) {
@@ -475,7 +479,7 @@ function App() {
     playTone(save.sound, 620, .12);
     setPlaced((prev) => ({ ...prev, [slotIndex]: true }));
     setSelected(null);
-  };
+  }, [placed, paused, modal, order, save.sound]);
   const finishOrder = () => {
     if (!orderComplete || celebrating || completionAwarded) return;
     setCompletionAwarded(true);
@@ -556,17 +560,72 @@ function App() {
   const returnHome = () => { setPaused(false); setModal(null); setScreen('home'); };
   const selectLanguage = () => patchSave({ language: save.language === 'es' ? 'en' : 'es' });
   const bindDragStart = (foodId: string) => (event: React.PointerEvent<HTMLButtonElement>) => {
-    if (event.pointerType === 'mouse' && event.button !== 0) return;
-    event.preventDefault(); setDragItem(foodId); setSelected(foodId); setDragPoint({ x: event.clientX, y: event.clientY });
+    if ((event.pointerType === 'mouse' && event.button !== 0) || dragPointerRef.current !== null) return;
+    event.preventDefault();
+    dragItemRef.current = foodId;
+    dragPointerRef.current = event.pointerId;
+    dragPointRef.current = { x: event.clientX, y: event.clientY };
+    setDragItem(foodId);
+    setSelected(foodId);
     event.currentTarget.setPointerCapture(event.pointerId);
   };
-  const bindDragMove = (event: React.PointerEvent<HTMLButtonElement>) => { if (dragItem) setDragPoint({ x: event.clientX, y: event.clientY }); };
-  const bindDragEnd = (event: React.PointerEvent<HTMLButtonElement>) => {
-    if (!dragItem) { setSelected((v) => v === event.currentTarget.dataset.food ? null : event.currentTarget.dataset.food || null); return; }
-    const target = document.elementFromPoint(event.clientX, event.clientY)?.closest<HTMLElement>('[data-slot]');
-    if (target) placeFood(dragItem, Number(target.dataset.slot));
-    setDragItem(null);
-  };
+  useEffect(() => {
+    const cancelFrame = () => {
+      if (dragFrameRef.current !== null) window.cancelAnimationFrame(dragFrameRef.current);
+      dragFrameRef.current = null;
+    };
+    const clearDrag = () => {
+      if (dragPointerRef.current === null) return;
+      dragPointerRef.current = null;
+      dragItemRef.current = null;
+      cancelFrame();
+      setDragItem(null);
+    };
+    const moveDrag = (event: PointerEvent) => {
+      if (dragPointerRef.current !== event.pointerId) return;
+      dragPointRef.current = { x: event.clientX, y: event.clientY };
+      if (dragFrameRef.current !== null) return;
+      dragFrameRef.current = window.requestAnimationFrame(() => {
+        dragFrameRef.current = null;
+        const ghost = dragGhostRef.current;
+        if (!ghost) return;
+        const { x, y } = dragPointRef.current;
+        ghost.style.transform = `translate3d(${x}px, ${y}px, 0) translate(-50%, -65%) scale(1.15)`;
+      });
+    };
+    const finishDrag = (event: PointerEvent) => {
+      if (dragPointerRef.current !== event.pointerId) return;
+      const foodId = dragItemRef.current;
+      const target = document.elementFromPoint(event.clientX, event.clientY)?.closest<HTMLElement>('[data-slot]');
+      dragPointerRef.current = null;
+      dragItemRef.current = null;
+      cancelFrame();
+      setDragItem(null);
+      if (foodId && target) placeFood(foodId, Number(target.dataset.slot));
+    };
+    const handleLostCapture = (event: Event) => {
+      const pointerEvent = event as PointerEvent;
+      if (dragPointerRef.current === pointerEvent.pointerId) clearDrag();
+    };
+    const handleVisibilityChange = () => {
+      if (document.hidden) clearDrag();
+    };
+    window.addEventListener('pointermove', moveDrag, { passive: true });
+    window.addEventListener('pointerup', finishDrag);
+    window.addEventListener('pointercancel', clearDrag);
+    window.addEventListener('lostpointercapture', handleLostCapture);
+    window.addEventListener('blur', clearDrag);
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+    return () => {
+      window.removeEventListener('pointermove', moveDrag);
+      window.removeEventListener('pointerup', finishDrag);
+      window.removeEventListener('pointercancel', clearDrag);
+      window.removeEventListener('lostpointercapture', handleLostCapture);
+      window.removeEventListener('blur', clearDrag);
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+      cancelFrame();
+    };
+  }, [placeFood]);
   const addQty = (supplyId: string, direction: number) => setPurchase((prev) => {
     const supply = save.inventory.find((s) => s.id === supplyId)!;
     const current = prev[supplyId] || 0;
@@ -644,7 +703,7 @@ function App() {
             {FOOD.filter((f) => f.category === category).map((food) => {
               const supply = save.inventory.find((s) => s.id === food.supply);
               const unavailable = !supply || supply.qty <= 0;
-               return <button key={food.id} className={`food-card ${selected === food.id ? 'selected' : ''} ${unavailable ? 'unavailable' : ''}`} data-food={food.id} data-testid={`food-${food.id}`} onPointerDown={bindDragStart(food.id)} onPointerMove={bindDragMove} onPointerUp={bindDragEnd} onPointerCancel={() => setDragItem(null)} onClick={() => { if (!dragItem && selected === food.id) setSelected(food.id); }} aria-label={food[save.language]} disabled={unavailable}>
+               return <button key={food.id} className={`food-card ${selected === food.id ? 'selected' : ''} ${unavailable ? 'unavailable' : ''}`} data-food={food.id} data-testid={`food-${food.id}`} onPointerDown={bindDragStart(food.id)} onClick={() => { if (!dragItem && selected === food.id) setSelected(food.id); }} aria-label={food[save.language]} disabled={unavailable}>
                  <FoodIcon food={food} /><span>{food[save.language]}</span><small>{unavailable ? t.outOfStock : ''}</small>
               </button>;
             })}
@@ -690,7 +749,7 @@ function App() {
       <button className="return-button" onClick={() => { setRoom('front'); setPurchase({}); }} data-testid="return-front-button"><ChevronLeft size={19} />{t.return}</button>
       <button className="mini-settings" onClick={openSettings} aria-label={t.settings} data-testid="settings-button"><Settings size={17} /></button>
     </section>}
-    {dragItem && <div className="drag-ghost" style={{ left: dragPoint.x, top: dragPoint.y }}><FoodIcon food={FOOD.find((f) => f.id === dragItem)!} /></div>}
+    {dragItem && <div ref={dragGhostRef} className="drag-ghost" style={{ left: 0, top: 0, transform: `translate3d(${dragPointRef.current.x}px, ${dragPointRef.current.y}px, 0) translate(-50%, -65%) scale(1.15)` }}><FoodIcon food={FOOD.find((f) => f.id === dragItem)!} /></div>}
     {toast && <div className="game-toast" data-testid="game-toast"><Sparkles size={19} />{toast}</div>}
     {modal && <GameModal modal={modal} save={save} t={t} onClose={resume} onLanguage={selectLanguage} onPatch={patchSave} onSettings={openSettings} onRestart={restartStage} onHome={returnHome} onReset={() => { if (window.confirm(t.resetConfirm)) { localStorage.removeItem('kiosco-boricua-save-v1'); localStorage.removeItem('kiosco-boricua-session-v1'); setSave({ ...DEFAULT, inventory: INITIAL_SUPPLIES.map((s) => ({ ...s })) }); setModal(null); setScreen('home'); } }} onContinue={() => { setModal(null); setOrder(newOrder(save.level)); setPlaced({}); setTimeLeft(Math.max(25, 36 - save.level)); setCompletionAwarded(false); }} />}
   </main>;

@@ -116,6 +116,41 @@ test('touch orders, timer, and progress survive reloads', async ({ page }) => {
   await expect(page.getByTestId('coin-value')).toHaveText('138');
 });
 
+test('food drag reaches its order slot and clears on pointer cancellation', async ({ page }) => {
+  await page.setViewportSize({ width: 844, height: 390 });
+  await page.addInitScript((save) => {
+    localStorage.setItem('kiosco-boricua-save-v1', JSON.stringify(save));
+  }, initialSave);
+
+  await page.goto('/');
+  await page.getByTestId('play-button').click();
+  const food = page.getByTestId('food-arroz');
+  const slot = page.getByTestId('order-slot-0');
+  const foodBox = await food.boundingBox();
+  const slotBox = await slot.boundingBox();
+  expect(foodBox).not.toBeNull();
+  expect(slotBox).not.toBeNull();
+
+  await page.mouse.move(foodBox!.x + foodBox!.width / 2, foodBox!.y + foodBox!.height / 2);
+  await page.mouse.down();
+  await expect(page.locator('.drag-ghost')).toBeVisible();
+  await page.mouse.move(slotBox!.x + slotBox!.width / 2, slotBox!.y + slotBox!.height / 2, { steps: 5 });
+  await page.mouse.up();
+  await expect(slot).toHaveClass(/filled/);
+  await expect(page.locator('.drag-ghost')).toHaveCount(0);
+
+  const secondFood = page.getByTestId('food-carne');
+  const secondFoodBox = await secondFood.boundingBox();
+  expect(secondFoodBox).not.toBeNull();
+  await page.mouse.move(secondFoodBox!.x + secondFoodBox!.width / 2, secondFoodBox!.y + secondFoodBox!.height / 2);
+  await page.mouse.down();
+  await expect(page.locator('.drag-ghost')).toBeVisible();
+  await page.evaluate(() => window.dispatchEvent(new PointerEvent('pointercancel', { pointerId: 1, bubbles: true })));
+  await expect(page.locator('.drag-ghost')).toHaveCount(0);
+  await page.mouse.up();
+  await expect(page.getByTestId('order-slot-1')).not.toHaveClass(/filled/);
+});
+
 test('all 111 foods are scrollable and the category images load', async ({ page }) => {
   await page.setViewportSize({ width: 844, height: 390 });
   await page.addInitScript((save) => {
