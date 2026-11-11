@@ -8,7 +8,8 @@ directly wherever they are finished screen artwork.
 | --- | --- |
 | `Main_character_1793160666366.png` | Reuse the same kiosk owner in the front counter, stockroom, and stage celebrations. The landing page uses the complete finished landing illustration, which already depicts her presenting food. |
 | `Home_-_Landing_Page_sketch_1793160666365.png` | Landing-page placement: full-screen background artwork with a prominent Play action near the bottom. |
-| `Home_-_Landing_Page_1793160666365.jpeg` | Direct, full-screen portrait landing-page artwork and visual target. Preserve the supplied character, title, food, flag, tropical kiosk, and green Play button. |
+| `Home_-_Landing_Page_1793160666365.jpeg` | Earlier portrait landing reference; superseded as the displayed home artwork by the newer 16:9 splash image. |
+| `Game_Splash_Page_1794357623492.png` | Current home-screen artwork. The attached 16:9 image is optimized to WebP for the app and shown in a matching frame so its full title and Play button remain visible. |
 | `Store_Front_Sketch_1_1793160717150.png` | Front-counter placement: game title/HUD at top, owner on the left, active customer and order bubble, food groups along the bottom. |
 | `Store_Front_1793160666367.jpeg` | Front-counter visual target for the landscape gameplay screen, game HUD, customer/order bubble, and four Level 1 food groups. |
 | `Back_End_Sketch_2_1793160688346.png` | Stockroom placement: owner on the left, coins and pause at top-right, supply panel and purchase action on the right, return action at lower-left. |
@@ -22,7 +23,7 @@ directly wherever they are finished screen artwork.
 
 ## Reconstruction order
 
-1. Landing page: match the supplied portrait finished artwork and its sketch.
+1. Landing page: show the newer 16:9 splash artwork in full, keeping its title and Play control intact on portrait screens.
 2. Front counter: match the landscape sketch and finished reference.
 3. Stockroom: match the landscape sketch and finished reference.
 4. Customer line and order presentation.

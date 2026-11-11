@@ -295,8 +295,8 @@ function App() {
     <div className="home-art-frame">
       <img
         className="home-artwork"
-        src={`${ART}Home_-_Landing_Page_1793160666365.jpeg`}
-        alt="Kiosco Boricua: la dueña del kiosco presenta comida puertorriqueña frente a su negocio."
+        src={`${ART}Game_Splash_Page_1794357623492.webp`}
+        alt="Kiosco Boricua splash screen with the kiosk owner, Puerto Rican food, flag, and Play button."
         draggable={false}
       />
       <button
