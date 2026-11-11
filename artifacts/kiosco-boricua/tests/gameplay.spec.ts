@@ -188,7 +188,7 @@ test('background music follows the active room and the stockroom track stays sub
   const backTrack = (await audioCalls()).find((call) =>
     call.action === 'play' && call.src.endsWith('/game-audio/back-end-background.mp3'),
   );
-  expect(backTrack?.volume).toBe(0.025);
+  expect(backTrack?.volume).toBe(0.03125);
   expect(backTrack?.loop).toBe(true);
   await expect.poll(async () => (await audioCalls()).some((call) =>
     call.action === 'pause' && call.src.endsWith('/game-audio/kiosco-background.mp3'),

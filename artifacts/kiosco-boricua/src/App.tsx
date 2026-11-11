@@ -203,7 +203,7 @@ function App() {
   useEffect(() => {
     const audio = new Audio('/game-audio/back-end-background.mp3');
     audio.loop = true;
-    audio.volume = 0.025;
+    audio.volume = 0.03125;
     audio.preload = 'auto';
     backMusicAudio.current = audio;
     return () => {
