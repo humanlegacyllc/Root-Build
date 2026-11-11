@@ -13,6 +13,10 @@ Food columns should be color-vibrant and polished, with depth and a semi-glossy 
 
 Use an oval serving plate for the Front End order window. Extend the same dimensional, semi-glossy finish to the level bar and Supplies Needed window and its elements.
 
+Prioritize readable order items over keeping the plate narrow: enlarge the plate, artwork, and labels; show full wrapping food names instead of tiny truncated labels.
+
+Do not block either character's face with the order plate or other game elements.
+
 **Why:** the user requested these visual conventions and corrected the earlier removal of the Back End's top banner.
 
 **How to apply:** retain these conventions when adjusting the HUD, stockroom background, food menu, buttons, and other game graphics. Check both desktop and landscape-phone layouts.
