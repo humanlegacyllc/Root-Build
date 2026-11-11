@@ -18,10 +18,23 @@ const FOOD: Food[] = [
   { id: 'piononos', es: 'Piononos', en: 'Piononos', category: 'starch', icon: 'plantain', supply: 'plantain' },
   { id: 'rallados', es: 'Rallados de Yuca', en: 'Yuca Fritters', category: 'starch', icon: 'plantain', supply: 'plantain' },
   { id: 'rellenos', es: 'Rellenos de Papa', en: 'Stuffed Potato Fritters', category: 'starch', icon: 'plantain', supply: 'plantain' },
-  { id: 'chicharron', es: 'Chicharrón', en: 'Pork Cracklings', category: 'fried', icon: 'meat', supply: 'pork' },
+  { id: 'bistec', es: 'Bistec Frito', en: 'Fried Steak', category: 'fried', icon: 'meat', supply: 'pork' },
+  { id: 'albondigas', es: 'Bolitas de Queso', en: 'Cheese Balls', category: 'fried', icon: 'meat', supply: 'dairy' },
   { id: 'carne', es: 'Carne Frita', en: 'Fried Pork', category: 'fried', icon: 'meat', supply: 'pork' },
-  { id: 'pollo', es: 'Chicharrones de Pollo', en: 'Chicken Cracklings', category: 'fried', icon: 'meat', supply: 'pork' },
-  { id: 'albondigas', es: 'Albóndigas Fritas', en: 'Fried Meatballs', category: 'fried', icon: 'meat', supply: 'pork' },
+  { id: 'chuletas', es: 'Chuletas Fritas', en: 'Fried Pork Chops', category: 'fried', icon: 'meat', supply: 'pork' },
+  { id: 'jamonilla', es: 'Jamonilla Frita', en: 'Fried Jamonilla', category: 'fried', icon: 'meat', supply: 'pork' },
+  { id: 'longaniza', es: 'Longaniza', en: 'Longaniza', category: 'fried', icon: 'meat', supply: 'pork' },
+  { id: 'morcilla', es: 'Morcilla', en: 'Blood Sausage', category: 'fried', icon: 'meat', supply: 'pork' },
+  { id: 'orejas', es: 'Orejas de Cerdo', en: 'Pork Ears', category: 'fried', icon: 'meat', supply: 'pork' },
+  { id: 'patitas', es: 'Patitas de Cerdo', en: 'Pork Trotters', category: 'fried', icon: 'meat', supply: 'pork' },
+  { id: 'pechuga', es: 'Pechuga Frita', en: 'Fried Chicken Breast', category: 'fried', icon: 'meat', supply: 'pork' },
+  { id: 'pinchoscerdo', es: 'Pinchos de Cerdo', en: 'Pork Skewers', category: 'fried', icon: 'meat', supply: 'pork' },
+  { id: 'pinchospollo', es: 'Pinchos de Pollo', en: 'Chicken Skewers', category: 'fried', icon: 'meat', supply: 'pork' },
+  { id: 'pollo', es: 'Pollo Frito', en: 'Fried Chicken', category: 'fried', icon: 'meat', supply: 'pork' },
+  { id: 'quipes', es: 'Quipes', en: 'Quipes', category: 'fried', icon: 'meat', supply: 'pork' },
+  { id: 'salchichon', es: 'Salchichón Frito', en: 'Fried Salchichón', category: 'fried', icon: 'meat', supply: 'pork' },
+  { id: 'chicharron', es: 'Trocitos de Cerdo', en: 'Fried Pork Bites', category: 'fried', icon: 'meat', supply: 'pork' },
+  { id: 'trocitospollo', es: 'Trocitos de Pollo', en: 'Fried Chicken Bites', category: 'fried', icon: 'meat', supply: 'pork' },
   { id: 'parcha', es: 'Jugo de Parcha', en: 'Passion Fruit Juice', category: 'drink', icon: 'juice', supply: 'fruit' },
   { id: 'coco', es: 'Agua de Coco', en: 'Coconut Water', category: 'drink', icon: 'coconut', supply: 'fruit' },
   { id: 'pina', es: 'Jugo de Piña', en: 'Pineapple Juice', category: 'drink', icon: 'juice', supply: 'fruit' },
@@ -56,7 +69,7 @@ const TEXT = {
 };
 const icons = { rice: Wheat, plantain: Flower2, meat: Sparkles, juice: CupSoda, coconut: CupSoda, cake: Flower2, bowl: ShoppingBasket, soup: ShoppingBasket };
 const supplyIcons: Record<string, typeof Wheat> = { rice: Wheat, plantain: Flower2, pork: Sparkles, fruit: Flower2, dairy: CupSoda, seasoning: Sparkles };
-const SPRITE_FOODS = new Set(['arroz', 'mofongo', 'tostones', 'maduros', 'chicharron', 'carne', 'pollo', 'albondigas', 'parcha', 'coco', 'pina', 'malta', 'flan', 'flancoco', 'tembleque', 'arrozdulce']);
+const SPRITE_FOODS = new Set(['arroz', 'mofongo', 'tostones', 'maduros', 'parcha', 'coco', 'pina', 'malta', 'flan', 'flancoco', 'tembleque', 'arrozdulce']);
 let gameAudio: AudioContext | null = null;
 const FOOD_IMAGES: Partial<Record<string, string>> = {
   arroz: `${ART}foods/arroz-con-gandules.png`,
@@ -67,6 +80,23 @@ const FOOD_IMAGES: Partial<Record<string, string>> = {
   piononos: `${ART}foods/piononos.png`,
   rallados: `${ART}foods/rallados-de-yuca.png`,
   rellenos: `${ART}foods/rellenos-de-papa.png`,
+  bistec: `${ART}foods/bistec-frito.png`,
+  albondigas: `${ART}foods/bolitas-de-queso.png`,
+  carne: `${ART}foods/carne-frita.png`,
+  chuletas: `${ART}foods/chuletas-fritas.png`,
+  jamonilla: `${ART}foods/jamonilla-frita.png`,
+  longaniza: `${ART}foods/longaniza.png`,
+  morcilla: `${ART}foods/morcilla.png`,
+  orejas: `${ART}foods/orejas-de-cerdo.png`,
+  patitas: `${ART}foods/patitas-de-cerdo.png`,
+  pechuga: `${ART}foods/pechuga-frita.png`,
+  pinchoscerdo: `${ART}foods/pinchos-de-cerdo.png`,
+  pinchospollo: `${ART}foods/pinchos-de-pollo.png`,
+  pollo: `${ART}foods/pollo-frito.png`,
+  quipes: `${ART}foods/quipes.png`,
+  salchichon: `${ART}foods/salchichon-frito.png`,
+  chicharron: `${ART}foods/trocitos-de-cerdo.png`,
+  trocitospollo: `${ART}foods/trocitos-de-pollo.png`,
 };
 function playTone(enabled: boolean, frequency: number, duration = 0.12, volume = 0.055) {
   if (!enabled || typeof window === 'undefined' || !window.AudioContext) return;
