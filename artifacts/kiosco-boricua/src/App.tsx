@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Bell, Check, ChevronLeft, Coins, CupSoda, Flower2, House, Pause, Play, RotateCw, Settings, ShoppingBasket, Sparkles, TriangleAlert, Volume2, VolumeX, Wheat, X } from 'lucide-react';
 
-type Category = 'starch' | 'fried' | 'drink' | 'dessert' | 'sauce' | 'side';
+type Category = 'starch' | 'fried' | 'drink' | 'dessert' | 'sauce' | 'side' | 'alacarte';
 type Food = { id: string; es: string; en: string; category: Category; icon: 'rice' | 'plantain' | 'meat' | 'juice' | 'coconut' | 'cake' | 'bowl' | 'soup'; supply: string };
 type Slot = { category: Category; foodId: string };
 type Supply = { id: string; es: string; en: string; icon: string; qty: number; max: number; cost: number; pack: number };
@@ -105,11 +105,28 @@ const FOOD: Food[] = [
   { id: 'ensaladapulpo', es: 'Ensalada de Pulpo', en: 'Octopus Salad', category: 'side', icon: 'bowl', supply: 'fruit' },
   { id: 'gandules', es: 'Gandules Guisados', en: 'Stewed Pigeon Peas', category: 'side', icon: 'soup', supply: 'rice' },
   { id: 'garbanzos', es: 'Garbanzos Guisados', en: 'Stewed Chickpeas', category: 'side', icon: 'soup', supply: 'rice' },
+  { id: 'arrozamarillo', es: 'Arroz Amarillo', en: 'Yellow Rice', category: 'alacarte', icon: 'rice', supply: 'rice' },
+  { id: 'arrozblancoalacarte', es: 'Arroz Blanco', en: 'White Rice', category: 'alacarte', icon: 'rice', supply: 'rice' },
+  { id: 'cebollas', es: 'Cebollas', en: 'Onions', category: 'alacarte', icon: 'bowl', supply: 'fruit' },
+  { id: 'gandulesalacarte', es: 'Gandules', en: 'Pigeon Peas', category: 'alacarte', icon: 'soup', supply: 'rice' },
+  { id: 'garbanzosalacarte', es: 'Garbanzos', en: 'Chickpeas', category: 'alacarte', icon: 'soup', supply: 'rice' },
+  { id: 'habichuelasblancas', es: 'Habichuelas Blancas', en: 'White Beans', category: 'alacarte', icon: 'soup', supply: 'rice' },
+  { id: 'habichuelascoloradas', es: 'Habichuelas Coloradas', en: 'Red Beans', category: 'alacarte', icon: 'soup', supply: 'rice' },
+  { id: 'habichuelasnegras', es: 'Habichuelas Negras', en: 'Black Beans', category: 'alacarte', icon: 'soup', supply: 'rice' },
+  { id: 'habichuelasrosadas', es: 'Habichuelas Rosadas', en: 'Pink Beans', category: 'alacarte', icon: 'soup', supply: 'rice' },
+  { id: 'huevoduro', es: 'Huevo Duro', en: 'Hard-Boiled Egg', category: 'alacarte', icon: 'bowl', supply: 'dairy' },
+  { id: 'jamonillaalacarte', es: 'Jamonilla', en: 'Luncheon Meat', category: 'alacarte', icon: 'meat', supply: 'pork' },
+  { id: 'maiz', es: 'Maíz', en: 'Corn', category: 'alacarte', icon: 'plantain', supply: 'fruit' },
+  { id: 'papalhorno', es: 'Papa al Horno', en: 'Baked Potato', category: 'alacarte', icon: 'bowl', supply: 'plantain' },
+  { id: 'papafrita', es: 'Papa Frita', en: 'French Fries', category: 'alacarte', icon: 'plantain', supply: 'plantain' },
+  { id: 'salchichas', es: 'Salchichas', en: 'Sausages', category: 'alacarte', icon: 'meat', supply: 'pork' },
+  { id: 'tomatelechuga', es: 'Tomate y Lechuga', en: 'Tomato and Lettuce', category: 'alacarte', icon: 'bowl', supply: 'fruit' },
 ];
 const CATEGORY: Record<Category, { es: string; en: string; color: string }> = {
   starch: { es: 'Vianda', en: 'Starch', color: 'yellow' }, fried: { es: 'Fritura', en: 'Fried Item', color: 'coral' },
   drink: { es: 'Bebida', en: 'Drink', color: 'blue' }, dessert: { es: 'Postre', en: 'Dessert', color: 'pink' },
   sauce: { es: 'Salsas', en: 'Sauces', color: 'green' }, side: { es: 'Acompañantes', en: 'Sides', color: 'orange' },
+  alacarte: { es: 'A la carta', en: 'A la carte', color: 'black' },
 };
 const INITIAL_SUPPLIES: Supply[] = [
   { id: 'rice', es: 'Arroz de grano mediano', en: 'Medium grain rice', icon: '◉', qty: 18, max: 30, cost: 8, pack: 10 },
@@ -225,6 +242,22 @@ const FOOD_IMAGES: Partial<Record<string, string>> = {
   gandules: `${ART}foods/gandules-guisados.png`,
   garbanzos: `${ART}foods/garbanzos-guisados.png`,
   habichuelas: `${ART}foods/habichuelas-guisadas.png`,
+  arrozamarillo: `${ART}foods/arroz-amarillo.png`,
+  arrozblancoalacarte: `${ART}foods/arroz-blanco-alacarte.png`,
+  cebollas: `${ART}foods/cebollas.png`,
+  gandulesalacarte: `${ART}foods/gandules.png`,
+  garbanzosalacarte: `${ART}foods/garbanzos.png`,
+  habichuelasblancas: `${ART}foods/habichuelas-blancas.png`,
+  habichuelascoloradas: `${ART}foods/habichuelas-coloradas.png`,
+  habichuelasnegras: `${ART}foods/habichuelas-negras.png`,
+  habichuelasrosadas: `${ART}foods/habichuelas-rosadas.png`,
+  huevoduro: `${ART}foods/huevo-duro.png`,
+  jamonillaalacarte: `${ART}foods/jamonilla-alacarte.png`,
+  maiz: `${ART}foods/maiz.png`,
+  papalhorno: `${ART}foods/papa-al-horno.png`,
+  papafrita: `${ART}foods/papa-frita.png`,
+  salchichas: `${ART}foods/salchichas.png`,
+  tomatelechuga: `${ART}foods/tomate-y-lechuga.png`,
 };
 function playTone(enabled: boolean, frequency: number, duration = 0.12, volume = 0.055) {
   if (!enabled || typeof window === 'undefined' || !window.AudioContext) return;
@@ -245,6 +278,7 @@ function playTone(enabled: boolean, frequency: number, duration = 0.12, volume =
 }
 function newOrder(level: number): Slot[] {
   const cats: Category[] = ['starch', 'fried', 'drink', 'dessert', ...(level >= 2 ? ['sauce' as Category] : []), ...(level >= 3 ? ['side' as Category] : [])];
+  if (level >= 4) cats.push('alacarte');
   return cats.map((category) => {
     const items = FOOD.filter((f) => f.category === category);
     return { category, foodId: items[Math.floor(Math.random() * items.length)].id };
@@ -426,7 +460,7 @@ function App() {
     if (frontAudio !== activeAudio || !shouldPlay) frontAudio?.pause();
     if (backAudio !== activeAudio || !shouldPlay) backAudio?.pause();
   }, [screen, room, save.music, paused, orientation]);
-  const categories: Category[] = useMemo(() => ['starch', 'fried', 'drink', 'dessert', ...(save.level >= 2 ? ['sauce' as Category] : []), ...(save.level >= 3 ? ['side' as Category] : [])], [save.level]);
+  const categories: Category[] = useMemo(() => ['starch', 'fried', 'drink', 'dessert', ...(save.level >= 2 ? ['sauce' as Category] : []), ...(save.level >= 3 ? ['side' as Category] : []), ...(save.level >= 4 ? ['alacarte' as Category] : [])], [save.level]);
   const stageGoal = CONFIG.stageOrders[Math.min(save.stage - 1, CONFIG.stageOrders.length - 1)];
   const progress = save.stageOrders;
   const orderComplete = order.length > 0 && order.every((_, i) => placed[i]);

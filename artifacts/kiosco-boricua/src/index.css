@@ -145,7 +145,7 @@
 .order-slot.filled { border-style: solid; border-color: #55a76d; background: #e1f5dc; }
 .order-slot.wrong { border-color: #dc5349; background: #ffe4dc; animation: wrongShake .25s linear 2; }
 .slot-category { font-size: clamp(6px, .85vw, 9px); font-weight: 900; text-transform: uppercase; letter-spacing: .03em; padding: 1px 4px; border-radius: 5px; color: #3f4b35; background: #f5d774; white-space: nowrap; }
-.slot-category.coral { background: #f3a190; }.slot-category.blue { background: #9bd5e4; }.slot-category.pink { background: #e8acd3; }.slot-category.green { background: #a8d78e; }.slot-category.violet { background: #c6b2e3; }.slot-category.orange { background: #f6bc70; }
+.slot-category.coral { background: #f3a190; }.slot-category.blue { background: #9bd5e4; }.slot-category.pink { background: #e8acd3; }.slot-category.green { background: #a8d78e; }.slot-category.violet { background: #c6b2e3; }.slot-category.orange { background: #f6bc70; }.slot-category.black { background: #171717; color: #fff7e5; }
 .slot-food-name { font-size: clamp(7px, .92vw, 10px); font-weight: 700; line-height: 1; text-align: center; }
 .slot-check { position: absolute; top: -5px; right: -5px; width: 16px; height: 16px; display: grid; place-items: center; color: #b69861; border: 1px solid #d4bd8f; border-radius: 50%; background: #fffdf4; font-size: 12px; }
 .filled .slot-check { background: #58a76d; border-color: #fff; color: #fff; }
@@ -175,6 +175,8 @@
 .food-column.green h3 { background: #46e600; color: #174f12; }
 .food-column.orange { background: #fff3dc; border-color: #fda111; box-shadow: 0 4px 0 #c56a12, 0 6px 9px #56533440; }
 .food-column.orange h3 { background: #fda111; color: #4b2a0a; }
+.food-column.black { background: #171717; border-color: #0d0d0d; box-shadow: 0 4px 0 #050505, 0 6px 9px #56533440; }
+.food-column.black h3 { background: #101010; color: #fff7e5; }
 .food-column h3 i { font: 700 7px 'DM Sans', sans-serif; opacity: .72; text-transform: none; font-style: normal; }
 .food-scroll { padding: 5px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: minmax(0, 1fr); gap: 4px; overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; scrollbar-width: thin; scrollbar-color: #c7a66e transparent; }
 .food-card { min-height: 46px; border: 1px solid #decca6; border-radius: 8px; background: #fffdf5; color: #456050; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 2px; font-size: clamp(7px, .86vw, 10px); font-weight: 700; line-height: 1; text-align: center; touch-action: none; transition: transform .14s ease, border-color .14s ease, background .14s ease; }

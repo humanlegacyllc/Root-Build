@@ -116,16 +116,16 @@ test('touch orders, timer, and progress survive reloads', async ({ page }) => {
   await expect(page.getByTestId('coin-value')).toHaveText('138');
 });
 
-test('all 95 foods are scrollable and the category images load', async ({ page }) => {
+test('all 111 foods are scrollable and the category images load', async ({ page }) => {
   await page.setViewportSize({ width: 844, height: 390 });
   await page.addInitScript((save) => {
     localStorage.setItem('kiosco-boricua-save-v1', JSON.stringify(save));
-  }, { ...initialSave, level: 3 });
+  }, { ...initialSave, level: 4 });
 
   await page.goto('/');
   await page.getByTestId('play-button').click();
   await expect(page.getByTestId('game-screen')).toBeVisible();
-  await expect(page.locator('[data-testid="food-menu"] .food-card')).toHaveCount(95);
+  await expect(page.locator('[data-testid="food-menu"] .food-card')).toHaveCount(111);
   await expect(page.locator('[data-testid="category-starch"] .food-card')).toHaveCount(8);
   await expect(page.locator('[data-testid="category-starch"] .food-image img')).toHaveCount(8);
   await expect(page.locator('[data-testid="category-fried"] .food-card')).toHaveCount(22);
@@ -145,6 +145,14 @@ test('all 95 foods are scrollable and the category images load', async ({ page }
   await expect(sideImages).toHaveCount(8);
   await expect(page.locator('[data-testid="category-side"]')).toHaveCSS('background-color', 'rgb(255, 243, 220)');
   await expect(page.locator('[data-testid="category-side"] h3')).toHaveCSS('background-color', 'rgb(253, 161, 17)');
+  await expect(page.locator('[data-testid="category-alacarte"] .food-card')).toHaveCount(16);
+  const alacarteImages = page.locator('[data-testid="category-alacarte"] .food-image img');
+  await expect(alacarteImages).toHaveCount(16);
+  await expect(page.locator('[data-testid="category-alacarte"]')).toHaveCSS('background-color', 'rgb(23, 23, 23)');
+  await expect(page.locator('[data-testid="category-alacarte"] h3')).toHaveCSS('background-color', 'rgb(16, 16, 16)');
+  for (const foodId of ['arrozamarillo', 'arrozblancoalacarte', 'cebollas', 'gandulesalacarte', 'garbanzosalacarte', 'habichuelasblancas', 'habichuelascoloradas', 'habichuelasnegras', 'habichuelasrosadas', 'huevoduro', 'jamonillaalacarte', 'maiz', 'papalhorno', 'papafrita', 'salchichas', 'tomatelechuga']) {
+    await expect(page.locator(`[data-testid="food-${foodId}"] .food-image img`)).toHaveCount(1);
+  }
   for (const sideId of ['ensalada', 'habichuelas', 'aguacate', 'ensaladaaguacate', 'ensaladapapa', 'ensaladapulpo', 'gandules', 'garbanzos']) {
     await expect(page.locator(`[data-testid="food-${sideId}"] .food-image img`)).toHaveCount(1);
   }
@@ -186,6 +194,11 @@ test('all 95 foods are scrollable and the category images load', async ({ page }
   )).toBe(true);
   const sideScroll = page.locator('[data-testid="category-side"] .food-scroll');
   await expect.poll(() => sideScroll.evaluate((element) => element.scrollHeight > element.clientHeight)).toBe(true);
+  await expect.poll(() => alacarteImages.evaluateAll((images) =>
+    images.every((image) => (image as HTMLImageElement).complete && (image as HTMLImageElement).naturalWidth > 0),
+  )).toBe(true);
+  const alacarteScroll = page.locator('[data-testid="category-alacarte"] .food-scroll');
+  await expect.poll(() => alacarteScroll.evaluate((element) => element.scrollHeight > element.clientHeight)).toBe(true);
 
   for (const foodId of ['arrozblanco', 'piononos', 'rallados', 'rellenos']) {
     const image = page.locator(`[data-testid="food-${foodId}"] .food-image img`);
