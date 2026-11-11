@@ -147,3 +147,59 @@ test('all 42 foods are scrollable and the category images load', async ({ page }
     await expect.poll(() => image.evaluate((element: HTMLImageElement) => element.complete && element.naturalWidth > 0)).toBe(true);
   }
 });
+
+test('background music follows the active room and the stockroom track stays subtle', async ({ page }) => {
+  await page.setViewportSize({ width: 844, height: 390 });
+  await page.addInitScript((save) => {
+    localStorage.setItem('kiosco-boricua-save-v1', JSON.stringify(save));
+    (window as any).__audioCalls = [];
+    HTMLMediaElement.prototype.play = function () {
+      (window as any).__audioCalls.push({
+        action: 'play',
+        src: this.src,
+        volume: this.volume,
+        loop: this.loop,
+      });
+      return Promise.resolve();
+    };
+    HTMLMediaElement.prototype.pause = function () {
+      (window as any).__audioCalls.push({ action: 'pause', src: this.src });
+    };
+  }, { ...initialSave, music: true });
+
+  await page.goto('/');
+  await page.getByTestId('play-button').click();
+
+  const audioCalls = () => page.evaluate(() => (window as any).__audioCalls as Array<{
+    action: string;
+    src: string;
+    volume?: number;
+    loop?: boolean;
+  }>);
+  await expect.poll(async () => (await audioCalls()).some((call) =>
+    call.action === 'play' && call.src.endsWith('/game-audio/kiosco-background.mp3'),
+  )).toBe(true);
+
+  await page.getByTestId('back-end-button').click();
+  await expect(page.locator('.game-screen')).toHaveClass(/room-back/);
+  await expect.poll(async () => (await audioCalls()).some((call) =>
+    call.action === 'play' && call.src.endsWith('/game-audio/back-end-background.mp3'),
+  )).toBe(true);
+  const backTrack = (await audioCalls()).find((call) =>
+    call.action === 'play' && call.src.endsWith('/game-audio/back-end-background.mp3'),
+  );
+  expect(backTrack?.volume).toBe(0.025);
+  expect(backTrack?.loop).toBe(true);
+  await expect.poll(async () => (await audioCalls()).some((call) =>
+    call.action === 'pause' && call.src.endsWith('/game-audio/kiosco-background.mp3'),
+  )).toBe(true);
+
+  await page.getByTestId('return-front-button').click();
+  await expect(page.locator('.game-screen')).toHaveClass(/room-front/);
+  await expect.poll(async () => (await audioCalls()).some((call) =>
+    call.action === 'play' && call.src.endsWith('/game-audio/kiosco-background.mp3'),
+  )).toBe(true);
+  await expect.poll(async () => (await audioCalls()).some((call) =>
+    call.action === 'pause' && call.src.endsWith('/game-audio/back-end-background.mp3'),
+  )).toBe(true);
+});

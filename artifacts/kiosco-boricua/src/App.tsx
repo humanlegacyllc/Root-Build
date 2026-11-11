@@ -180,6 +180,7 @@ function App() {
   const timer = useRef<number | undefined>(undefined);
   const alertRef = useRef<number | undefined>(undefined);
   const musicAudio = useRef<HTMLAudioElement | null>(null);
+  const backMusicAudio = useRef<HTMLAudioElement | null>(null);
   const orderSuccessAudio = useRef<HTMLAudioElement | null>(null);
   const supplyAlertAudio = useRef<HTMLAudioElement | null>(null);
   const supplyPurchaseSuccessAudio = useRef<HTMLAudioElement | null>(null);
@@ -196,6 +197,18 @@ function App() {
     return () => {
       audio.pause();
       musicAudio.current = null;
+    };
+  }, []);
+
+  useEffect(() => {
+    const audio = new Audio('/game-audio/back-end-background.mp3');
+    audio.loop = true;
+    audio.volume = 0.025;
+    audio.preload = 'auto';
+    backMusicAudio.current = audio;
+    return () => {
+      audio.pause();
+      backMusicAudio.current = null;
     };
   }, []);
 
@@ -287,14 +300,14 @@ function App() {
     }
   }, [save.inventory, room, screen, alert, supplyBonusPending, lowStockCycleActive, save.sound]);
   useEffect(() => {
-    const audio = musicAudio.current;
-    if (!audio) return;
-    if (screen === 'game' && save.music && !paused && !orientation) {
-      void audio.play().catch(() => {});
-    } else {
-      audio.pause();
-    }
-  }, [screen, save.music, paused, orientation]);
+    const frontAudio = musicAudio.current;
+    const backAudio = backMusicAudio.current;
+    const shouldPlay = screen === 'game' && save.music && !paused && !orientation;
+    const activeAudio = room === 'back' ? backAudio : frontAudio;
+    if (shouldPlay && activeAudio) void activeAudio.play().catch(() => {});
+    if (frontAudio !== activeAudio || !shouldPlay) frontAudio?.pause();
+    if (backAudio !== activeAudio || !shouldPlay) backAudio?.pause();
+  }, [screen, room, save.music, paused, orientation]);
   const categories: Category[] = useMemo(() => ['starch', 'fried', 'drink', 'dessert', ...(save.level >= 2 ? ['sauce' as Category] : []), ...(save.level >= 3 ? ['side' as Category] : [])], [save.level]);
   const stageGoal = CONFIG.stageOrders[Math.min(save.stage - 1, CONFIG.stageOrders.length - 1)];
   const progress = save.stageOrders;
@@ -345,7 +358,10 @@ function App() {
   useEffect(() => { if (orderComplete) finishOrder(); }, [orderComplete]);
   const startGame = () => {
     playTone(save.sound, 523, .16, .05);
-    if (save.music && !orientation) void musicAudio.current?.play().catch(() => {});
+    if (save.music && !orientation) {
+      const audio = room === 'back' ? backMusicAudio.current : musicAudio.current;
+      void audio?.play().catch(() => {});
+    }
     if (completionAwarded) {
       setOrder(newOrder(save.level));
       setPlaced({});
