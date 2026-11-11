@@ -14,6 +14,10 @@ const FOOD: Food[] = [
   { id: 'mofongo', es: 'Mofongo', en: 'Mofongo', category: 'starch', icon: 'bowl', supply: 'plantain' },
   { id: 'tostones', es: 'Tostones', en: 'Fried Green Plantains', category: 'starch', icon: 'plantain', supply: 'plantain' },
   { id: 'maduros', es: 'Maduros', en: 'Sweet Fried Plantains', category: 'starch', icon: 'plantain', supply: 'plantain' },
+  { id: 'arrozblanco', es: 'Arroz Blanco con Habichuelas Coloradas', en: 'White Rice with Red Beans', category: 'starch', icon: 'rice', supply: 'rice' },
+  { id: 'piononos', es: 'Piononos', en: 'Piononos', category: 'starch', icon: 'plantain', supply: 'plantain' },
+  { id: 'rallados', es: 'Rallados de Yuca', en: 'Yuca Fritters', category: 'starch', icon: 'plantain', supply: 'plantain' },
+  { id: 'rellenos', es: 'Rellenos de Papa', en: 'Stuffed Potato Fritters', category: 'starch', icon: 'plantain', supply: 'plantain' },
   { id: 'chicharron', es: 'Chicharrón', en: 'Pork Cracklings', category: 'fried', icon: 'meat', supply: 'pork' },
   { id: 'carne', es: 'Carne Frita', en: 'Fried Pork', category: 'fried', icon: 'meat', supply: 'pork' },
   { id: 'pollo', es: 'Chicharrones de Pollo', en: 'Chicken Cracklings', category: 'fried', icon: 'meat', supply: 'pork' },
@@ -59,6 +63,10 @@ const FOOD_IMAGES: Partial<Record<string, string>> = {
   mofongo: `${ART}foods/mofongo.png`,
   tostones: `${ART}foods/tostones.png`,
   maduros: `${ART}foods/maduros.png`,
+  arrozblanco: `${ART}foods/arroz-blanco-habichuelas-coloradas.png`,
+  piononos: `${ART}foods/piononos.png`,
+  rallados: `${ART}foods/rallados-de-yuca.png`,
+  rellenos: `${ART}foods/rellenos-de-papa.png`,
 };
 function playTone(enabled: boolean, frequency: number, duration = 0.12, volume = 0.055) {
   if (!enabled || typeof window === 'undefined' || !window.AudioContext) return;

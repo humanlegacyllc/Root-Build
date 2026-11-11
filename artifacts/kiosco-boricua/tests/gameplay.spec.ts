@@ -115,3 +115,25 @@ test('touch orders, timer, and progress survive reloads', async ({ page }) => {
   await expect(page.getByTestId('score-value')).toHaveText(savedScore);
   await expect(page.getByTestId('coin-value')).toHaveText('138');
 });
+
+test('all 24 foods are scrollable and the new starch images load', async ({ page }) => {
+  await page.setViewportSize({ width: 844, height: 390 });
+  await page.addInitScript((save) => {
+    localStorage.setItem('kiosco-boricua-save-v1', JSON.stringify(save));
+  }, { ...initialSave, level: 3 });
+
+  await page.goto('/');
+  await page.getByTestId('play-button').click();
+  await expect(page.getByTestId('game-screen')).toBeVisible();
+  await expect(page.locator('[data-testid="food-menu"] .food-card')).toHaveCount(24);
+  await expect(page.locator('[data-testid="category-starch"] .food-card')).toHaveCount(8);
+  await expect(page.locator('[data-testid="category-starch"] .food-image img')).toHaveCount(8);
+
+  const starchScroll = page.locator('[data-testid="category-starch"] .food-scroll');
+  await expect.poll(() => starchScroll.evaluate((element) => element.scrollHeight > element.clientHeight)).toBe(true);
+
+  for (const foodId of ['arrozblanco', 'piononos', 'rallados', 'rellenos']) {
+    const image = page.locator(`[data-testid="food-${foodId}"] .food-image img`);
+    await expect.poll(() => image.evaluate((element: HTMLImageElement) => element.complete && element.naturalWidth > 0)).toBe(true);
+  }
+});
