@@ -116,7 +116,7 @@ test('touch orders, timer, and progress survive reloads', async ({ page }) => {
   await expect(page.getByTestId('coin-value')).toHaveText('138');
 });
 
-test('all 37 foods are scrollable and the category images load', async ({ page }) => {
+test('all 42 foods are scrollable and the category images load', async ({ page }) => {
   await page.setViewportSize({ width: 844, height: 390 });
   await page.addInitScript((save) => {
     localStorage.setItem('kiosco-boricua-save-v1', JSON.stringify(save));
@@ -125,12 +125,14 @@ test('all 37 foods are scrollable and the category images load', async ({ page }
   await page.goto('/');
   await page.getByTestId('play-button').click();
   await expect(page.getByTestId('game-screen')).toBeVisible();
-  await expect(page.locator('[data-testid="food-menu"] .food-card')).toHaveCount(37);
+  await expect(page.locator('[data-testid="food-menu"] .food-card')).toHaveCount(42);
   await expect(page.locator('[data-testid="category-starch"] .food-card')).toHaveCount(8);
   await expect(page.locator('[data-testid="category-starch"] .food-image img')).toHaveCount(8);
-  await expect(page.locator('[data-testid="category-fried"] .food-card')).toHaveCount(17);
+  await expect(page.locator('[data-testid="category-fried"] .food-card')).toHaveCount(22);
   const friedImages = page.locator('[data-testid="category-fried"] .food-image img');
-  await expect(friedImages).toHaveCount(17);
+  await expect(friedImages).toHaveCount(22);
+  await expect(page.getByTestId('food-albondigas')).toContainText('Fried Meatballs');
+  await expect(page.getByTestId('food-chicharron')).toContainText('Pork Cracklings');
 
   const starchScroll = page.locator('[data-testid="category-starch"] .food-scroll');
   await expect.poll(() => starchScroll.evaluate((element) => element.scrollHeight > element.clientHeight)).toBe(true);
