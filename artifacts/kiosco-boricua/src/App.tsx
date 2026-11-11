@@ -54,6 +54,12 @@ const icons = { rice: Wheat, plantain: Flower2, meat: Sparkles, juice: CupSoda, 
 const supplyIcons: Record<string, typeof Wheat> = { rice: Wheat, plantain: Flower2, pork: Sparkles, fruit: Flower2, dairy: CupSoda, seasoning: Sparkles };
 const SPRITE_FOODS = new Set(['arroz', 'mofongo', 'tostones', 'maduros', 'chicharron', 'carne', 'pollo', 'albondigas', 'parcha', 'coco', 'pina', 'malta', 'flan', 'flancoco', 'tembleque', 'arrozdulce']);
 let gameAudio: AudioContext | null = null;
+const FOOD_IMAGES: Partial<Record<string, string>> = {
+  arroz: `${ART}foods/arroz-con-gandules.png`,
+  mofongo: `${ART}foods/mofongo.png`,
+  tostones: `${ART}foods/tostones.png`,
+  maduros: `${ART}foods/maduros.png`,
+};
 function playTone(enabled: boolean, frequency: number, duration = 0.12, volume = 0.055) {
   if (!enabled || typeof window === 'undefined' || !window.AudioContext) return;
   try {
@@ -95,7 +101,10 @@ function loadSession(): Session {
 }
 function FoodIcon({ food, size = 'large' }: { food: Food; size?: 'large' | 'small' }) {
   const Icon = icons[food.icon];
-  return <span className={`food-art ${food.icon} ${size} ${SPRITE_FOODS.has(food.id) ? `sprite-${food.id}` : ''}`} aria-hidden="true"><Icon size={size === 'large' ? 31 : 19} strokeWidth={1.8} /></span>;
+  const image = FOOD_IMAGES[food.id];
+  return <span className={`food-art ${food.icon} ${size} ${image ? 'food-image' : SPRITE_FOODS.has(food.id) ? `sprite-${food.id}` : ''}`} aria-hidden="true">
+    {image ? <img src={image} alt="" draggable={false} /> : <Icon size={size === 'large' ? 31 : 19} strokeWidth={1.8} />}
+  </span>;
 }
 function App() {
   const [session] = useState(loadSession);
