@@ -11,6 +11,8 @@ Item categories should be distinct single vertical columns, with food titles ben
 
 Food columns should be color-vibrant and polished, with depth and a semi-glossy look, following the user's Starches, Fried Items, Drinks, and Dessert strip references.
 
+Use an oval serving plate for the Front End order window. Extend the same dimensional, semi-glossy finish to the level bar and Supplies Needed window and its elements.
+
 **Why:** the user requested these visual conventions and corrected the earlier removal of the Back End's top banner.
 
 **How to apply:** retain these conventions when adjusting the HUD, stockroom background, food menu, buttons, and other game graphics. Check both desktop and landscape-phone layouts.
