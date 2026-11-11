@@ -116,7 +116,7 @@ test('touch orders, timer, and progress survive reloads', async ({ page }) => {
   await expect(page.getByTestId('coin-value')).toHaveText('138');
 });
 
-test('all 56 foods are scrollable and the category images load', async ({ page }) => {
+test('all 62 foods are scrollable and the category images load', async ({ page }) => {
   await page.setViewportSize({ width: 844, height: 390 });
   await page.addInitScript((save) => {
     localStorage.setItem('kiosco-boricua-save-v1', JSON.stringify(save));
@@ -125,13 +125,16 @@ test('all 56 foods are scrollable and the category images load', async ({ page }
   await page.goto('/');
   await page.getByTestId('play-button').click();
   await expect(page.getByTestId('game-screen')).toBeVisible();
-  await expect(page.locator('[data-testid="food-menu"] .food-card')).toHaveCount(56);
+  await expect(page.locator('[data-testid="food-menu"] .food-card')).toHaveCount(62);
   await expect(page.locator('[data-testid="category-starch"] .food-card')).toHaveCount(8);
   await expect(page.locator('[data-testid="category-starch"] .food-image img')).toHaveCount(8);
   await expect(page.locator('[data-testid="category-fried"] .food-card')).toHaveCount(22);
-  await expect(page.locator('[data-testid="category-drink"] .food-card')).toHaveCount(18);
+  await expect(page.locator('[data-testid="category-drink"] .food-card')).toHaveCount(24);
   const drinkImages = page.locator('[data-testid="category-drink"] .food-image img');
-  await expect(drinkImages).toHaveCount(15);
+  await expect(drinkImages).toHaveCount(24);
+  for (const drinkId of ['parcha', 'pina', 'malta', 'mango', 'tamarindo', 'kolachampagne', 'limonadarosada', 'pinacolada', 'refresco']) {
+    await expect(page.locator(`[data-testid="food-${drinkId}"] .food-image img`)).toHaveCount(1);
+  }
   const friedImages = page.locator('[data-testid="category-fried"] .food-image img');
   await expect(friedImages).toHaveCount(22);
   await expect(page.getByTestId('food-albondigas')).toContainText('Fried Meatballs');

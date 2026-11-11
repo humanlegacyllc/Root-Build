@@ -58,6 +58,12 @@ const FOOD: Food[] = [
   { id: 'china', es: 'Jugo de China', en: 'Orange Juice', category: 'drink', icon: 'juice', supply: 'fruit' },
   { id: 'guanabana', es: 'Jugo de Guanábana', en: 'Soursop Juice', category: 'drink', icon: 'juice', supply: 'fruit' },
   { id: 'guayaba', es: 'Jugo de Guayaba', en: 'Guava Juice', category: 'drink', icon: 'juice', supply: 'fruit' },
+  { id: 'mango', es: 'Jugo de Mango', en: 'Mango Juice', category: 'drink', icon: 'juice', supply: 'fruit' },
+  { id: 'tamarindo', es: 'Jugo de Tamarindo', en: 'Tamarind Juice', category: 'drink', icon: 'juice', supply: 'fruit' },
+  { id: 'kolachampagne', es: 'Kola Champagne', en: 'Kola Champagne', category: 'drink', icon: 'juice', supply: 'fruit' },
+  { id: 'limonadarosada', es: 'Limonada Rosada', en: 'Pink Lemonade', category: 'drink', icon: 'juice', supply: 'fruit' },
+  { id: 'pinacolada', es: 'Piña Colada', en: 'Piña Colada', category: 'drink', icon: 'juice', supply: 'fruit' },
+  { id: 'refresco', es: 'Refresco', en: 'Soda', category: 'drink', icon: 'juice', supply: 'fruit' },
   { id: 'flan', es: 'Flan de Leche', en: 'Milk Flan', category: 'dessert', icon: 'cake', supply: 'dairy' },
   { id: 'flancoco', es: 'Flan de Coco', en: 'Coconut Flan', category: 'dessert', icon: 'cake', supply: 'dairy' },
   { id: 'tembleque', es: 'Tembleque', en: 'Tembleque Coconut Pudding', category: 'dessert', icon: 'cake', supply: 'dairy' },
@@ -136,6 +142,15 @@ const FOOD_IMAGES: Partial<Record<string, string>> = {
   china: `${ART}foods/jugo-de-china.png`,
   guanabana: `${ART}foods/jugo-de-guanabana.png`,
   guayaba: `${ART}foods/jugo-de-guayaba.png`,
+  parcha: `${ART}foods/jugo-de-parcha.png`,
+  pina: `${ART}foods/jugo-de-pina.png`,
+  malta: `${ART}foods/malta.png`,
+  mango: `${ART}foods/jugo-de-mango.png`,
+  tamarindo: `${ART}foods/jugo-de-tamarindo.png`,
+  kolachampagne: `${ART}foods/kola-champagne.png`,
+  limonadarosada: `${ART}foods/limonada-rosada.png`,
+  pinacolada: `${ART}foods/pina-colada.png`,
+  refresco: `${ART}foods/refresco.png`,
 };
 function playTone(enabled: boolean, frequency: number, duration = 0.12, volume = 0.055) {
   if (!enabled || typeof window === 'undefined' || !window.AudioContext) return;
