@@ -116,7 +116,7 @@ test('touch orders, timer, and progress survive reloads', async ({ page }) => {
   await expect(page.getByTestId('coin-value')).toHaveText('138');
 });
 
-test('all 42 foods are scrollable and the category images load', async ({ page }) => {
+test('all 56 foods are scrollable and the category images load', async ({ page }) => {
   await page.setViewportSize({ width: 844, height: 390 });
   await page.addInitScript((save) => {
     localStorage.setItem('kiosco-boricua-save-v1', JSON.stringify(save));
@@ -125,10 +125,13 @@ test('all 42 foods are scrollable and the category images load', async ({ page }
   await page.goto('/');
   await page.getByTestId('play-button').click();
   await expect(page.getByTestId('game-screen')).toBeVisible();
-  await expect(page.locator('[data-testid="food-menu"] .food-card')).toHaveCount(42);
+  await expect(page.locator('[data-testid="food-menu"] .food-card')).toHaveCount(56);
   await expect(page.locator('[data-testid="category-starch"] .food-card')).toHaveCount(8);
   await expect(page.locator('[data-testid="category-starch"] .food-image img')).toHaveCount(8);
   await expect(page.locator('[data-testid="category-fried"] .food-card')).toHaveCount(22);
+  await expect(page.locator('[data-testid="category-drink"] .food-card')).toHaveCount(18);
+  const drinkImages = page.locator('[data-testid="category-drink"] .food-image img');
+  await expect(drinkImages).toHaveCount(15);
   const friedImages = page.locator('[data-testid="category-fried"] .food-image img');
   await expect(friedImages).toHaveCount(22);
   await expect(page.getByTestId('food-albondigas')).toContainText('Fried Meatballs');
@@ -138,7 +141,12 @@ test('all 42 foods are scrollable and the category images load', async ({ page }
   await expect.poll(() => starchScroll.evaluate((element) => element.scrollHeight > element.clientHeight)).toBe(true);
   const friedScroll = page.locator('[data-testid="category-fried"] .food-scroll');
   await expect.poll(() => friedScroll.evaluate((element) => element.scrollHeight > element.clientHeight)).toBe(true);
+  const drinkScroll = page.locator('[data-testid="category-drink"] .food-scroll');
+  await expect.poll(() => drinkScroll.evaluate((element) => element.scrollHeight > element.clientHeight)).toBe(true);
   await expect.poll(() => friedImages.evaluateAll((images) =>
+    images.every((image) => (image as HTMLImageElement).complete && (image as HTMLImageElement).naturalWidth > 0),
+  )).toBe(true);
+  await expect.poll(() => drinkImages.evaluateAll((images) =>
     images.every((image) => (image as HTMLImageElement).complete && (image as HTMLImageElement).naturalWidth > 0),
   )).toBe(true);
 
