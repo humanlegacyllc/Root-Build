@@ -125,6 +125,7 @@ function App() {
   const musicAudio = useRef<HTMLAudioElement | null>(null);
   const orderSuccessAudio = useRef<HTMLAudioElement | null>(null);
   const supplyAlertAudio = useRef<HTMLAudioElement | null>(null);
+  const supplyPurchaseSuccessAudio = useRef<HTMLAudioElement | null>(null);
   const alertSoundedRef = useRef(false);
   const t = TEXT[save.language];
   useEffect(() => { document.documentElement.lang = save.language; }, [save.language]);
@@ -160,6 +161,17 @@ function App() {
     return () => {
       audio.pause();
       supplyAlertAudio.current = null;
+    };
+  }, []);
+
+  useEffect(() => {
+    const audio = new Audio('/game-audio/supply-purchase-success.mp3');
+    audio.volume = 0.4;
+    audio.preload = 'auto';
+    supplyPurchaseSuccessAudio.current = audio;
+    return () => {
+      audio.pause();
+      supplyPurchaseSuccessAudio.current = null;
     };
   }, []);
 
@@ -291,7 +303,11 @@ function App() {
     if (totalPurchase <= 0 || totalPurchase > save.coins) return;
     const inventory = save.inventory.map((s) => ({ ...s, qty: Math.min(s.max, s.qty + (purchase[s.id] || 0) * s.pack) }));
     const earnedBonus = supplyBonusPending && alertTime > 0;
-    playTone(save.sound, 660, .16, .05);
+    const successAudio = supplyPurchaseSuccessAudio.current;
+    if (save.sound && successAudio) {
+      successAudio.currentTime = 0;
+      void successAudio.play().catch(() => {});
+    }
     patchSave({ inventory, coins: save.coins - totalPurchase + (earnedBonus ? 12 : 0), score: save.score + (earnedBonus ? 60 : 0) });
     setPurchase({});
     setToast(earnedBonus ? t.restockBonus : t.bonus);
