@@ -116,7 +116,7 @@ test('touch orders, timer, and progress survive reloads', async ({ page }) => {
   await expect(page.getByTestId('coin-value')).toHaveText('138');
 });
 
-test('all 74 foods are scrollable and the category images load', async ({ page }) => {
+test('all 82 foods are scrollable and the category images load', async ({ page }) => {
   await page.setViewportSize({ width: 844, height: 390 });
   await page.addInitScript((save) => {
     localStorage.setItem('kiosco-boricua-save-v1', JSON.stringify(save));
@@ -125,17 +125,17 @@ test('all 74 foods are scrollable and the category images load', async ({ page }
   await page.goto('/');
   await page.getByTestId('play-button').click();
   await expect(page.getByTestId('game-screen')).toBeVisible();
-  await expect(page.locator('[data-testid="food-menu"] .food-card')).toHaveCount(74);
+  await expect(page.locator('[data-testid="food-menu"] .food-card')).toHaveCount(82);
   await expect(page.locator('[data-testid="category-starch"] .food-card')).toHaveCount(8);
   await expect(page.locator('[data-testid="category-starch"] .food-image img')).toHaveCount(8);
   await expect(page.locator('[data-testid="category-fried"] .food-card')).toHaveCount(22);
   await expect(page.locator('[data-testid="category-drink"] .food-card')).toHaveCount(24);
   const drinkImages = page.locator('[data-testid="category-drink"] .food-image img');
   await expect(drinkImages).toHaveCount(24);
-  await expect(page.locator('[data-testid="category-dessert"] .food-card')).toHaveCount(16);
+  await expect(page.locator('[data-testid="category-dessert"] .food-card')).toHaveCount(24);
   const dessertImages = page.locator('[data-testid="category-dessert"] .food-image img');
-  await expect(dessertImages).toHaveCount(15);
-  for (const dessertId of ['flan', 'flancoco', 'arrozdulce']) {
+  await expect(dessertImages).toHaveCount(24);
+  for (const dessertId of ['flan', 'flancoco', 'arrozdulce', 'tembleque', 'lechecortada', 'majarete', 'natilla', 'pastelillosguayaba', 'polvorones', 'quesitosguayaba', 'quesitos', 'torrijas']) {
     await expect(page.locator(`[data-testid="food-${dessertId}"] .food-image img`)).toHaveCount(1);
   }
   for (const drinkId of ['parcha', 'pina', 'malta', 'mango', 'tamarindo', 'kolachampagne', 'limonadarosada', 'pinacolada', 'refresco']) {
