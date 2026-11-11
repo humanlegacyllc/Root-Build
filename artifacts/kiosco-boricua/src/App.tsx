@@ -85,7 +85,7 @@ function loadSave(): Save {
   } catch { /* use fresh local game */ }
   return DEFAULT;
 }
-type Session = { order?: Slot[]; placed?: Record<number, boolean>; timeLeft?: number; room?: 'front' | 'back'; alert?: boolean; supplyBonusPending?: boolean; alertTime?: number; lowStockCycleActive?: boolean };
+type Session = { order?: Slot[]; placed?: Record<number, boolean>; timeLeft?: number; room?: 'front' | 'back'; alert?: boolean; supplyBonusPending?: boolean; alertTime?: number; lowStockCycleActive?: boolean; completionAwarded?: boolean };
 function loadSession(): Session {
   try {
     const raw = localStorage.getItem('kiosco-boricua-session-v1');
@@ -112,6 +112,7 @@ function App() {
   const [supplyBonusPending, setSupplyBonusPending] = useState(session.supplyBonusPending || false);
   const [alertTime, setAlertTime] = useState(session.alertTime ?? CONFIG.alertSeconds);
   const [lowStockCycleActive, setLowStockCycleActive] = useState(session.lowStockCycleActive || false);
+  const [completionAwarded, setCompletionAwarded] = useState(session.completionAwarded || false);
   const [purchase, setPurchase] = useState<Record<string, number>>({});
   const [toast, setToast] = useState('');
   const [errorSlot, setErrorSlot] = useState<number | null>(null);
@@ -127,7 +128,7 @@ function App() {
 
   const patchSave = useCallback((patch: Partial<Save>) => setSave((prev) => ({ ...prev, ...patch })), []);
   useEffect(() => { localStorage.setItem('kiosco-boricua-save-v1', JSON.stringify(save)); }, [save]);
-  useEffect(() => { localStorage.setItem('kiosco-boricua-session-v1', JSON.stringify({ order, placed, timeLeft, room, alert, supplyBonusPending, alertTime, lowStockCycleActive })); }, [order, placed, timeLeft, room, alert, supplyBonusPending, alertTime, lowStockCycleActive]);
+  useEffect(() => { localStorage.setItem('kiosco-boricua-session-v1', JSON.stringify({ order, placed, timeLeft, room, alert, supplyBonusPending, alertTime, lowStockCycleActive, completionAwarded })); }, [order, placed, timeLeft, room, alert, supplyBonusPending, alertTime, lowStockCycleActive, completionAwarded]);
   useEffect(() => {
     const check = () => setOrientation(window.innerWidth < window.innerHeight);
     window.addEventListener('resize', check);
@@ -202,7 +203,8 @@ function App() {
     setSelected(null);
   };
   const finishOrder = () => {
-    if (!orderComplete || celebrating) return;
+    if (!orderComplete || celebrating || completionAwarded) return;
+    setCompletionAwarded(true);
     playTone(save.sound, 784, .3, .07);
   const speed = Math.round((timeLeft / Math.max(1, 36 - save.level + 1)) * CONFIG.maxSpeedBonus);
     const points = CONFIG.basePoints + speed;
@@ -223,12 +225,21 @@ function App() {
       setToast('');
       if (doneLevel) setModal('level');
       else if (doneStage) setModal('stage');
-      else { setOrder(newOrder(save.level)); setPlaced({}); setTimeLeft(Math.max(25, 36 - save.level)); }
+      else { setOrder(newOrder(save.level)); setPlaced({}); setTimeLeft(Math.max(25, 36 - save.level)); setCompletionAwarded(false); }
       setCelebrating(false);
     }, 1050);
   };
   useEffect(() => { if (orderComplete) finishOrder(); }, [orderComplete]);
-  const startGame = () => { playTone(save.sound, 523, .16, .05); setScreen('game'); setModal(null); setPaused(false); };
+  const startGame = () => {
+    playTone(save.sound, 523, .16, .05);
+    if (completionAwarded) {
+      setOrder(newOrder(save.level));
+      setPlaced({});
+      setTimeLeft(Math.max(25, 36 - save.level));
+      setCompletionAwarded(false);
+    }
+    setScreen('game'); setModal(null); setPaused(false);
+  };
   const openBack = () => { if (alert && lowStockCycleActive) setSupplyBonusPending(true); setRoom('back'); setAlert(false); setPurchase({}); setToast(''); };
   const totalPurchase = save.inventory.reduce((sum, s) => sum + (purchase[s.id] || 0) * s.cost, 0);
   const completePurchase = () => {
@@ -250,6 +261,7 @@ function App() {
     setOrder(newOrder(save.level));
     setPlaced({});
     setTimeLeft(Math.max(25, 36 - save.level));
+    setCompletionAwarded(false);
     setRoom('front');
     setToast('');
     setPaused(false);
@@ -403,7 +415,7 @@ function App() {
     </section>}
     {dragItem && <div className="drag-ghost" style={{ left: dragPoint.x, top: dragPoint.y }}><FoodIcon food={FOOD.find((f) => f.id === dragItem)!} /></div>}
     {toast && <div className="game-toast" data-testid="game-toast"><Sparkles size={19} />{toast}</div>}
-    {modal && <GameModal modal={modal} save={save} t={t} onClose={resume} onLanguage={selectLanguage} onPatch={patchSave} onSettings={openSettings} onRestart={restartStage} onHome={returnHome} onReset={() => { if (window.confirm(t.resetConfirm)) { localStorage.removeItem('kiosco-boricua-save-v1'); localStorage.removeItem('kiosco-boricua-session-v1'); setSave({ ...DEFAULT, inventory: INITIAL_SUPPLIES.map((s) => ({ ...s })) }); setModal(null); setScreen('home'); } }} onContinue={() => { setModal(null); setOrder(newOrder(save.level)); setPlaced({}); setTimeLeft(Math.max(25, 36 - save.level)); }} />}
+    {modal && <GameModal modal={modal} save={save} t={t} onClose={resume} onLanguage={selectLanguage} onPatch={patchSave} onSettings={openSettings} onRestart={restartStage} onHome={returnHome} onReset={() => { if (window.confirm(t.resetConfirm)) { localStorage.removeItem('kiosco-boricua-save-v1'); localStorage.removeItem('kiosco-boricua-session-v1'); setSave({ ...DEFAULT, inventory: INITIAL_SUPPLIES.map((s) => ({ ...s })) }); setModal(null); setScreen('home'); } }} onContinue={() => { setModal(null); setOrder(newOrder(save.level)); setPlaced({}); setTimeLeft(Math.max(25, 36 - save.level)); setCompletionAwarded(false); }} />}
   </main>;
 }
 

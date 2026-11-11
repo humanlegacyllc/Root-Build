@@ -1,0 +1,117 @@
+import { expect, test } from '@playwright/test';
+
+const SAVE_KEY = 'kiosco-boricua-save-v1';
+const SESSION_KEY = 'kiosco-boricua-session-v1';
+
+const initialSave = {
+  score: 0,
+  highScore: 0,
+  coins: 120,
+  orders: 0,
+  stage: 1,
+  stageOrders: 0,
+  level: 1,
+  inventory: [
+    { id: 'rice', es: 'Arroz de grano mediano', en: 'Medium grain rice', icon: '◉', qty: 18, max: 30, cost: 8, pack: 10 },
+    { id: 'plantain', es: 'Plátanos verdes', en: 'Green plantains', icon: '⌁', qty: 14, max: 30, cost: 10, pack: 10 },
+    { id: 'pork', es: 'Pernil de cerdo', en: 'Pork shoulder', icon: '✦', qty: 12, max: 24, cost: 13, pack: 8 },
+    { id: 'fruit', es: 'Frutas frescas', en: 'Fresh fruit', icon: '✿', qty: 16, max: 30, cost: 7, pack: 10 },
+    { id: 'dairy', es: 'Leche y coco', en: 'Milk & coconut', icon: '◌', qty: 13, max: 24, cost: 9, pack: 8 },
+    { id: 'seasoning', es: 'Especias criollas', en: 'Island seasonings', icon: '✧', qty: 10, max: 20, cost: 6, pack: 8 },
+  ],
+  language: 'en',
+  sound: false,
+  music: false,
+};
+
+const initialSession = {
+  order: [
+    { category: 'starch', foodId: 'arroz' },
+    { category: 'fried', foodId: 'carne' },
+    { category: 'drink', foodId: 'parcha' },
+    { category: 'dessert', foodId: 'flan' },
+  ],
+  placed: {},
+  timeLeft: 36,
+  room: 'front',
+  alert: false,
+  supplyBonusPending: false,
+  alertTime: 55,
+  lowStockCycleActive: false,
+};
+
+test('touch orders, timer, and progress survive reloads', async ({ page }) => {
+  await page.addInitScript(
+    ({ save, session }) => {
+      if (sessionStorage.getItem('kiosco-e2e-seeded')) return;
+      localStorage.setItem('kiosco-boricua-save-v1', JSON.stringify(save));
+      localStorage.setItem('kiosco-boricua-session-v1', JSON.stringify(session));
+      sessionStorage.setItem('kiosco-e2e-seeded', 'true');
+    },
+    { save: initialSave, session: initialSession },
+  );
+
+  await page.goto('/');
+  await page.getByTestId('play-button').tap();
+  await expect(page.getByTestId('game-screen')).toBeVisible();
+  await expect(page.getByTestId('rotate-overlay')).toBeVisible();
+
+  const timer = page.getByTestId('order-timer').locator('strong');
+  const portraitTime = await timer.innerText();
+  await page.waitForTimeout(1_200);
+  await expect(timer).toHaveText('00:36');
+
+  await page.setViewportSize({ width: 844, height: 390 });
+  await expect(page.getByTestId('rotate-overlay')).toBeHidden();
+  await expect
+    .poll(async () => timer.innerText(), { timeout: 3_000 })
+    .not.toBe(portraitTime);
+
+  await page.getByTestId('food-arroz').tap();
+  await expect(page.getByTestId('food-arroz')).toHaveClass(/selected/);
+  await page.getByTestId('order-slot-0').tap();
+  await expect(page.getByTestId('order-slot-0')).toHaveClass(/filled/);
+
+  await expect
+    .poll(async () => {
+      const session = await page.evaluate(
+        (key) => JSON.parse(localStorage.getItem(key) ?? '{}'),
+        SESSION_KEY,
+      );
+      return session.placed?.[0];
+    })
+    .toBe(true);
+
+  await page.reload();
+  await page.getByTestId('play-button').tap();
+  await expect(page.getByTestId('order-slot-0')).toHaveClass(/filled/);
+
+  for (const [foodId, slot] of [
+    ['carne', 1],
+    ['parcha', 2],
+    ['flan', 3],
+  ] as const) {
+    await page.getByTestId(`food-${foodId}`).tap();
+    await page.getByTestId(`order-slot-${slot}`).tap();
+  }
+
+  await expect(page.getByTestId('score-value')).not.toHaveText('0');
+  await expect(page.getByTestId('coin-value')).toHaveText('138');
+  await expect(page.getByTestId('game-toast')).toContainText('coins');
+
+  const savedScore = await page.getByTestId('score-value').innerText();
+  await expect
+    .poll(async () => {
+      const save = await page.evaluate(
+        (key) => JSON.parse(localStorage.getItem(key) ?? '{}'),
+        SAVE_KEY,
+      );
+      return save.orders;
+    })
+    .toBe(1);
+
+  await page.reload();
+  await page.getByTestId('play-button').tap();
+  await expect(page.getByTestId('score-value')).toHaveText(savedScore);
+  await expect(page.getByTestId('coin-value')).toHaveText('138');
+});
