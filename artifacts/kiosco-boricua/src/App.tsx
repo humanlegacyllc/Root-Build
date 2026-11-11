@@ -123,6 +123,7 @@ function App() {
   const timer = useRef<number | undefined>(undefined);
   const alertRef = useRef<number | undefined>(undefined);
   const musicAudio = useRef<HTMLAudioElement | null>(null);
+  const orderSuccessAudio = useRef<HTMLAudioElement | null>(null);
   const alertSoundedRef = useRef(false);
   const t = TEXT[save.language];
   useEffect(() => { document.documentElement.lang = save.language; }, [save.language]);
@@ -136,6 +137,17 @@ function App() {
     return () => {
       audio.pause();
       musicAudio.current = null;
+    };
+  }, []);
+
+  useEffect(() => {
+    const audio = new Audio('/game-audio/order-success.mp3');
+    audio.volume = 0.45;
+    audio.preload = 'auto';
+    orderSuccessAudio.current = audio;
+    return () => {
+      audio.pause();
+      orderSuccessAudio.current = null;
     };
   }, []);
 
@@ -218,7 +230,11 @@ function App() {
   const finishOrder = () => {
     if (!orderComplete || celebrating || completionAwarded) return;
     setCompletionAwarded(true);
-    playTone(save.sound, 784, .3, .07);
+    const successAudio = orderSuccessAudio.current;
+    if (save.sound && successAudio) {
+      successAudio.currentTime = 0;
+      void successAudio.play().catch(() => {});
+    }
   const speed = Math.round((timeLeft / Math.max(1, 36 - save.level + 1)) * CONFIG.maxSpeedBonus);
     const points = CONFIG.basePoints + speed;
     const useBySupply = new Map<string, number>();
