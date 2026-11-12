@@ -163,7 +163,7 @@ const GUIDE_TEXT = {
     title: 'How to Play',
     intro: 'Run the counter, keep the stockroom ready, and serve every order.',
     sections: [
-      { title: 'Fill each order', body: 'Tap a food, then tap its matching spot on the serving plate. On phones, swipe the food pictures to scroll; drag from the green Drag grip to the plate. With a mouse, drag anywhere on a food card. Match both the category and the exact dish; the order serves automatically when every spot is filled.' },
+      { title: 'Fill each order', body: 'Tap a food, then tap its matching spot on the serving plate. On phones, swipe the food pictures to scroll and tap to select; no dragging is needed. With a mouse, drag anywhere on a food card. Match both the category and the exact dish; the order serves automatically when every spot is filled.' },
       { title: 'Levels and stages', body: 'There are unlimited levels. Each level has 5 stages: serve 10 orders, then 15, 25, 35, and 50. That is 135 orders per level. Goals repeat on later levels, while the timer gets shorter as levels rise (down to 25 seconds).' },
       { title: 'New menu categories', body: 'Level 1 starts with Starches, Fried Items, Drinks, and Desserts. Sauces unlock at Level 2, Sides at Level 3, and A la carte at Level 4. Every unlocked category stays available in later levels.' },
       { title: 'The Back End stockroom', body: 'Every served dish uses its matching ingredient from inventory. Visit the Back End to buy supply packs with coins; the customer timer pauses while you shop, and you return to the same order. Restock when the low-stock warning appears. Buying during its 55-second supply bonus earns 12 extra coins and 60 points.' },
@@ -178,7 +178,7 @@ const GUIDE_TEXT = {
     title: 'Cómo jugar',
     intro: 'Atiende el mostrador, mantén el almacén abastecido y completa cada orden.',
     sections: [
-      { title: 'Completa cada orden', body: 'Toca un alimento y luego el espacio correspondiente en el plato. En el teléfono, desliza las imágenes para recorrer la lista; usa la franja verde Arrastrar para llevar un alimento al plato. Con el ratón, arrastra desde cualquier parte de la tarjeta. Deben coincidir la categoría y el alimento exacto; la orden se sirve cuando llenas todos los espacios.' },
+      { title: 'Completa cada orden', body: 'Toca un alimento y luego el espacio correspondiente en el plato. En el teléfono, desliza las imágenes para recorrer la lista y toca para seleccionar; no necesitas arrastrar. Con el ratón, arrastra desde cualquier parte de la tarjeta. Deben coincidir la categoría y el alimento exacto; la orden se sirve cuando llenas todos los espacios.' },
       { title: 'Niveles y etapas', body: 'Hay niveles ilimitados. Cada nivel tiene 5 etapas: sirve 10 órdenes, luego 15, 25, 35 y 50. Son 135 órdenes por nivel. Las metas se repiten en los siguientes niveles y el tiempo se reduce al subir de nivel (hasta 25 segundos).' },
       { title: 'Nuevas categorías', body: 'El nivel 1 comienza con Viandas, Frituras, Bebidas y Postres. Salsas se desbloquea en el nivel 2, Acompañantes en el nivel 3 y A la carta en el nivel 4. Las categorías desbloqueadas siguen disponibles en los niveles siguientes.' },
       { title: 'El almacén', body: 'Cada plato servido consume su ingrediente correspondiente. Ve al Almacén para comprar paquetes con monedas; el reloj del cliente se pausa mientras compras y vuelves a la misma orden. Repón cuando aparezca el aviso de pocas existencias. Si compras durante el bono de 55 segundos, recibes 12 monedas y 60 puntos adicionales.' },
@@ -636,9 +636,9 @@ function App() {
   };
   const returnHome = () => { setPaused(false); setModal(null); setScreen('home'); };
   const selectLanguage = () => patchSave({ language: save.language === 'es' ? 'en' : 'es' });
-  const bindDragStart = (foodId: string, touchGrip = false) => (event: React.PointerEvent<HTMLElement>) => {
-    // A dedicated grip reserves dragging; the rest of each card allows native scrolling.
-    if (event.pointerType !== 'mouse' && !touchGrip) return;
+  const bindDragStart = (foodId: string) => (event: React.PointerEvent<HTMLElement>) => {
+    // Touch uses native scrolling plus tap-to-place, without intercepting swipes.
+    if (event.pointerType !== 'mouse') return;
     if ((event.pointerType === 'mouse' && event.button !== 0) || dragPointerRef.current !== null) return;
     event.stopPropagation();
     event.preventDefault();
@@ -801,7 +801,6 @@ function App() {
               const unavailable = !supply || supply.qty <= 0;
               return <button key={food.id} className={`food-card ${selected === food.id ? 'selected' : ''} ${unavailable ? 'unavailable' : ''}`} data-food={food.id} data-testid={`food-${food.id}`} onPointerDown={bindDragStart(food.id)} onPointerUp={(event) => { if (event.pointerType !== 'mouse' && dragPointerRef.current === null) setSelected(food.id); }} onClick={() => { if (!dragItem && Date.now() - dragFinishedAt.current > 400) setSelected(food.id); }} aria-label={food[save.language]} aria-pressed={selected === food.id} disabled={unavailable}>
                  <FoodIcon food={food} /><span>{food[save.language]}</span><small>{unavailable ? t.outOfStock : ''}</small>
-                 <span className="food-drag-grip" onPointerDown={bindDragStart(food.id, true)} onClick={(event) => { event.preventDefault(); event.stopPropagation(); }} aria-hidden="true">{save.language === 'es' ? '⠿ Arrastrar' : '⠿ Drag'}</span>
               </button>;
             })}
           </div>

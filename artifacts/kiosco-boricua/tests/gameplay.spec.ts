@@ -40,7 +40,7 @@ const initialSession = {
   lowStockCycleActive: false,
 };
 
-test('phone players can scroll, drag with the grip, tap to place, and use the timer controls', async ({ page }) => {
+test('phone players can scroll, tap to place, and use the timer controls without Drag buttons', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 700 });
   await page.addInitScript(({ save, session }) => {
     localStorage.setItem('kiosco-boricua-save-v1', JSON.stringify(save));
@@ -68,13 +68,9 @@ test('phone players can scroll, drag with the grip, tap to place, and use the ti
     }
     await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
   };
-  const grip = await page.getByTestId('food-arroz').locator('.food-drag-grip').boundingBox();
-  const cardBounds = await page.getByTestId('food-arroz').boundingBox();
-  const slot = await page.getByTestId('order-slot-0').boundingBox();
-  expect(grip).not.toBeNull();
-  expect(slot).not.toBeNull();
-  expect(grip!.y + grip!.height).toBeLessThanOrEqual(cardBounds!.y + cardBounds!.height);
-  await touchMove({ x: grip!.x + grip!.width / 2, y: grip!.y + grip!.height / 2 }, { x: slot!.x + slot!.width / 2, y: slot!.y + slot!.height / 2 });
+  await expect(page.locator('.food-drag-grip')).toHaveCount(0);
+  await page.getByTestId('food-arroz').tap();
+  await page.getByTestId('order-slot-0').tap();
   await expect(page.getByTestId('order-slot-0')).toHaveClass(/filled/);
   await expect(page.locator('.drag-ghost')).toHaveCount(0);
   await page.screenshot({ path: '/tmp/kiosco-mobile-fixed.png' });
@@ -99,6 +95,47 @@ test('phone players can scroll, drag with the grip, tap to place, and use the ti
     await expect(page.getByTestId(`order-slot-${index}`)).toHaveClass(/filled/);
   }
   await expect.poll(() => page.getByTestId('score-value').innerText()).not.toBe('0');
+});
+
+test('landscape phones have compact food tiles, a left control rail, centered tabs and native swipe scrolling', async ({ page }) => {
+  await page.addInitScript(({ save, session }) => {
+    localStorage.setItem('kiosco-boricua-save-v1', JSON.stringify(save));
+    localStorage.setItem('kiosco-boricua-session-v1', JSON.stringify(session));
+    Object.defineProperty(document, 'fullscreenEnabled', { value: false });
+  }, { save: initialSave, session: { ...initialSession, timeLeft: 90 } });
+  await page.goto('/');
+  await page.getByTestId('play-button').tap();
+  const cdp = await page.context().newCDPSession(page);
+  for (const [width, height] of [[667, 375], [844, 390], [932, 430], [1024, 540], [568, 320]]) {
+    await page.setViewportSize({ width, height });
+    const scroller = page.getByTestId('category-starch').locator('.food-scroll');
+    await scroller.evaluate(el => { el.scrollTop = 0; });
+    const scrollBox = await scroller.boundingBox();
+    expect(scrollBox!.height).toBeGreaterThan(65);
+    const card = await page.getByTestId('food-arroz').boundingBox();
+    expect(card!.height).toBeLessThan(100);
+    const from = { x: card!.x + card!.width / 2, y: Math.min(card!.y + 40, scrollBox!.y + scrollBox!.height - 5) };
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [from] });
+    for (let step = 1; step <= 12; step++) {
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: from.x, y: from.y - step * 5 }] });
+      await page.waitForTimeout(20);
+    }
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    await expect.poll(() => scroller.evaluate(el => el.scrollTop)).toBeGreaterThan(10);
+    await scroller.evaluate(el => { el.scrollTop = el.scrollHeight; });
+    await expect(page.getByTestId('category-starch').locator('.food-card').last()).toBeInViewport();
+    const rail = await page.locator('.hud-metrics').boundingBox();
+    expect(rail!.x + rail!.width).toBeLessThanOrEqual(100);
+    const plate = await page.locator('.order-ticket').boundingBox();
+    const banner = await page.locator('.room-heading').boundingBox();
+    const menu = await page.getByTestId('food-menu').boundingBox();
+    expect(plate!.y).toBeGreaterThan(banner!.y + banner!.height);
+    expect(menu!.y).toBeGreaterThan(plate!.y + plate!.height);
+    const firstTab = await page.getByTestId('category-tab-starch').boundingBox();
+    const lastTab = await page.getByTestId('category-tab-dessert').boundingBox();
+    expect(Math.abs((firstTab!.x + lastTab!.x + lastTab!.width) / 2 - (menu!.x + menu!.width / 2))).toBeLessThan(4);
+    if (width === 844) await page.screenshot({ path: '/tmp/kiosco-landscape-compact.png' });
+  }
 });
 
 test('a saved expired mobile order recovers on Play', async ({ page }) => {
