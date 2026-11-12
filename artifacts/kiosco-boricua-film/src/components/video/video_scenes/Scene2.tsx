@@ -99,7 +99,7 @@ export function Scene2() {
         animate={{ scale: handoff ? 1.18 : 1, rotate: handoff ? 0 : -5, opacity: 1, x: handoff ? '-33%' : 0 }}
         transition={{ duration: 0.68, delay: 0.32, ease: EASE }}
         style={{
-          position: 'absolute', left: '63%', top: '50%', width: '27vmin', height: '27vmin',
+          position: 'absolute', left: '63%', top: '50%', width: '35vmin', height: '35vmin',
           transform: 'translate(-50%,-50%)',
           borderRadius: '50%', background: '#fff7e5', border: '1.1vmin solid #e9dbc0',
           boxShadow: '0 1.2vmin 0 rgba(67,46,31,.28), 0 2.7vmin 4vmin rgba(16,36,42,.36)',
@@ -117,7 +117,7 @@ export function Scene2() {
               initial={{ scale: 0.25, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
               transition={{ type: 'spring', stiffness: 290, damping: 18, delay: 3.0 + index * 0.19 }}
-              style={{ ...positions[index], position: 'absolute', width: '27%', height: '27%', borderRadius: '50%', border: '.48vmin solid #fff', overflow: 'hidden', boxShadow: '0 .4vmin .8vmin rgba(67,48,28,.22)' }}
+              style={{ ...positions[index], position: 'absolute', width: '31%', height: '31%', borderRadius: '50%', border: '.48vmin solid #fff', overflow: 'hidden', boxShadow: '0 .4vmin .8vmin rgba(67,48,28,.22)' }}
             >
               <img src={dish.src} alt="" draggable={false} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
             </motion.div>

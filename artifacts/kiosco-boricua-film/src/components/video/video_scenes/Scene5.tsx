@@ -76,7 +76,7 @@ export function Scene5() {
           transition={{ type: 'spring', stiffness: 250, damping: 19, delay: loopReady ? 0 : 0.18 + index * 0.16 }}
           style={{
             position: 'absolute', left: card.left, right: card.right, top: card.top, bottom: card.bottom,
-            width: '16vmin', height: '16vmin',
+            width: '21vmin', height: '21vmin',
             borderWidth: '.55vmin', boxShadow: '0 .75vmin 0 rgba(58,41,24,.18)',
           }}
         >

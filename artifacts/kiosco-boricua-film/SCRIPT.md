@@ -42,7 +42,7 @@
 
 **Purpose:** Explain the central play loop at a glance: choose the requested dishes, match them to the serving spots, serve.
 
-**Composition and artistic idea:** Supplied front-end kiosk illustration fills the background. A large warm-paper order ticket cuts across the left two-thirds; a cream plate lives in the right third. Four food tiles—arroz con gandules, pollo frito, piña colada, and flan—are arranged as a compact row beneath the ticket, each tile distinct and faithfully using supplied food art. Ticket and plate divide the frame without covering the kiosk seller.
+**Composition and artistic idea:** Supplied front-end kiosk illustration fills the background. A large warm-paper order ticket cuts across the left two-thirds; a broad cream plate anchors the right third. Four food tiles—arroz con gandules, pollo frito, piña colada, and flan—are arranged as a compact row beneath the ticket, each tile distinct and faithfully using supplied food art. As the ticket exits, the plate and its four plated dishes enlarge into the solo animated focal point, filling the open counter space without covering the kiosk seller.
 
 **Exact copy:** “MATCH THE ORDER” begins at 05.57s; “Tap each dish. Fill each spot.” at 06.17s; four nonverbal category dots arrive with the food tiles from 06.53–07.13s; “READY TO SERVE” stamps at 09.17s. All text holds until outgoing motion.
 
@@ -58,7 +58,7 @@
 
 **Purpose:** Make the game’s unlimited level progression tangible and specific.
 
-**Composition and artistic idea:** Warm paper becomes a graphic field with one giant concentric stage ring at center-right and a tight left type column. The numeral “5” is the hero (about 30vmin), surrounded by five distinct stage ticks labeled 10, 15, 25, 35, 50 orders. A single continuous line wraps from the fifth tick into an infinity sign, not a fake progress cap. Deep blue, coral and mango markers echo the game art.
+**Composition and artistic idea:** Warm paper becomes a graphic field with one oversized concentric stage ring at center-right and a tight left type column. The numeral “5” is the hero (about 30vmin), surrounded by five distinct stage ticks labeled 10, 15, 25, 35, 50 orders. The ring nearly fills the available right-side field while remaining clear of the left type column. A single continuous line wraps from the fifth tick into an infinity sign, not a fake progress cap. Deep blue, coral and mango markers echo the game art.
 
 **Exact copy:** “5 STAGES / EVERY LEVEL” at 11.75s; stage targets “10”, “15”, “25”, “35”, “50” fire in order from 12.35–14.20s; “THEN IT STARTS AGAIN” at 14.55s; oversized “∞” arrives at 15.10s; “UNLIMITED LEVELS” settles at 15.60s.
 
@@ -90,7 +90,7 @@
 
 **Purpose:** Close on the game’s name and the irresistible loop: serve, restock, level up, do it again.
 
-**Composition and artistic idea:** Distinct from the opener: a clean warm-paper field with the name set as the dominant graphic lockup, surrounded by four faithfully illustrated dish cards on diagonal corners. A small supplied kiosk splash detail, cropped behind the name, supplies illustrated depth. The central round plate becomes the opening sun. Clean typographic lockup contrasts with the opener’s full-scene image.
+**Composition and artistic idea:** Distinct from the opener: a clean warm-paper field with the name set as the dominant graphic lockup, surrounded by four enlarged, faithfully illustrated dish cards on diagonal corners that fill the surrounding negative space. A small supplied kiosk splash detail, cropped behind the name, supplies illustrated depth. The central round plate becomes the opening sun. Clean typographic lockup contrasts with the opener’s full-scene image.
 
 **Exact copy:** “SERVE.” at 23.21s, “RESTOCK.” at 23.43s, “REPEAT.” at 23.65s; “KIOSCO BORICUA” begins at 23.47s; “ONE MORE ORDER.” at 24.28s. The name and final line hold while the plate grows into the lens, then clear for the matching loop handoff.
 

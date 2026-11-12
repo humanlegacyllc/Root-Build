@@ -58,7 +58,7 @@ export function Scene3() {
         initial={{ scale: 0.72, rotate: -23, opacity: 0 }}
         animate={{ scale: handoff ? 1.18 : 1, rotate: handoff ? 4 : 0, opacity: 1, x: handoff ? '2%' : 0 }}
         transition={{ duration: 0.72, delay: 0.16, ease: EASE }}
-        style={{ position: 'absolute', left: '58%', top: '50%', width: '39vmin', height: '39vmin', transform: 'translate(-50%,-50%)' }}
+        style={{ position: 'absolute', left: '61%', top: '50%', width: '49vmin', height: '49vmin', transform: 'translate(-50%,-50%)' }}
       >
         <svg viewBox="0 0 300 300" style={{ width: '100%', height: '100%', overflow: 'visible' }}>
           <circle cx="150" cy="150" r="113" fill="#f8df9e" stroke="#e8c86b" strokeWidth="2" />
