@@ -18,6 +18,22 @@ const FOOD: Food[] = [
   { id: 'piononos', es: 'Piononos', en: 'Piononos', category: 'starch', icon: 'plantain', supply: 'plantain' },
   { id: 'rallados', es: 'Rallados de Yuca', en: 'Yuca Fritters', category: 'starch', icon: 'plantain', supply: 'plantain' },
   { id: 'rellenos', es: 'Rellenos de Papa', en: 'Stuffed Potato Fritters', category: 'starch', icon: 'plantain', supply: 'plantain' },
+  { id: 'alcapurriasyuca', es: 'Alcapurrias de Yuca', en: 'Yuca Alcapurrias', category: 'starch', icon: 'plantain', supply: 'plantain' },
+  { id: 'alcapurriasmasa', es: 'Alcapurrias de Masa', en: 'Plantain Alcapurrias', category: 'starch', icon: 'plantain', supply: 'plantain' },
+  { id: 'aranitas', es: 'Arañitas', en: 'Plantain Fritters', category: 'starch', icon: 'plantain', supply: 'plantain' },
+  { id: 'arrozmaiz', es: 'Arroz Amarillo con Maíz', en: 'Yellow Rice with Corn', category: 'starch', icon: 'rice', supply: 'rice' },
+  { id: 'arroznegras', es: 'Arroz Amarillo con Habichuelas Negras', en: 'Yellow Rice with Black Beans', category: 'starch', icon: 'rice', supply: 'rice' },
+  { id: 'arroztocino', es: 'Arroz con Tocino', en: 'Rice with Salt Pork', category: 'starch', icon: 'rice', supply: 'rice' },
+  { id: 'arrozjunto', es: 'Arroz Junto', en: 'Mixed Rice', category: 'starch', icon: 'rice', supply: 'rice' },
+  { id: 'bacalaitos', es: 'Bacalaitos', en: 'Codfish Fritters', category: 'starch', icon: 'plantain', supply: 'plantain' },
+  { id: 'empanadas', es: 'Empanadas', en: 'Empanadas', category: 'starch', icon: 'plantain', supply: 'plantain' },
+  { id: 'sorullos', es: 'Sorullos de Maíz', en: 'Cornmeal Fritters', category: 'starch', icon: 'plantain', supply: 'plantain' },
+  { id: 'yucaalcaparrado', es: 'Yuca con Alcaparrado', en: 'Yuca with Olives and Capers', category: 'starch', icon: 'plantain', supply: 'plantain' },
+  { id: 'malangachips', es: 'Malanga / Yautía Chips', en: 'Taro Chips', category: 'starch', icon: 'plantain', supply: 'plantain' },
+  { id: 'canoas', es: 'Canoas', en: 'Stuffed Plantain Boats', category: 'starch', icon: 'plantain', supply: 'plantain' },
+  { id: 'pastelesmasa', es: 'Pasteles de Masa', en: 'Plantain Pasteles', category: 'starch', icon: 'plantain', supply: 'plantain' },
+  { id: 'pastelesyuca', es: 'Pasteles de Yuca', en: 'Yuca Pasteles', category: 'starch', icon: 'plantain', supply: 'plantain' },
+  { id: 'pastelillo', es: 'Pastelillo', en: 'Pastelillo', category: 'starch', icon: 'plantain', supply: 'plantain' },
   { id: 'bistec', es: 'Bistec Frito', en: 'Fried Steak', category: 'fried', icon: 'meat', supply: 'pork' },
   { id: 'albondigas', es: 'Albóndigas Fritas', en: 'Fried Meatballs', category: 'fried', icon: 'meat', supply: 'pork' },
   { id: 'alitas', es: 'Alitas Fritas', en: 'Fried Chicken Wings', category: 'fried', icon: 'meat', supply: 'pork' },
@@ -147,7 +163,7 @@ const GUIDE_TEXT = {
     title: 'How to Play',
     intro: 'Run the counter, keep the stockroom ready, and serve every order.',
     sections: [
-      { title: 'Fill each order', body: 'Tap a food, then tap its matching spot on the serving plate. You can also drag food onto the plate. Match both the category and the exact dish; the order serves automatically when every spot is filled.' },
+      { title: 'Fill each order', body: 'Tap a food, then tap its matching spot on the serving plate. On phones, swipe the food pictures to scroll; drag from the green Drag grip to the plate. With a mouse, drag anywhere on a food card. Match both the category and the exact dish; the order serves automatically when every spot is filled.' },
       { title: 'Levels and stages', body: 'There are unlimited levels. Each level has 5 stages: serve 10 orders, then 15, 25, 35, and 50. That is 135 orders per level. Goals repeat on later levels, while the timer gets shorter as levels rise (down to 25 seconds).' },
       { title: 'New menu categories', body: 'Level 1 starts with Starches, Fried Items, Drinks, and Desserts. Sauces unlock at Level 2, Sides at Level 3, and A la carte at Level 4. Every unlocked category stays available in later levels.' },
       { title: 'The Back End stockroom', body: 'Every served dish uses its matching ingredient from inventory. Visit the Back End to buy supply packs with coins; the customer timer pauses while you shop, and you return to the same order. Restock when the low-stock warning appears. Buying during its 55-second supply bonus earns 12 extra coins and 60 points.' },
@@ -162,7 +178,7 @@ const GUIDE_TEXT = {
     title: 'Cómo jugar',
     intro: 'Atiende el mostrador, mantén el almacén abastecido y completa cada orden.',
     sections: [
-      { title: 'Completa cada orden', body: 'Toca un alimento y luego el espacio correspondiente en el plato. También puedes arrastrarlo al plato. Deben coincidir la categoría y el alimento exacto; la orden se sirve cuando llenas todos los espacios.' },
+      { title: 'Completa cada orden', body: 'Toca un alimento y luego el espacio correspondiente en el plato. En el teléfono, desliza las imágenes para recorrer la lista; usa la franja verde Arrastrar para llevar un alimento al plato. Con el ratón, arrastra desde cualquier parte de la tarjeta. Deben coincidir la categoría y el alimento exacto; la orden se sirve cuando llenas todos los espacios.' },
       { title: 'Niveles y etapas', body: 'Hay niveles ilimitados. Cada nivel tiene 5 etapas: sirve 10 órdenes, luego 15, 25, 35 y 50. Son 135 órdenes por nivel. Las metas se repiten en los siguientes niveles y el tiempo se reduce al subir de nivel (hasta 25 segundos).' },
       { title: 'Nuevas categorías', body: 'El nivel 1 comienza con Viandas, Frituras, Bebidas y Postres. Salsas se desbloquea en el nivel 2, Acompañantes en el nivel 3 y A la carta en el nivel 4. Las categorías desbloqueadas siguen disponibles en los niveles siguientes.' },
       { title: 'El almacén', body: 'Cada plato servido consume su ingrediente correspondiente. Ve al Almacén para comprar paquetes con monedas; el reloj del cliente se pausa mientras compras y vuelves a la misma orden. Repón cuando aparezca el aviso de pocas existencias. Si compras durante el bono de 55 segundos, recibes 12 monedas y 60 puntos adicionales.' },
@@ -187,6 +203,22 @@ const FOOD_IMAGES: Partial<Record<string, string>> = {
   piononos: `${ART}foods/piononos.png`,
   rallados: `${ART}foods/rallados-de-yuca.png`,
   rellenos: `${ART}foods/rellenos-de-papa.png`,
+  alcapurriasyuca: `${ART}foods/alcapurriasyuca.webp`,
+  alcapurriasmasa: `${ART}foods/alcapurriasmasa.webp`,
+  aranitas: `${ART}foods/aranitas.webp`,
+  arrozmaiz: `${ART}foods/arrozmaiz.webp`,
+  arroznegras: `${ART}foods/arroznegras.webp`,
+  arroztocino: `${ART}foods/arroztocino.webp`,
+  arrozjunto: `${ART}foods/arrozjunto.webp`,
+  bacalaitos: `${ART}foods/bacalaitos.webp`,
+  empanadas: `${ART}foods/empanadas.webp`,
+  sorullos: `${ART}foods/sorullos.webp`,
+  yucaalcaparrado: `${ART}foods/yucaalcaparrado.webp`,
+  malangachips: `${ART}foods/malangachips.webp`,
+  canoas: `${ART}foods/canoas.webp`,
+  pastelesmasa: `${ART}foods/pastelesmasa.webp`,
+  pastelesyuca: `${ART}foods/pastelesyuca.webp`,
+  pastelillo: `${ART}foods/pastelillo.webp`,
   bistec: `${ART}foods/bistec-frito.png`,
   albondigas: `${ART}foods/albondigas-fritas.png`,
   alitas: `${ART}foods/alitas-fritas.png`,
@@ -365,6 +397,7 @@ function App() {
   const dragPointRef = useRef({ x: 0, y: 0 });
   const dragGhostRef = useRef<HTMLDivElement | null>(null);
   const dragFrameRef = useRef<number | null>(null);
+  const dragFinishedAt = useRef(0);
   const timer = useRef<number | undefined>(undefined);
   const alertRef = useRef<number | undefined>(undefined);
   const musicAudio = useRef<HTMLAudioElement | null>(null);
@@ -375,6 +408,19 @@ function App() {
   const alertSoundedRef = useRef(false);
   const t = TEXT[save.language];
   useEffect(() => { document.documentElement.lang = save.language; }, [save.language]);
+  useEffect(() => {
+    // Mobile browser controls change the visible height without changing orientation.
+    const viewport = window.visualViewport;
+    const resize = () => document.documentElement.style.setProperty('--game-height', `${viewport?.height ?? window.innerHeight}px`);
+    resize();
+    viewport?.addEventListener('resize', resize);
+    window.addEventListener('resize', resize);
+    return () => {
+      viewport?.removeEventListener('resize', resize);
+      window.removeEventListener('resize', resize);
+      document.documentElement.style.removeProperty('--game-height');
+    };
+  }, []);
 
   useEffect(() => {
     const audio = new Audio('/game-audio/kiosco-background.mp3');
@@ -442,12 +488,13 @@ function App() {
     return () => window.clearInterval(timer.current);
   }, [screen, paused, modal, room, celebrating]);
   useEffect(() => {
-    if (timeLeft !== 0 || room !== 'front' || screen !== 'game' || paused || celebrating) return;
+    if (timeLeft !== 0 || room !== 'front' || screen !== 'game' || paused || modal || celebrating) return;
     setToast(t.lost);
-    window.setTimeout(() => {
+    const retry = window.setTimeout(() => {
       setOrder(newOrder(save.level)); setPlaced({}); setTimeLeft(Math.max(25, 36 - save.level)); setToast('');
     }, 1250);
-  }, [timeLeft, room, screen, paused, celebrating, save.level, t.lost]);
+    return () => window.clearTimeout(retry);
+  }, [timeLeft, room, screen, paused, modal, celebrating, save.level, t.lost]);
   useEffect(() => {
     if (!alert && !supplyBonusPending) return;
     alertRef.current = window.setInterval(() => setAlertTime((v) => Math.max(0, v - 1)), 1000);
@@ -539,12 +586,16 @@ function App() {
   };
   useEffect(() => { if (orderComplete) finishOrder(); }, [orderComplete]);
   const startGame = () => {
+    // Android Chrome supports fullscreen; iOS still fits within its visible viewport.
+    if (window.matchMedia('(pointer: coarse)').matches && document.fullscreenEnabled && !document.fullscreenElement) {
+      void document.documentElement.requestFullscreen().catch(() => { /* browser may disallow fullscreen in an embedded preview */ });
+    }
     playTone(save.sound, 523, .16, .05);
     if (save.music) {
       const audio = room === 'back' ? backMusicAudio.current : musicAudio.current;
       void audio?.play().catch(() => {});
     }
-    if (completionAwarded) {
+    if (completionAwarded || timeLeft <= 0) {
       setOrder(newOrder(save.level));
       setPlaced({});
       setTimeLeft(Math.max(25, 36 - save.level));
@@ -585,10 +636,11 @@ function App() {
   };
   const returnHome = () => { setPaused(false); setModal(null); setScreen('home'); };
   const selectLanguage = () => patchSave({ language: save.language === 'es' ? 'en' : 'es' });
-  const bindDragStart = (foodId: string) => (event: React.PointerEvent<HTMLButtonElement>) => {
-    // Touch pointers are used for scrolling and tap-to-select; only mouse starts a drag.
-    if (event.pointerType !== 'mouse') return;
+  const bindDragStart = (foodId: string, touchGrip = false) => (event: React.PointerEvent<HTMLElement>) => {
+    // A dedicated grip reserves dragging; the rest of each card allows native scrolling.
+    if (event.pointerType !== 'mouse' && !touchGrip) return;
     if ((event.pointerType === 'mouse' && event.button !== 0) || dragPointerRef.current !== null) return;
+    event.stopPropagation();
     event.preventDefault();
     dragItemRef.current = foodId;
     dragPointerRef.current = event.pointerId;
@@ -634,6 +686,7 @@ function App() {
       dragItemRef.current = null;
       cancelFrame();
       setDragItem(null);
+      dragFinishedAt.current = Date.now();
       if (foodId && target) placeFood(foodId, Number(target.dataset.slot));
     };
     const handleLostCapture = (event: Event) => {
@@ -725,7 +778,7 @@ function App() {
             {order.map((slot, index) => {
               const food = FOOD.find((f) => f.id === slot.foodId)!;
               const category = CATEGORY[slot.category];
-              return <button key={`${slot.foodId}-${index}`} className={`order-slot ${placed[index] ? 'filled' : ''} ${errorSlot === index ? 'wrong' : ''} ${selected && FOOD.find((f) => f.id === selected)?.category === slot.category ? 'slot-target' : ''}`} data-slot={index} onPointerUp={() => selected && placeFood(selected, index)} data-testid={`order-slot-${index}`} aria-label={`${category[save.language]}: ${food[save.language]}`}>
+              return <button key={`${slot.foodId}-${index}`} className={`order-slot ${placed[index] ? 'filled' : ''} ${errorSlot === index ? 'wrong' : ''} ${selected && FOOD.find((f) => f.id === selected)?.category === slot.category ? 'slot-target' : ''}`} data-slot={index} onPointerUp={(event) => { if (event.pointerType !== 'mouse' && selected) placeFood(selected, index); }} onClick={() => selected && placeFood(selected, index)} data-testid={`order-slot-${index}`} aria-label={`${category[save.language]}: ${food[save.language]}`}>
                 <span className={`slot-category ${category.color}`}>{category[save.language]}</span>
                 <FoodIcon food={food} size="small" />
                 <span className="slot-food-name">{food[save.language]}</span>
@@ -738,7 +791,7 @@ function App() {
       </div>
       <div className="front-menu" data-testid="food-menu">
         <nav className="mobile-category-tabs" aria-label={save.language === 'es' ? 'Categorías de comida' : 'Food categories'} role="tablist">
-          {categories.map((category) => <button key={category} type="button" role="tab" aria-selected={selectedCategory === category} className={`mobile-category-tab ${CATEGORY[category].color} ${selectedCategory === category ? 'active' : ''}`} onClick={() => setSelectedCategory(category)} data-testid={`category-tab-${category}`}>{CATEGORY[category][save.language]}</button>)}
+          {categories.map((category) => <button key={category} type="button" role="tab" aria-selected={selectedCategory === category} className={`mobile-category-tab ${CATEGORY[category].color} ${selectedCategory === category ? 'active' : ''}`} onPointerUp={(event) => { if (event.pointerType !== 'mouse') setSelectedCategory(category); }} onClick={() => setSelectedCategory(category)} data-testid={`category-tab-${category}`}>{CATEGORY[category][save.language]}</button>)}
         </nav>
          {categories.map((category) => <section key={category} className={`food-column ${CATEGORY[category].color} ${selectedCategory === category ? 'active-category' : ''}`} data-testid={`category-${category}`}>
            <h3><span>{CATEGORY[category][save.language]}</span><i>{FOOD.filter((f) => f.category === category).length} {t.itemUnit}</i></h3>
@@ -746,8 +799,9 @@ function App() {
             {FOOD.filter((f) => f.category === category).map((food) => {
               const supply = save.inventory.find((s) => s.id === food.supply);
               const unavailable = !supply || supply.qty <= 0;
-              return <button key={food.id} className={`food-card ${selected === food.id ? 'selected' : ''} ${unavailable ? 'unavailable' : ''}`} data-food={food.id} data-testid={`food-${food.id}`} onPointerDown={bindDragStart(food.id)} onClick={() => { if (!dragItem) setSelected(food.id); }} aria-label={food[save.language]} disabled={unavailable}>
+              return <button key={food.id} className={`food-card ${selected === food.id ? 'selected' : ''} ${unavailable ? 'unavailable' : ''}`} data-food={food.id} data-testid={`food-${food.id}`} onPointerDown={bindDragStart(food.id)} onPointerUp={(event) => { if (event.pointerType !== 'mouse' && dragPointerRef.current === null) setSelected(food.id); }} onClick={() => { if (!dragItem && Date.now() - dragFinishedAt.current > 400) setSelected(food.id); }} aria-label={food[save.language]} aria-pressed={selected === food.id} disabled={unavailable}>
                  <FoodIcon food={food} /><span>{food[save.language]}</span><small>{unavailable ? t.outOfStock : ''}</small>
+                 <span className="food-drag-grip" onPointerDown={bindDragStart(food.id, true)} onClick={(event) => { event.preventDefault(); event.stopPropagation(); }} aria-hidden="true">{save.language === 'es' ? '⠿ Arrastrar' : '⠿ Drag'}</span>
               </button>;
             })}
           </div>

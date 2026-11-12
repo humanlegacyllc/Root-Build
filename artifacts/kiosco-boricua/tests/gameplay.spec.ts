@@ -40,6 +40,86 @@ const initialSession = {
   lowStockCycleActive: false,
 };
 
+test('phone players can scroll, drag with the grip, tap to place, and use the timer controls', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 700 });
+  await page.addInitScript(({ save, session }) => {
+    localStorage.setItem('kiosco-boricua-save-v1', JSON.stringify(save));
+    localStorage.setItem('kiosco-boricua-session-v1', JSON.stringify(session));
+    Object.defineProperty(document, 'fullscreenEnabled', { value: false });
+  }, { save: initialSave, session: initialSession });
+  await page.goto('/');
+  await page.getByTestId('play-button').tap();
+  await expect(page.getByTestId('category-starch').locator('.food-card')).toHaveCount(24);
+  const timer = page.getByTestId('order-timer');
+  await expect(timer).not.toHaveText(/00:00/);
+  const before = await timer.innerText();
+  await expect.poll(() => timer.innerText()).not.toBe(before);
+  await expect(page.locator('.game-hud')).toHaveCSS('opacity', '1');
+  await page.getByTestId('pause-button').tap();
+  await expect(page.getByTestId('pause-modal')).toBeVisible();
+  await page.getByTestId('resume-button').tap();
+
+  const cdp = await page.context().newCDPSession(page);
+  const touchMove = async (from: { x: number; y: number }, to: { x: number; y: number }) => {
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [from] });
+    for (let i = 1; i <= 12; i++) {
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: from.x + (to.x - from.x) * i / 12, y: from.y + (to.y - from.y) * i / 12 }] });
+      await page.waitForTimeout(20);
+    }
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  };
+  const grip = await page.getByTestId('food-arroz').locator('.food-drag-grip').boundingBox();
+  const cardBounds = await page.getByTestId('food-arroz').boundingBox();
+  const slot = await page.getByTestId('order-slot-0').boundingBox();
+  expect(grip).not.toBeNull();
+  expect(slot).not.toBeNull();
+  expect(grip!.y + grip!.height).toBeLessThanOrEqual(cardBounds!.y + cardBounds!.height);
+  await touchMove({ x: grip!.x + grip!.width / 2, y: grip!.y + grip!.height / 2 }, { x: slot!.x + slot!.width / 2, y: slot!.y + slot!.height / 2 });
+  await expect(page.getByTestId('order-slot-0')).toHaveClass(/filled/);
+  await expect(page.locator('.drag-ghost')).toHaveCount(0);
+  await page.screenshot({ path: '/tmp/kiosco-mobile-fixed.png' });
+
+  await page.getByTestId('category-tab-dessert').tap();
+  await expect(page.getByTestId('category-tab-dessert')).toHaveAttribute('aria-selected', 'true');
+  const scroller = page.getByTestId('category-dessert').locator('.food-scroll');
+  const bounds = await scroller.boundingBox();
+  await touchMove({ x: bounds!.x + 4, y: bounds!.y + bounds!.height - 8 }, { x: bounds!.x + 4, y: bounds!.y + 8 });
+  await expect.poll(() => scroller.evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
+  await scroller.evaluate((el) => { el.scrollTop = el.scrollHeight; });
+  await expect(page.getByTestId('food-torrijas')).toBeInViewport();
+  await scroller.evaluate((el) => { el.scrollTop = 0; });
+
+  for (const [category, food, index] of [['fried', 'carne', 1], ['drink', 'parcha', 2], ['dessert', 'flan', 3]] as const) {
+    await page.getByTestId(`category-tab-${category}`).tap();
+    const card = page.getByTestId(`food-${food}`);
+    await card.scrollIntoViewIfNeeded();
+    await card.locator('.food-art').tap();
+    await expect(card).toHaveAttribute('aria-pressed', 'true');
+    await page.getByTestId(`order-slot-${index}`).tap();
+    await expect(page.getByTestId(`order-slot-${index}`)).toHaveClass(/filled/);
+  }
+  await expect.poll(() => page.getByTestId('score-value').innerText()).not.toBe('0');
+});
+
+test('a saved expired mobile order recovers on Play', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.addInitScript(({ save, session }) => {
+    localStorage.setItem('kiosco-boricua-save-v1', JSON.stringify(save));
+    localStorage.setItem('kiosco-boricua-session-v1', JSON.stringify({ ...session, timeLeft: 0 }));
+    Object.defineProperty(document, 'fullscreenEnabled', { value: false });
+  }, { save: initialSave, session: initialSession });
+  await page.goto('/');
+  await page.getByTestId('play-button').tap();
+  await expect(page.getByTestId('order-timer')).not.toHaveText(/00:00/);
+  const scrollHeight = await page.getByTestId('category-starch').locator('.food-scroll').evaluate((el) => el.clientHeight);
+  expect(scrollHeight).toBeGreaterThanOrEqual(150);
+  const ticket = await page.locator('.order-ticket').boundingBox();
+  const menu = await page.getByTestId('food-menu').boundingBox();
+  expect(menu!.y).toBeGreaterThan(ticket!.y + ticket!.height);
+  await page.getByTestId('pause-button').tap();
+  await expect(page.getByTestId('pause-modal')).toBeVisible();
+});
+
 test('game instructions explain the unlimited level path and stockroom in both languages', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 720 });
   await page.addInitScript((save) => {
@@ -90,12 +170,12 @@ test('touch orders, timer, and progress survive reloads', async ({ page }) => {
   await page.goto('/');
   await page.getByTestId('play-button').tap();
   await expect(page.getByTestId('game-screen')).toBeVisible();
-  await expect(page.getByTestId('rotate-overlay')).toBeVisible();
+  await expect(page.getByTestId('rotate-overlay')).toHaveCount(0);
 
   const timer = page.getByTestId('order-timer').locator('strong');
   const portraitTime = await timer.innerText();
   await page.waitForTimeout(1_200);
-  await expect(timer).toHaveText('00:36');
+  await expect(timer).not.toHaveText(portraitTime);
 
   await page.setViewportSize({ width: 844, height: 390 });
   await expect(page.getByTestId('rotate-overlay')).toBeHidden();
@@ -127,7 +207,10 @@ test('touch orders, timer, and progress survive reloads', async ({ page }) => {
     ['parcha', 2],
     ['flan', 3],
   ] as const) {
-    await page.getByTestId(`food-${foodId}`).tap();
+    const category = slot === 1 ? 'fried' : slot === 2 ? 'drink' : 'dessert';
+    await page.getByTestId(`category-tab-${category}`).tap();
+    await page.getByTestId(`food-${foodId}`).scrollIntoViewIfNeeded();
+    await page.getByTestId(`food-${foodId}`).locator('.food-art').tap();
     await page.getByTestId(`order-slot-${slot}`).tap();
   }
 
@@ -153,7 +236,7 @@ test('touch orders, timer, and progress survive reloads', async ({ page }) => {
 });
 
 test('food drag reaches its order slot and clears on pointer cancellation', async ({ page }) => {
-  await page.setViewportSize({ width: 844, height: 390 });
+  await page.setViewportSize({ width: 1280, height: 720 });
   await page.addInitScript(({ save, session }) => {
     localStorage.setItem('kiosco-boricua-save-v1', JSON.stringify(save));
     localStorage.setItem('kiosco-boricua-session-v1', JSON.stringify(session));
@@ -197,8 +280,8 @@ test('food drag reaches its order slot and clears on pointer cancellation', asyn
   await page.mouse.up();
 });
 
-test('all 111 foods are scrollable and the category images load', async ({ page }) => {
-  await page.setViewportSize({ width: 844, height: 390 });
+test('all 127 foods are scrollable and the category images load', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
   await page.addInitScript((save) => {
     localStorage.setItem('kiosco-boricua-save-v1', JSON.stringify(save));
   }, { ...initialSave, level: 4 });
@@ -212,9 +295,9 @@ test('all 111 foods are scrollable and the category images load', async ({ page 
     image.complete && image.naturalWidth > 0,
   )).toBe(true);
   await expect(frontBackground).toHaveCSS('object-fit', 'cover');
-  await expect(page.locator('[data-testid="food-menu"] .food-card')).toHaveCount(111);
-  await expect(page.locator('[data-testid="category-starch"] .food-card')).toHaveCount(8);
-  await expect(page.locator('[data-testid="category-starch"] .food-image img')).toHaveCount(8);
+  await expect(page.locator('[data-testid="food-menu"] .food-card')).toHaveCount(127);
+  await expect(page.locator('[data-testid="category-starch"] .food-card')).toHaveCount(24);
+  await expect(page.locator('[data-testid="category-starch"] .food-image img')).toHaveCount(24);
   await expect(page.locator('[data-testid="category-fried"] .food-card')).toHaveCount(22);
   await expect(page.locator('[data-testid="category-drink"] .food-card')).toHaveCount(24);
   const drinkImages = page.locator('[data-testid="category-drink"] .food-image img');
