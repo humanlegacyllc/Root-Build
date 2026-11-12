@@ -428,6 +428,54 @@ test('all 127 foods are scrollable and the category images load', async ({ page 
   }
 });
 
+test('a missed front-end order plays the supplied alert once', async ({ page }) => {
+  await page.setViewportSize({ width: 844, height: 390 });
+  await page.addInitScript(({ save, session }) => {
+    localStorage.setItem('kiosco-boricua-save-v1', JSON.stringify(save));
+    localStorage.setItem('kiosco-boricua-session-v1', JSON.stringify(session));
+    (window as any).__audioPlays = [];
+    HTMLMediaElement.prototype.play = function () {
+      (window as any).__audioPlays.push({ src: this.src, volume: this.volume });
+      return Promise.resolve();
+    };
+    HTMLMediaElement.prototype.pause = function () {};
+  }, { save: { ...initialSave, sound: true }, session: { ...initialSession, timeLeft: 2 } });
+
+  await page.goto('/');
+  await page.getByTestId('play-button').click();
+  const missedPlays = () => page.evaluate(() => (window as any).__audioPlays.filter(
+    (call: { src: string }) => call.src.endsWith('/game-audio/order-missed.mp3'),
+  ));
+  await expect.poll(async () => (await missedPlays()).length, { timeout: 6_000 }).toBe(1);
+  expect((await missedPlays())[0].volume).toBe(0.45);
+  await expect(page.getByTestId('game-toast')).toContainText('leave');
+  await page.waitForTimeout(1_500);
+  expect(await missedPlays()).toHaveLength(1);
+});
+
+test('a missed order stays silent when sound effects are disabled', async ({ page }) => {
+  await page.setViewportSize({ width: 844, height: 390 });
+  await page.addInitScript(({ save, session }) => {
+    localStorage.setItem('kiosco-boricua-save-v1', JSON.stringify({ ...save, sound: false }));
+    localStorage.setItem('kiosco-boricua-session-v1', JSON.stringify({ ...session, timeLeft: 2 }));
+    (window as any).__audioPlays = [];
+    HTMLMediaElement.prototype.play = function () {
+      (window as any).__audioPlays.push(this.src);
+      return Promise.resolve();
+    };
+    HTMLMediaElement.prototype.pause = function () {};
+  }, { save: initialSave, session: initialSession });
+
+  await page.goto('/');
+  await page.getByTestId('play-button').click();
+  await expect(page.getByTestId('game-toast')).toContainText('leave', { timeout: 6_000 });
+  await page.waitForTimeout(250);
+  const missedPlays = await page.evaluate(() => (window as any).__audioPlays.filter(
+    (src: string) => src.endsWith('/game-audio/order-missed.mp3'),
+  ));
+  expect(missedPlays).toHaveLength(0);
+});
+
 test('background music follows the active room and the stockroom track stays subtle', async ({ page }) => {
   await page.setViewportSize({ width: 844, height: 390 });
   await page.addInitScript((save) => {

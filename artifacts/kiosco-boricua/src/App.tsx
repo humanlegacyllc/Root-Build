@@ -403,6 +403,8 @@ function App() {
   const musicAudio = useRef<HTMLAudioElement | null>(null);
   const backMusicAudio = useRef<HTMLAudioElement | null>(null);
   const orderSuccessAudio = useRef<HTMLAudioElement | null>(null);
+  const orderMissedAudio = useRef<HTMLAudioElement | null>(null);
+  const missedOrderSoundedRef = useRef(false);
   const supplyAlertAudio = useRef<HTMLAudioElement | null>(null);
   const supplyPurchaseSuccessAudio = useRef<HTMLAudioElement | null>(null);
   const alertSoundedRef = useRef(false);
@@ -458,6 +460,17 @@ function App() {
   }, []);
 
   useEffect(() => {
+    const audio = new Audio('/game-audio/order-missed.mp3');
+    audio.volume = 0.45;
+    audio.preload = 'auto';
+    orderMissedAudio.current = audio;
+    return () => {
+      audio.pause();
+      orderMissedAudio.current = null;
+    };
+  }, []);
+
+  useEffect(() => {
     const audio = new Audio('/game-audio/supply-alert.mp3');
     audio.volume = 0.4;
     audio.preload = 'auto';
@@ -488,13 +501,25 @@ function App() {
     return () => window.clearInterval(timer.current);
   }, [screen, paused, modal, room, celebrating]);
   useEffect(() => {
+    if (timeLeft > 0) {
+      missedOrderSoundedRef.current = false;
+      return;
+    }
     if (timeLeft !== 0 || room !== 'front' || screen !== 'game' || paused || modal || celebrating) return;
+    if (!missedOrderSoundedRef.current) {
+      missedOrderSoundedRef.current = true;
+      const missedAudio = orderMissedAudio.current;
+      if (save.sound && missedAudio) {
+        missedAudio.currentTime = 0;
+        void missedAudio.play().catch(() => {});
+      }
+    }
     setToast(t.lost);
     const retry = window.setTimeout(() => {
       setOrder(newOrder(save.level)); setPlaced({}); setTimeLeft(Math.max(25, 36 - save.level)); setToast('');
     }, 1250);
     return () => window.clearTimeout(retry);
-  }, [timeLeft, room, screen, paused, modal, celebrating, save.level, t.lost]);
+  }, [timeLeft, room, screen, paused, modal, celebrating, save.level, t.lost, save.sound]);
   useEffect(() => {
     if (!alert && !supplyBonusPending) return;
     alertRef.current = window.setInterval(() => setAlertTime((v) => Math.max(0, v - 1)), 1000);
@@ -596,6 +621,7 @@ function App() {
       void audio?.play().catch(() => {});
     }
     if (completionAwarded || timeLeft <= 0) {
+      missedOrderSoundedRef.current = false;
       setOrder(newOrder(save.level));
       setPlaced({});
       setTimeLeft(Math.max(25, 36 - save.level));
