@@ -40,6 +40,42 @@ const initialSession = {
   lowStockCycleActive: false,
 };
 
+test('game instructions explain the unlimited level path and stockroom in both languages', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await page.addInitScript((save) => {
+    localStorage.setItem('kiosco-boricua-save-v1', JSON.stringify(save));
+  }, initialSave);
+
+  await page.goto('/');
+  await page.getByTestId('home-instructions').click();
+  const guide = page.getByTestId('instructions-modal');
+  await expect(guide).toBeVisible();
+  await expect(guide).toContainText('There are unlimited levels.');
+  await expect(guide).toContainText('serve 10 orders, then 15, 25, 35, and 50');
+  await expect(guide).toContainText('135 orders per level');
+  await expect(guide).toContainText('Sauces unlock at Level 2, Sides at Level 3, and A la carte at Level 4');
+  await expect(guide).toContainText('the customer timer pauses while you shop');
+  await expect(guide).toContainText('12 extra coins and 60 points');
+  await page.getByTestId('close-instructions').click();
+
+  await page.getByTestId('home-settings').click();
+  await page.getByTestId('language-toggle').click();
+  await page.getByTestId('close-settings').click();
+  await page.getByTestId('home-instructions').click();
+  await expect(guide).toContainText('Hay niveles ilimitados.');
+  await expect(guide).toContainText('Son 135 órdenes por nivel.');
+  await expect(guide).toContainText('Ve al Almacén para comprar paquetes con monedas');
+  await page.getByTestId('instructions-done').click();
+
+  await page.getByTestId('play-button').click();
+  await page.getByTestId('pause-button').click();
+  await page.getByTestId('pause-instructions').click();
+  await expect(guide).toBeVisible();
+  await page.getByTestId('close-instructions').click();
+  await expect(page.getByTestId('pause-modal')).toBeHidden();
+  await expect(page.getByTestId('game-screen')).toBeVisible();
+});
+
 test('touch orders, timer, and progress survive reloads', async ({ page }) => {
   await page.addInitScript(
     ({ save, session }) => {

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Bell, Check, ChevronLeft, Coins, CupSoda, Flower2, House, Pause, Play, RotateCw, Settings, ShoppingBasket, Sparkles, TriangleAlert, Volume2, VolumeX, Wheat, X } from 'lucide-react';
+import { ArrowLeftRight, Bell, BookOpen, Check, ChevronLeft, Coins, CupSoda, Flower2, House, Layers3, PackageCheck, Pause, Play, RotateCw, Settings, ShoppingBasket, Sparkles, Timer, TriangleAlert, Volume2, VolumeX, Wheat, X } from 'lucide-react';
 
 type Category = 'starch' | 'fried' | 'drink' | 'dessert' | 'sauce' | 'side' | 'alacarte';
 type Food = { id: string; es: string; en: string; category: Category; icon: 'rice' | 'plantain' | 'meat' | 'juice' | 'coconut' | 'cake' | 'bowl' | 'soup'; supply: string };
@@ -141,6 +141,38 @@ const DEFAULT: Save = { score: 0, highScore: 0, coins: 120, orders: 0, stage: 1,
 const TEXT = {
   es: { front: 'MOSTRADOR', frontSub: 'ATENDEMOS TU ORDEN', back: 'ALMACÉN', backSub: 'REPÓN LOS SUMINISTROS', play: 'JUGAR', take: '¡Una orden para llevar!', ticket: 'ORDEN DE LA CASA', complete: '¡LISTA PARA SERVIR!', next: 'Siguiente cliente', pause: 'Pausa', resume: 'Seguir jugando', settings: 'Ajustes', sound: 'Efectos', music: 'Música', language: 'Idioma', return: 'Volver al mostrador', buy: 'Comprar suministros', total: 'Total de compra', after: 'Te quedan', insufficient: 'Te faltan monedas para esta compra', stock: 'Existencia', status: 'ESTADO', purchase: 'COMPRA', coins: 'MONEDAS', itemUnit: 'platos', outOfStock: 'SIN EXISTENCIA', enough: 'SUFICIENTE', lowStatus: 'BAJO', criticalStatus: 'CRÍTICO', outStatus: 'AGOTADO', stage: 'ETAPA', level: 'NIVEL', orders: 'órdenes', low: '¡OJO! Se están acabando', restock: 'Visita el almacén', restockBonus: '¡BONO DE SUMINISTRO!', bonusWindow: 'Compra antes de que termine para ganar +12 monedas y +60 puntos', continue: 'Continuar', stageComplete: '¡ETAPA COMPLETA!', levelComplete: '¡NIVEL COMPLETO!', newStage: 'Nueva etapa', reset: 'Borrar partida guardada', resetConfirm: '¿Borrar todo el progreso?', restartStage: 'Reiniciar etapa', restartConfirm: '¿Reiniciar la etapa actual? Se borrará su progreso.', returnHome: 'Volver al inicio', rotate: 'GIRA TU DISPOSITIVO', rotateSub: 'Pon tu teléfono de lado para atender el kiosco.', served: 'ÓRDENES SERVIDAS', customers: 'En la fila', choose: 'Toca cada plato para completar la orden', ready: 'Servir orden', pauseTitle: 'Un pequeño descanso', lost: '¡Ese cliente tuvo que irse!', bonus: '¡Buen trabajo!', closed: 'Cierra esta ventana para volver al juego' },
   en: { front: 'FRONT END', frontSub: 'TAKE CUSTOMER ORDERS', back: 'BACK END', backSub: 'BUY SUPPLIES', play: 'PLAY', take: 'One order, coming right up!', ticket: 'HOUSE SPECIAL', complete: 'READY TO SERVE!', next: 'Next customer', pause: 'Paused', resume: 'Keep playing', settings: 'Settings', sound: 'Sound effects', music: 'Music', language: 'Language', return: 'RETURN TO FRONT END', buy: 'PURCHASE', total: 'Purchase total', after: 'Coins after', insufficient: 'Not enough coins for this purchase', stock: 'In stock', status: 'STATUS', purchase: 'BUY', coins: 'COINS', itemUnit: 'items', outOfStock: 'OUT OF STOCK', enough: 'ENOUGH', lowStatus: 'LOW', criticalStatus: 'CRITICAL', outStatus: 'OUT', stage: 'STAGE', level: 'LEVEL', orders: 'orders', low: 'Heads up! Running low', restock: 'Visit the stockroom', restockBonus: 'SUPPLY BONUS!', bonusWindow: 'Purchase before time runs out for +12 coins and +60 points', continue: 'Continue', stageComplete: 'STAGE COMPLETE!', levelComplete: 'LEVEL COMPLETE!', newStage: 'Next stage', reset: 'Reset saved game', resetConfirm: 'Clear all game progress?', restartStage: 'Restart stage', restartConfirm: 'Restart this stage? Current stage progress will be cleared.', returnHome: 'Return home', rotate: 'TURN YOUR DEVICE SIDEWAYS', rotateSub: 'Rotate your phone to run the kiosk.', served: 'ORDERS SERVED', customers: 'In line', choose: 'Tap each dish to fill the order', ready: 'Serve order', pauseTitle: 'Take a little break', lost: 'That customer had to leave!', bonus: 'Nice work!', closed: 'Close this window to return to the game' },
+};
+const GUIDE_TEXT = {
+  en: {
+    title: 'How to Play',
+    intro: 'Run the counter, keep the stockroom ready, and serve every order.',
+    sections: [
+      { title: 'Fill each order', body: 'Tap a food, then tap its matching spot on the serving plate. You can also drag food onto the plate. Match both the category and the exact dish; the order serves automatically when every spot is filled.' },
+      { title: 'Levels and stages', body: 'There are unlimited levels. Each level has 5 stages: serve 10 orders, then 15, 25, 35, and 50. That is 135 orders per level. Goals repeat on later levels, while the timer gets shorter as levels rise (down to 25 seconds).' },
+      { title: 'New menu categories', body: 'Level 1 starts with Starches, Fried Items, Drinks, and Desserts. Sauces unlock at Level 2, Sides at Level 3, and A la carte at Level 4. Every unlocked category stays available in later levels.' },
+      { title: 'The Back End stockroom', body: 'Every served dish uses its matching ingredient from inventory. Visit the Back End to buy supply packs with coins; the customer timer pauses while you shop, and you return to the same order. Restock when the low-stock warning appears. Buying during its 55-second supply bonus earns 12 extra coins and 60 points.' },
+      { title: 'Earn and improve', body: 'Each completed order earns 18 coins and points, with a speed bonus for serving quickly. Spend coins on supplies so the Front End can keep serving. Your progress and inventory are saved in this browser.' },
+    ],
+    close: 'GOT IT',
+    stageLabel: 'Orders per stage',
+    levelLabel: 'Levels',
+    unlimited: 'Unlimited',
+  },
+  es: {
+    title: 'Cómo jugar',
+    intro: 'Atiende el mostrador, mantén el almacén abastecido y completa cada orden.',
+    sections: [
+      { title: 'Completa cada orden', body: 'Toca un alimento y luego el espacio correspondiente en el plato. También puedes arrastrarlo al plato. Deben coincidir la categoría y el alimento exacto; la orden se sirve cuando llenas todos los espacios.' },
+      { title: 'Niveles y etapas', body: 'Hay niveles ilimitados. Cada nivel tiene 5 etapas: sirve 10 órdenes, luego 15, 25, 35 y 50. Son 135 órdenes por nivel. Las metas se repiten en los siguientes niveles y el tiempo se reduce al subir de nivel (hasta 25 segundos).' },
+      { title: 'Nuevas categorías', body: 'El nivel 1 comienza con Viandas, Frituras, Bebidas y Postres. Salsas se desbloquea en el nivel 2, Acompañantes en el nivel 3 y A la carta en el nivel 4. Las categorías desbloqueadas siguen disponibles en los niveles siguientes.' },
+      { title: 'El almacén', body: 'Cada plato servido consume su ingrediente correspondiente. Ve al Almacén para comprar paquetes con monedas; el reloj del cliente se pausa mientras compras y vuelves a la misma orden. Repón cuando aparezca el aviso de pocas existencias. Si compras durante el bono de 55 segundos, recibes 12 monedas y 60 puntos adicionales.' },
+      { title: 'Gana y avanza', body: 'Cada orden completada da 18 monedas y puntos, con puntos extra por servir rápido. Usa monedas para comprar suministros y seguir atendiendo. Tu progreso y tus existencias se guardan en este navegador.' },
+    ],
+    close: 'ENTENDIDO',
+    stageLabel: 'Órdenes por etapa',
+    levelLabel: 'Niveles',
+    unlimited: 'Ilimitados',
+  },
 };
 const icons = { rice: Wheat, plantain: Flower2, meat: Sparkles, juice: CupSoda, coconut: CupSoda, cake: Flower2, bowl: ShoppingBasket, soup: ShoppingBasket };
 const supplyIcons: Record<string, typeof Wheat> = { rice: Wheat, plantain: Flower2, pork: Sparkles, fruit: Flower2, dairy: CupSoda, seasoning: Sparkles };
@@ -315,7 +347,7 @@ function App() {
   const [placed, setPlaced] = useState<Record<number, boolean>>(session.placed || {});
   const [timeLeft, setTimeLeft] = useState(() => session.timeLeft ?? 36);
   const [paused, setPaused] = useState(false);
-  const [modal, setModal] = useState<'settings' | 'pause' | 'stage' | 'level' | null>(null);
+  const [modal, setModal] = useState<'settings' | 'instructions' | 'pause' | 'stage' | 'level' | null>(null);
   const [orientation, setOrientation] = useState(typeof window !== 'undefined' && window.innerWidth < window.innerHeight);
   const [alert, setAlert] = useState(session.alert || false);
   const [supplyBonusPending, setSupplyBonusPending] = useState(session.supplyBonusPending || false);
@@ -657,6 +689,12 @@ function App() {
       />
     </div>
     <button
+      onClick={() => setModal('instructions')}
+      className="home-help-pill"
+      data-testid="home-instructions"
+      aria-label={GUIDE_TEXT[save.language].title}
+    ><BookOpen size={17} /><span>{GUIDE_TEXT[save.language].title}</span></button>
+    <button
       onClick={openSettings}
       className="settings-pill"
       data-testid="home-settings"
@@ -664,6 +702,7 @@ function App() {
       title={t.settings}
     ><Settings size={18} /></button>
     {modal === 'settings' && <SettingsModal save={save} t={t} onLanguage={selectLanguage} onPatch={patchSave} onClose={() => setModal(null)} onReset={() => { if (window.confirm(t.resetConfirm)) { localStorage.removeItem('kiosco-boricua-save-v1'); localStorage.removeItem('kiosco-boricua-session-v1'); setSave({ ...DEFAULT, inventory: INITIAL_SUPPLIES.map((s) => ({ ...s })) }); setModal(null); } }} />}
+    {modal === 'instructions' && <GameGuide language={save.language} onClose={() => setModal(null)} />}
   </main>;
 
   return <main className={`game-screen ${room === 'back' ? 'room-back' : 'room-front'}`} data-testid="game-screen">
@@ -757,7 +796,7 @@ function App() {
     </section>}
     {dragItem && <div ref={dragGhostRef} className="drag-ghost" style={{ left: 0, top: 0, transform: `translate3d(${dragPointRef.current.x}px, ${dragPointRef.current.y}px, 0) translate(-50%, -65%) scale(1.15)` }}><FoodIcon food={FOOD.find((f) => f.id === dragItem)!} /></div>}
     {toast && <div className="game-toast" data-testid="game-toast"><Sparkles size={19} />{toast}</div>}
-    {modal && <GameModal modal={modal} save={save} t={t} onClose={resume} onLanguage={selectLanguage} onPatch={patchSave} onSettings={openSettings} onRestart={restartStage} onHome={returnHome} onReset={() => { if (window.confirm(t.resetConfirm)) { localStorage.removeItem('kiosco-boricua-save-v1'); localStorage.removeItem('kiosco-boricua-session-v1'); setSave({ ...DEFAULT, inventory: INITIAL_SUPPLIES.map((s) => ({ ...s })) }); setModal(null); setScreen('home'); } }} onContinue={() => { setModal(null); setOrder(newOrder(save.level)); setPlaced({}); setTimeLeft(Math.max(25, 36 - save.level)); setCompletionAwarded(false); }} />}
+    {modal && <GameModal modal={modal} save={save} t={t} onClose={resume} onLanguage={selectLanguage} onPatch={patchSave} onSettings={openSettings} onGuide={() => setModal('instructions')} onRestart={restartStage} onHome={returnHome} onReset={() => { if (window.confirm(t.resetConfirm)) { localStorage.removeItem('kiosco-boricua-save-v1'); localStorage.removeItem('kiosco-boricua-session-v1'); setSave({ ...DEFAULT, inventory: INITIAL_SUPPLIES.map((s) => ({ ...s })) }); setModal(null); setScreen('home'); } }} onContinue={() => { setModal(null); setOrder(newOrder(save.level)); setPlaced({}); setTimeLeft(Math.max(25, 36 - save.level)); setCompletionAwarded(false); }} />}
   </main>;
 }
 
@@ -769,8 +808,37 @@ function SettingsModal({ save, t, onLanguage, onPatch, onClose, onReset }: { sav
     <button className="reset-button" onClick={onReset} data-testid="reset-game">{t.reset}</button>
   </section></div>;
 }
-function GameModal({ modal, save, t, onClose, onLanguage, onPatch, onSettings, onRestart, onHome, onReset, onContinue }: { modal: 'settings' | 'pause' | 'stage' | 'level'; save: Save; t: typeof TEXT.es; onClose: () => void; onLanguage: () => void; onPatch: (patch: Partial<Save>) => void; onSettings: () => void; onRestart: () => void; onHome: () => void; onReset: () => void; onContinue: () => void }) {
+function GameGuide({ language, onClose }: { language: 'es' | 'en'; onClose: () => void }) {
+  const copy = GUIDE_TEXT[language];
+  const icons = [ShoppingBasket, Layers3, PackageCheck, ArrowLeftRight, Coins];
+  return <div className="modal-scrim guide-scrim" data-testid="instructions-modal" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
+    <section className="game-modal guide-modal" role="dialog" aria-modal="true" aria-labelledby="guide-title">
+      <button className="modal-close" onClick={onClose} aria-label={language === 'es' ? 'Cerrar instrucciones' : 'Close instructions'} data-testid="close-instructions"><X /></button>
+      <div className="modal-sticker"><BookOpen size={24} /></div>
+      <p className="modal-eyebrow">KIOSCO BORICUA</p>
+      <h2 id="guide-title">{copy.title}</h2>
+      <p className="guide-intro">{copy.intro}</p>
+      <div className="guide-facts">
+        <span><Layers3 size={17} /><b>{CONFIG.stagesPerLevel}</b><small>{language === 'es' ? 'ETAPAS POR NIVEL' : 'STAGES PER LEVEL'}</small></span>
+        <span><Timer size={17} /><b>{copy.unlimited}</b><small>{copy.levelLabel.toUpperCase()}</small></span>
+      </div>
+      <div className="guide-sections">
+        {copy.sections.map((section, index) => {
+          const Icon = icons[index];
+          return <article className={`guide-section guide-section-${index + 1}`} key={section.title}>
+            <span className="guide-section-icon"><Icon size={19} /></span>
+            <div><h3>{section.title}</h3><p>{section.body}</p></div>
+          </article>;
+        })}
+      </div>
+      <button className="primary-game-button guide-close-button" onClick={onClose} data-testid="instructions-done"><Check size={18} />{copy.close}</button>
+    </section>
+  </div>;
+}
+
+function GameModal({ modal, save, t, onClose, onLanguage, onPatch, onSettings, onGuide, onRestart, onHome, onReset, onContinue }: { modal: 'settings' | 'instructions' | 'pause' | 'stage' | 'level'; save: Save; t: typeof TEXT.es; onClose: () => void; onLanguage: () => void; onPatch: (patch: Partial<Save>) => void; onSettings: () => void; onGuide: () => void; onRestart: () => void; onHome: () => void; onReset: () => void; onContinue: () => void }) {
   if (modal === 'settings') return <SettingsModal save={save} t={t} onLanguage={onLanguage} onPatch={onPatch} onClose={onClose} onReset={onReset} />;
+  if (modal === 'instructions') return <GameGuide language={save.language} onClose={onClose} />;
   const completed = modal === 'stage' || modal === 'level';
   return <div className="modal-scrim" data-testid={`${modal}-modal`}><section className={`game-modal ${completed ? 'celebration-modal' : ''}`}>
     {completed && <div className="confetti confetti-a">✦　✿　✦</div>}
@@ -784,7 +852,7 @@ function GameModal({ modal, save, t, onClose, onLanguage, onPatch, onSettings, o
        alt="Stage progression: Stage 1 has four items, Stage 2 adds sauce, Stage 3 adds a side, and Stage 4 introduces special orders and combinations."
        data-testid="stage-progression-art"
      />}
-    {modal === 'pause' ? <div className="pause-actions"><button className="primary-game-button" onClick={onClose} data-testid="resume-button"><Play size={18} fill="currentColor" />{t.resume}</button><button className="secondary-game-button" onClick={onSettings} data-testid="pause-settings"><Settings size={17} />{t.settings}</button><button className="secondary-game-button" onClick={onRestart} data-testid="restart-stage"><RotateCw size={17} />{t.restartStage}</button><button className="secondary-game-button" onClick={onHome} data-testid="return-home"><House size={17} />{t.returnHome}</button></div> :
+    {modal === 'pause' ? <div className="pause-actions"><button className="primary-game-button" onClick={onClose} data-testid="resume-button"><Play size={18} fill="currentColor" />{t.resume}</button><button className="secondary-game-button" onClick={onGuide} data-testid="pause-instructions"><BookOpen size={17} />{GUIDE_TEXT[save.language].title}</button><button className="secondary-game-button" onClick={onSettings} data-testid="pause-settings"><Settings size={17} />{t.settings}</button><button className="secondary-game-button" onClick={onRestart} data-testid="restart-stage"><RotateCw size={17} />{t.restartStage}</button><button className="secondary-game-button" onClick={onHome} data-testid="return-home"><House size={17} />{t.returnHome}</button></div> :
       <><div className="celebration-stats"><span><b>{save.score.toLocaleString()}</b><small>PTS</small></span><span><b>{save.coins}</b><small>COINS</small></span><span><b>{save.orders}</b><small>{t.served}</small></span></div><p className="unlock-note"><Sparkles size={17} />{modal === 'level' ? `${save.level === 2 ? 'SAUCE' : 'SIDES'} ${save.language === 'es' ? 'desbloqueada' : 'unlocked'}!` : `${t.newStage} ${save.stage}`}</p><button className="primary-game-button" onClick={onContinue} data-testid="continue-button">{modal === 'level' ? (save.language === 'es' ? 'EMPEZAR NIVEL' : 'START NEXT LEVEL') : t.continue}<Play size={18} fill="currentColor" /></button></>}
     <button className="quiet-menu-link" onClick={onReset} data-testid="pause-reset">{t.reset}</button>
   </section></div>;

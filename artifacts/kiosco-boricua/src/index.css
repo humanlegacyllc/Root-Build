@@ -1260,6 +1260,59 @@
 .room-back .purchase-summary button:active:not(:disabled) { transform: translateY(3px); box-shadow: inset 0 2px #ffffff88, 0 2px 0 #1a5a16; }
 .room-back .purchase-summary button:disabled { opacity: 1; color: #f4efe2; border-color: #e9e2cf; background: linear-gradient(180deg, #c9c3b2, #a39d8a 55%, #8a8472); box-shadow: inset 0 2px #ffffff66, 0 4px 0 #5f5a4c; text-shadow: 0 1px 0 #5f5a4c; cursor: not-allowed; }
 .room-back .fund-warning { right: 14px; bottom: -11px; padding: 1px 9px; border: 2px solid #6b0e0c; border-radius: 999px; color: #fff; background: linear-gradient(180deg, #ff7a6a, #e8322a 60%, #b51b18); box-shadow: inset 0 1px #ffffff88, 0 2px 0 #6b0e0c; text-shadow: 0 1px 0 #6b0e0c; pointer-events: none; }
+.home-help-pill {
+  position: absolute; z-index: 4; top: max(12px, env(safe-area-inset-top)); left: max(12px, env(safe-area-inset-left));
+  min-height: 38px; display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+  padding: 0 13px; border: 2px solid #fff1bd; border-radius: 999px;
+  color: #fff9e9; background: linear-gradient(180deg, #73c65b, #328b43 58%, #246b37);
+  box-shadow: inset 0 2px #ffffff88, 0 3px 0 #174f43, 0 6px 12px #173b3670;
+  font: 800 12px 'Baloo 2', sans-serif; text-shadow: 0 1px #174f43;
+}
+.home-help-pill:active { transform: translateY(2px); box-shadow: inset 0 2px #ffffff88, 0 1px 0 #174f43; }
+.guide-scrim { z-index: 45; }
+.guide-modal {
+  width: min(760px, 96vw); max-height: 92dvh; padding: 20px clamp(16px, 3vw, 30px) 22px;
+  background: radial-gradient(ellipse at 50% 0, #fffdf5, #fff3d7 70%, #f8e5bf);
+}
+.guide-modal .modal-sticker { margin: 0 auto 5px; }
+.guide-modal h2 { margin: 3px 0 2px; font-size: clamp(25px, 4vw, 32px); }
+.guide-intro { margin: 0 auto 13px; max-width: 580px; color: #6b5b3d; font-size: 13px; line-height: 1.4; font-weight: 700; }
+.guide-facts { display: flex; justify-content: center; gap: 10px; margin: 0 auto 13px; }
+.guide-facts > span {
+  min-width: 130px; display: grid; grid-template-columns: auto 1fr; grid-template-rows: auto auto;
+  align-items: center; column-gap: 8px; padding: 6px 12px; border: 2px solid #986b28;
+  border-radius: 12px; color: #fff9e9; background: linear-gradient(180deg, #d49a39, #a96b20);
+  box-shadow: inset 0 2px #ffffff80, 0 3px 0 #704719;
+}
+.guide-facts svg { grid-row: 1 / 3; color: #ffedac; }
+.guide-facts b { font: 800 16px/1.1 'Baloo 2', sans-serif; }
+.guide-facts small { font-size: 8px; letter-spacing: .06em; font-weight: 900; }
+.guide-sections { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; text-align: left; }
+.guide-section {
+  display: grid; grid-template-columns: 32px minmax(0, 1fr); gap: 8px; align-items: start;
+  padding: 10px; border: 1px solid #b9915538; border-radius: 14px;
+  background: linear-gradient(180deg, #fffefa, #fff5df); box-shadow: inset 0 2px #fff, 0 3px 0 #dfc99e;
+}
+.guide-section-4 { background: linear-gradient(180deg, #f1fff0, #e1f4d9); }
+.guide-section-5 { background: linear-gradient(180deg, #fff9e3, #ffedbf); }
+.guide-section-icon {
+  width: 30px; height: 30px; display: grid; place-items: center; border-radius: 10px;
+  color: #fff; background: linear-gradient(180deg, #59b871, #287544); box-shadow: inset 0 2px #ffffff77, 0 2px 0 #1b5c36;
+}
+.guide-section-2 .guide-section-icon { background: linear-gradient(180deg, #58a9ec, #2470b6); box-shadow: inset 0 2px #ffffff77, 0 2px 0 #174a7b; }
+.guide-section-3 .guide-section-icon { background: linear-gradient(180deg, #e7a848, #ba7021); box-shadow: inset 0 2px #ffffff77, 0 2px 0 #714515; }
+.guide-section-5 .guide-section-icon { background: linear-gradient(180deg, #e66d56, #b53f32); box-shadow: inset 0 2px #ffffff77, 0 2px 0 #70251e; }
+.guide-section h3 { margin: 0 0 3px; color: #345c43; font: 800 14px/1.15 'Baloo 2', sans-serif; }
+.guide-section p { margin: 0; color: #5b5a48; font-size: 12px; line-height: 1.42; }
+.guide-close-button { min-height: 40px; margin-top: 14px; padding: 0 22px; }
+@media (max-width: 560px) {
+  .home-help-pill { min-height: 34px; gap: 5px; padding: 0 10px; font-size: 10px; }
+  .guide-modal { max-height: 94dvh; padding: 17px 13px 16px; }
+  .guide-sections { grid-template-columns: 1fr; gap: 7px; }
+  .guide-section { padding: 8px; }
+  .guide-section p { font-size: 12px; }
+  .guide-facts > span { min-width: 112px; }
+}
 /* Modal chrome */
 .game-modal { border: 4px solid #3d1c08; box-shadow: inset 0 0 0 3px #fff, 0 7px 0 #3d1c08, 0 20px 40px #0a1a2a77; }
 .game-modal h2 { color: #fff; text-shadow: -2px -2px 0 var(--timber-ink), 2px -2px 0 var(--timber-ink), -2px 2px 0 var(--timber-ink), 2px 2px 0 var(--timber-ink), 0 4px 0 var(--timber-ink); }
