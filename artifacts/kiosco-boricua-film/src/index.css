@@ -1,0 +1,70 @@
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Lilita+One&display=swap');
+@import 'tailwindcss';
+
+:root {
+  --color-primary: #1266a8;
+  --color-secondary: #f06443;
+  --color-accent: #ffd13d;
+  --color-bg-light: #fff1c9;
+  --color-bg-dark: #123b5a;
+  --color-bg-muted: #f4dfa9;
+  --color-text-primary: #173b56;
+  --color-text-secondary: #6d5942;
+  --color-text-muted: #87775e;
+  --color-text-inverse: #fff8e5;
+  --color-success: #5a9b4c;
+  --color-warning: #f2a52b;
+  --color-error: #c7463d;
+  --font-display: 'Lilita One', 'Trebuchet MS', sans-serif;
+  --font-body: 'DM Sans', sans-serif;
+  --font-mono: 'DM Sans', sans-serif;
+}
+
+@theme inline {
+  --color-primary: var(--color-primary);
+  --color-secondary: var(--color-secondary);
+  --color-accent: var(--color-accent);
+  --color-bg-light: var(--color-bg-light);
+  --color-bg-dark: var(--color-bg-dark);
+  --color-bg-muted: var(--color-bg-muted);
+  --color-text-primary: var(--color-text-primary);
+  --color-text-secondary: var(--color-text-secondary);
+  --color-text-muted: var(--color-text-muted);
+  --color-text-inverse: var(--color-text-inverse);
+  --color-success: var(--color-success);
+  --color-warning: var(--color-warning);
+  --color-error: var(--color-error);
+  --font-display: var(--font-display);
+  --font-body: var(--font-body);
+  --font-mono: var(--font-mono);
+}
+
+* { box-sizing: border-box; }
+html, body, #root { width: 100%; height: 100%; margin: 0; overflow: hidden; }
+body {
+  color: var(--color-text-primary);
+  font-family: var(--font-body);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+.film-scene { position: absolute; inset: 0; overflow: hidden; }
+.film-display { font-family: var(--font-display); font-weight: 400; }
+.film-copy { font-family: var(--font-body); font-weight: 700; letter-spacing: .09em; }
+.film-eyebrow { font-size: 1.8vmin; font-weight: 800; letter-spacing: .22em; text-transform: uppercase; }
+.scene-grain::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: .07;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.35'/%3E%3C/svg%3E");
+}
+.paper-rule { height: .45vmin; border-radius: 999px; background: var(--color-secondary); }
+.ticket-shadow { box-shadow: 0 1.1vmin 0 rgba(76,43,21,.2), 0 2vmin 5vmin rgba(18,45,60,.25); }
+.dish-card { overflow: hidden; border: .5vmin solid #fff4d7; border-radius: 2.2vmin; background: #fff3d6; box-shadow: 0 .8vmin 0 rgba(64,38,22,.22); }
+.dish-card img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.stage-number { font-variant-numeric: tabular-nums; }
+.inventory-track { overflow: hidden; border-radius: 999px; background: rgba(20,57,82,.15); }
+.inventory-fill { height: 100%; border-radius: inherit; background: #f3bd36; }
+.safe-shadow { text-shadow: 0 .45vmin .3vmin rgba(10,41,61,.32); }

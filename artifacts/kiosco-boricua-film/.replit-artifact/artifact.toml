@@ -1,0 +1,29 @@
+kind = "video"
+videoAspectRatio = "16:9"
+previewPath = "/kiosco-boricua-film/"
+title = "Kiosco Boricua Game Film"
+description = "A short animated film introducing the Kiosco Boricua game, its order-serving and level progression, and the stockroom that keeps the kiosk supplied."
+version = "1.0.0"
+id = "artifacts/kiosco-boricua-film"
+router = "path"
+
+[[services]]
+name = "web"
+paths = [ "/kiosco-boricua-film/" ]
+localPort = 24938
+
+[services.development]
+run = "pnpm --filter @workspace/kiosco-boricua-film run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/kiosco-boricua-film", "run", "build" ]
+serve = "static"
+publicDir = "artifacts/kiosco-boricua-film/dist/public"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "24938"
+BASE_PATH = "/kiosco-boricua-film/"
