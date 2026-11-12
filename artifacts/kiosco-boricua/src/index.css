@@ -100,7 +100,7 @@
 .settings-pill { position: absolute; z-index: 4; top: max(12px, env(safe-area-inset-top)); right: max(12px, env(safe-area-inset-right)); width: 38px; height: 38px; display: grid; place-items: center; padding: 0; border: 1px solid #fff7d588; border-radius: 50%; background: #174f43a6; color: #fff8df; box-shadow: 0 2px 8px #173b3670; }
 .settings-pill:hover { background: #174f43e8; }
 
-.game-screen { position: relative; width: 100%; height: 100dvh; min-height: 320px; overflow: hidden; background: #a8d7bf; isolation: isolate; user-select: none; -webkit-user-select: none; touch-action: none; padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+.game-screen { position: relative; width: 100%; height: 100dvh; min-height: 320px; overflow: hidden; background: #a8d7bf; isolation: isolate; user-select: none; -webkit-user-select: none; touch-action: pan-y; padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
 .scene-sky { position: absolute; inset: 0; z-index: -2; background: linear-gradient(180deg, #83ced9 0%, #b9e4cb 53%, #e7d49b 100%); }
 .room-back .scene-sky { background: linear-gradient(145deg, #315d50 0%, #5b7b62 46%, #c7aa6e 100%); }
 .game-screen::before { content: ''; position: absolute; z-index: -1; inset: 0; pointer-events: none; opacity: .21; background: radial-gradient(ellipse at 20% 17%, #fff3c9 0 5%, transparent 5.4%), radial-gradient(ellipse at 78% 12%, #fff3c9 0 4%, transparent 4.4%), linear-gradient(165deg, transparent 0 48%, #288e69 49% 54%, transparent 55%); }
@@ -1368,4 +1368,276 @@
 @media (prefers-reduced-motion: reduce) {
   .timer-clock::after { animation: none; }
   .food-card, .pause-button, .room-switch, .return-button, .primary-game-button { transition: none !important; }
+}
+
+/* Portrait phones: keep the illustrated counter and ticket visible while the
+   menu becomes a roomy, touch-first category picker instead of seven slivers. */
+.mobile-category-tabs { display: none; }
+.room-front .food-card { touch-action: pan-y; }
+.room-front .food-scroll { touch-action: pan-y; }
+.mobile-category-tab {
+  flex: 0 0 auto; min-height: 42px; padding: 0 14px; border: 2px solid #563116;
+  border-radius: 13px; color: #fff; background: linear-gradient(180deg, #f3bd42, #b87813);
+  box-shadow: inset 0 2px #ffffffaa, 0 3px 0 #492712; text-shadow: 0 1px #492712;
+  font: 800 13px/1 'Baloo 2', sans-serif; white-space: nowrap;
+}
+.mobile-category-tab.coral { background: linear-gradient(180deg, #ff806b, #c92f29); }
+.mobile-category-tab.blue { background: linear-gradient(180deg, #65caff, #1678ca); }
+.mobile-category-tab.pink { background: linear-gradient(180deg, #f17bc9, #ad277f); }
+.mobile-category-tab.green { background: linear-gradient(180deg, #9bea62, #329c1d); }
+.mobile-category-tab.violet { background: linear-gradient(180deg, #b59bf2, #6545ba); }
+.mobile-category-tab.orange { background: linear-gradient(180deg, #ffc266, #d8790d); }
+.mobile-category-tab.black { background: linear-gradient(180deg, #555, #141414); }
+.mobile-category-tab.active { outline: 3px solid #fff6d8; outline-offset: -5px; transform: translateY(-1px); }
+@media (max-width: 767px) and (orientation: portrait) {
+  .game-screen { height: 100dvh; min-height: 0; overflow: hidden; touch-action: auto; }
+  .room-front .game-hud { height: 112px; }
+  .room-front .room-heading { width: 58vw; }
+  .room-front .room-title { font-size: 18px; }
+  .room-front .hud-back { left: 2%; font-size: 7px; }
+  .room-front .timer-chip { left: 2%; min-width: 73px; }
+  .room-front .score-chip { left: 22%; min-width: 68px; }
+  .room-front .coin-chip { left: 42%; min-width: 74px; }
+  .room-front .level-chip { right: 15%; width: 46px; }
+  .room-front .pause-button { right: 2%; width: 37px; }
+  .room-front .game-hud .room-switch {
+    top: 6px; right: 2%; bottom: auto; width: 39px; min-height: 32px;
+    justify-content: center; padding: 0;
+  }
+  .room-front .game-hud .room-switch span { display: none; }
+  .room-front .front-scene { inset: 112px 0 0; overflow: hidden; }
+  .room-front .front-background { height: 40%; object-fit: contain; object-position: center top; }
+  .room-front .front-background:not(.front-background-right) { clip-path: inset(0 38% 0 0); }
+  .room-front .front-background-right { clip-path: inset(0 0 0 38%); }
+  .room-front .customer-stage {
+    top: 1%; left: 2%; right: 2%; height: 43%; align-items: flex-start;
+  }
+  .room-front .order-ticket {
+    width: 96%; height: auto; min-height: 0; max-height: 190px;
+    margin-top: clamp(94px, 15vh, 132px); padding: 5px 7px 4px;
+    border-width: 2px; border-radius: 17px 17px 17px 5px;
+  }
+  .room-front .ticket-top { gap: 5px; padding-bottom: 4px; }
+  .room-front .ticket-top small { font-size: 7px; }
+  .room-front .ticket-top strong { font-size: 13px; }
+  .room-front .ticket-pin { font-size: 18px; }
+  .room-front .ticket-number { font-size: 9px; }
+  .room-front .ticket-slots { gap: 4px; margin-top: 5px; }
+  .room-front .order-slot { min-height: 73px; gap: 3px; padding: 4px 2px; }
+  .room-front .slot-category { max-width: 100%; font-size: 8px; white-space: normal; }
+  .room-front .slot-food-name { font-size: 9px; line-height: 1.1; }
+  .room-front .order-slot .food-art.small { width: 30px; height: 27px; }
+  .room-front .ticket-bottom { padding-top: 3px; font-size: 8px; }
+  .room-front .front-menu {
+    position: absolute; z-index: 9; left: 3%; right: 3%; top: 51%; bottom: 2%;
+    height: auto; display: grid; grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr); gap: 7px;
+  }
+  .mobile-category-tabs {
+    display: flex; min-width: 0; gap: 6px; overflow-x: auto; overscroll-behavior-x: contain;
+    padding: 3px 3px 7px; scrollbar-width: thin; scrollbar-color: #e8d292 transparent;
+    touch-action: pan-x;
+  }
+  .mobile-category-tab {
+    flex: 0 0 auto; min-height: 42px; padding: 0 14px; border: 2px solid #563116;
+    border-radius: 13px; color: #fff; background: linear-gradient(180deg, #f3bd42, #b87813);
+    box-shadow: inset 0 2px #ffffffaa, 0 3px 0 #492712; text-shadow: 0 1px #492712;
+    font: 800 13px/1 'Baloo 2', sans-serif; white-space: nowrap;
+  }
+  .mobile-category-tab.coral { background: linear-gradient(180deg, #ff806b, #c92f29); }
+  .mobile-category-tab.blue { background: linear-gradient(180deg, #65caff, #1678ca); }
+  .mobile-category-tab.pink { background: linear-gradient(180deg, #f17bc9, #ad277f); }
+  .mobile-category-tab.green { background: linear-gradient(180deg, #9bea62, #329c1d); }
+  .mobile-category-tab.violet { background: linear-gradient(180deg, #b59bf2, #6545ba); }
+  .mobile-category-tab.orange { background: linear-gradient(180deg, #ffc266, #d8790d); }
+  .mobile-category-tab.black { background: linear-gradient(180deg, #555, #141414); }
+  .mobile-category-tab.active { outline: 3px solid #fff6d8; outline-offset: -5px; transform: translateY(-1px); }
+  .room-front .food-column { display: none; min-width: 0; height: 100%; }
+  .room-front .food-column.active-category { display: flex; }
+  .room-front .food-column h3 {
+    min-height: 39px; justify-content: space-between; padding: 4px 12px;
+    font-size: 16px; white-space: normal;
+  }
+  .room-front .food-column h3 i { display: inline; font-size: 10px; }
+  .room-front .food-scroll {
+    display: grid; flex: 1; min-height: 0; grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-auto-rows: minmax(112px, auto); align-content: start; gap: 8px; padding: 9px;
+    overflow-y: auto; overscroll-behavior-y: contain; touch-action: pan-y;
+    scrollbar-width: auto;
+  }
+  .room-front .food-card {
+    min-height: 112px; padding: 8px 7px; gap: 5px; border-radius: 13px;
+    font-size: 12px; line-height: 1.2; touch-action: pan-y; -webkit-user-select: none;
+  }
+  .room-front .food-card > span:last-of-type { flex: 0 1 auto; }
+  .room-front .food-card .food-art.large {
+    width: 58px; max-width: 58px; height: 58px; flex-basis: 58px;
+    border-radius: 12px;
+  }
+  .room-front .food-card small { font-size: 9px; }
+  .room-front .progress-tab { top: 46%; bottom: auto; width: min(82%, 360px); z-index: 8; }
+  .room-front .room-switch { right: 2%; bottom: 1%; }
+  .room-front .mini-settings { left: auto; right: 2%; top: 2%; }
+  .room-front .supply-alert-panel { top: 2%; right: 2%; width: min(180px, 42vw); }
+  .room-front .supply-alert-panel > img { max-height: 75px; object-fit: cover; }
+  .room-front .supply-alert-action { min-height: 34px; }
+}
+
+/* Short portrait screens need a little more breathing room between the ticket
+   and the selector, without sacrificing a full illustrated food tile. */
+@media (max-width: 767px) and (orientation: portrait) and (max-height: 650px) {
+  .room-front .customer-stage { height: 45%; }
+  .room-front .order-ticket {
+    height: auto; min-height: 0; max-height: 155px;
+    margin-top: 100px; padding: 4px 5px 3px;
+  }
+  .room-front .ticket-top { padding-bottom: 3px; }
+  .room-front .ticket-top strong { font-size: 11px; }
+  .room-front .ticket-slots { gap: 3px; margin-top: 3px; }
+  .room-front .order-slot { min-height: 54px; padding: 2px 1px; gap: 2px; }
+  .room-front .slot-category { font-size: 7px; }
+  .room-front .slot-food-name { font-size: 8px; }
+  .room-front .order-slot .food-art.small { width: 23px; height: 21px; }
+  .room-front .ticket-bottom { padding-top: 2px; font-size: 7px; }
+  .room-front .front-menu { top: 56%; bottom: 1%; gap: 4px; }
+  .room-front .mobile-category-tabs { padding-bottom: 5px; }
+  .room-front .mobile-category-tab { min-height: 38px; padding-inline: 11px; font-size: 12px; }
+  .room-front .food-column h3 { min-height: 34px; font-size: 14px; }
+  .room-front .food-scroll { grid-auto-rows: minmax(102px, auto); gap: 6px; padding: 7px; }
+  .room-front .food-card { min-height: 102px; padding: 6px 4px; font-size: 11px; }
+  .room-front .food-card .food-art.large { width: 50px; max-width: 50px; height: 50px; flex-basis: 50px; }
+  .room-front .progress-tab { display: none; }
+}
+
+/* Narrow landscape phones share the same category picker as portrait, but
+   allocate the lower half of the counter to a genuinely scrollable food tray. */
+@media (max-width: 900px) and (orientation: landscape) and (max-height: 560px) {
+  .room-front .game-hud { height: 72px; }
+  .room-front .room-heading { width: min(43vw, 340px); }
+  .room-front .room-title { font-size: 18px; }
+  .room-front .front-scene { inset: 72px 0 0; }
+  .room-front .customer-stage { top: 0; left: 12%; right: 12%; height: 40%; }
+  .room-front .order-ticket {
+    width: 58%; height: auto; min-height: 0; max-height: 120px;
+    margin-top: 58px; padding: 4px 7px;
+  }
+  .room-front .ticket-top { display: none; }
+  .room-front .ticket-slots { gap: 4px; margin-top: 2px; }
+  .room-front .order-slot { min-height: 48px; padding: 2px 3px; gap: 1px; }
+  .room-front .slot-category { font-size: 7px; }
+  .room-front .slot-food-name { font-size: 8px; }
+  .room-front .order-slot .food-art.small { width: 23px; height: 21px; }
+  .room-front .ticket-bottom { padding-top: 2px; font-size: 7px; }
+  .room-front .front-menu {
+    left: 2%; right: 2%; top: 52%; bottom: 2%; height: auto;
+    display: grid; grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr); gap: 4px;
+  }
+  .room-front .mobile-category-tabs {
+    display: flex; gap: 5px; min-width: 0; overflow-x: auto; padding: 1px 3px 5px;
+    scrollbar-width: thin; touch-action: pan-x;
+  }
+  .room-front .mobile-category-tab { min-height: 34px; padding: 0 11px; font-size: 11px; }
+  .room-front .food-column { display: none; height: 100%; min-width: 0; }
+  .room-front .food-column.active-category { display: flex; }
+  .room-front .food-column h3 { min-height: 27px; padding: 2px 10px; font-size: 12px; }
+  .room-front .food-column h3 i { display: inline; font-size: 8px; }
+  .room-front .food-scroll {
+    display: grid; flex: 1; min-height: 0; grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-auto-rows: minmax(60px, auto); align-content: start; gap: 4px; padding: 4px;
+    overflow-y: auto; overscroll-behavior-y: contain; touch-action: pan-y;
+  }
+  .room-front .food-card {
+    min-height: 60px; padding: 3px; gap: 2px; font-size: 9px; line-height: 1.05;
+    touch-action: pan-y;
+  }
+  .room-front .food-card .food-art.large {
+    width: 30px; max-width: 30px; height: 30px; flex-basis: 30px;
+  }
+  .room-front .food-card > span:last-of-type { flex: 0 1 auto; }
+  .room-front .progress-tab { display: none; }
+}
+
+/* Portrait stockroom: the supply board gets the full counter width; each row
+   keeps name, amount, status and +/- controls together in an unclipped grid. */
+@media (max-width: 767px) and (orientation: portrait) {
+  .room-back .game-hud { height: 112px; }
+  .room-back .back-scene { inset: 112px 0 0; overflow: hidden; }
+  .room-back .stock-panel {
+    top: 3%; right: 3%; left: 3%; bottom: calc(58px + env(safe-area-inset-bottom));
+    width: auto; padding: 8px; border-width: 3px; border-radius: 16px;
+  }
+  .room-back .stock-panel-heading {
+    min-height: 42px; margin: -2px -2px 6px; padding: 4px 7px;
+    flex-wrap: nowrap; gap: 4px;
+  }
+  .room-back .stock-eyebrow { font-size: 7px; letter-spacing: .08em; }
+  .room-back .stock-panel-heading h2 { gap: 4px; font-size: 17px; }
+  .room-back .stock-panel-heading h2 svg { width: 18px; height: 18px; flex: 0 0 18px; }
+  .room-back .supply-bonus-countdown { flex: 0 1 auto; }
+  .room-back .supply-bonus-countdown small { display: none; }
+  .room-back .supply-list { min-height: 0; gap: 4px; }
+  .room-back .supply-row {
+    flex: 0 0 auto; min-height: 50px;
+    grid-template-columns: 28px minmax(0, 1fr) 42px 58px 69px 34px;
+    gap: 3px; padding: 3px 4px; border-radius: 9px;
+  }
+  .room-back .supply-icon { width: 26px; height: 26px; }
+  .room-back .supply-icon svg { width: 18px; height: 18px; }
+  .room-back .supply-name { min-width: 0; font-size: 9px; line-height: 1.1; }
+  .room-back .supply-name strong {
+    overflow: visible; white-space: normal; text-overflow: clip; line-height: 1.1;
+  }
+  .room-back .stock-bar { height: 4px; margin-top: 2px; }
+  .room-back .supply-amount { font-size: 12px; }
+  .room-back .supply-amount small { font-size: 8px; }
+  .room-back .stock-status { min-width: 0; gap: 3px; padding: 4px 3px; font-size: 7px; }
+  .room-back .stock-status i { width: 5px; height: 5px; flex-basis: 5px; }
+  .room-back .purchase-control { gap: 2px; }
+  .room-back .purchase-control button { width: 23px; height: 26px; padding: 0; }
+  .room-back .purchase-control b { min-width: 10px; font-size: 10px; }
+  .room-back .unit-price { gap: 2px; font-size: 9px; }
+  .room-back .purchase-summary {
+    flex: 0 0 auto; justify-content: space-between; gap: 5px;
+    margin-top: 5px; padding: 6px 5px; border-radius: 10px;
+  }
+  .room-back .purchase-summary > div { min-width: 0; flex: 1 1 0; }
+  .room-back .purchase-summary small { font-size: 7px; letter-spacing: 0; }
+  .room-back .purchase-summary strong { gap: 2px; font-size: 13px; }
+  .room-back .purchase-summary strong svg { width: 13px; height: 13px; }
+  .room-back .purchase-summary button { min-width: 92px; min-height: 40px; padding: 0 8px; font-size: 13px; letter-spacing: .03em; }
+  .room-back .return-button {
+    z-index: 12; left: 3%; bottom: max(8px, env(safe-area-inset-bottom));
+    min-height: 40px; padding: 0 12px;
+  }
+  .room-back .mini-settings { z-index: 12; right: 3%; bottom: max(8px, env(safe-area-inset-bottom)); }
+}
+
+/* At 320px, the inventory row uses two lines so long supply names keep a
+   useful reading width instead of being crushed between the controls. */
+@media (max-width: 350px) and (orientation: portrait) {
+  .room-back .stock-panel { padding: 6px; }
+  .room-back .stock-panel-heading { padding: 4px 5px; }
+  .room-back .stock-panel-heading h2 { font-size: 15px; }
+  .room-back .supply-row {
+    min-height: 66px; grid-template-columns: 28px minmax(0, 1fr) 42px 58px;
+    grid-template-rows: minmax(32px, auto) 30px; gap: 2px 3px; padding: 3px;
+  }
+  .room-back .supply-icon { grid-column: 1; grid-row: 1 / 3; width: 25px; height: 25px; }
+  .room-back .supply-name { grid-column: 2; grid-row: 1; font-size: 9px; line-height: 1.12; }
+  .room-back .supply-name strong {
+    display: block; overflow: visible; white-space: normal; text-overflow: clip;
+    line-height: 1.12; overflow-wrap: anywhere;
+  }
+  .room-back .stock-bar { grid-column: 2; grid-row: 1; align-self: end; margin-bottom: 1px; }
+  .room-back .supply-amount { grid-column: 3; grid-row: 1; }
+  .room-back .stock-status { grid-column: 4; grid-row: 1; }
+  .room-back .purchase-control { grid-column: 2 / 4; grid-row: 2; justify-self: start; }
+  .room-back .purchase-control button { width: 36px; height: 29px; }
+  .room-back .purchase-control b { min-width: 18px; }
+  .room-back .unit-price { grid-column: 4; grid-row: 2; justify-self: center; }
+  .room-back .purchase-summary { gap: 3px; padding: 5px 3px; }
+  .room-back .purchase-summary > div { flex-basis: 0; }
+  .room-back .purchase-summary small { font-size: 6px; }
+  .room-back .purchase-summary button { min-width: 84px; padding: 0 5px; font-size: 12px; }
 }

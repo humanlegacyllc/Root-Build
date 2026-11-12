@@ -348,7 +348,6 @@ function App() {
   const [timeLeft, setTimeLeft] = useState(() => session.timeLeft ?? 36);
   const [paused, setPaused] = useState(false);
   const [modal, setModal] = useState<'settings' | 'instructions' | 'pause' | 'stage' | 'level' | null>(null);
-  const [orientation, setOrientation] = useState(typeof window !== 'undefined' && window.innerWidth < window.innerHeight);
   const [alert, setAlert] = useState(session.alert || false);
   const [supplyBonusPending, setSupplyBonusPending] = useState(session.supplyBonusPending || false);
   const [alertTime, setAlertTime] = useState(session.alertTime ?? CONFIG.alertSeconds);
@@ -360,6 +359,7 @@ function App() {
   const [celebrating, setCelebrating] = useState(false);
   const [dragItem, setDragItem] = useState<string | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
+  const [selectedCategory, setSelectedCategory] = useState<Category>('starch');
   const dragItemRef = useRef<string | null>(null);
   const dragPointerRef = useRef<number | null>(null);
   const dragPointRef = useRef({ x: 0, y: 0 });
@@ -437,16 +437,10 @@ function App() {
   useEffect(() => { localStorage.setItem('kiosco-boricua-save-v1', JSON.stringify(save)); }, [save]);
   useEffect(() => { localStorage.setItem('kiosco-boricua-session-v1', JSON.stringify({ order, placed, timeLeft, room, alert, supplyBonusPending, alertTime, lowStockCycleActive, completionAwarded })); }, [order, placed, timeLeft, room, alert, supplyBonusPending, alertTime, lowStockCycleActive, completionAwarded]);
   useEffect(() => {
-    const check = () => setOrientation(window.innerWidth < window.innerHeight);
-    window.addEventListener('resize', check);
-    window.addEventListener('orientationchange', check);
-    return () => { window.removeEventListener('resize', check); window.removeEventListener('orientationchange', check); };
-  }, []);
-  useEffect(() => {
-    if (screen !== 'game' || paused || modal || room !== 'front' || orientation || celebrating) return;
+    if (screen !== 'game' || paused || modal || room !== 'front' || celebrating) return;
     timer.current = window.setInterval(() => setTimeLeft((v) => Math.max(0, v - 1)), 1000);
     return () => window.clearInterval(timer.current);
-  }, [screen, paused, modal, room, orientation, celebrating]);
+  }, [screen, paused, modal, room, celebrating]);
   useEffect(() => {
     if (timeLeft !== 0 || room !== 'front' || screen !== 'game' || paused || celebrating) return;
     setToast(t.lost);
@@ -490,12 +484,12 @@ function App() {
   useEffect(() => {
     const frontAudio = musicAudio.current;
     const backAudio = backMusicAudio.current;
-    const shouldPlay = screen === 'game' && save.music && !paused && !orientation;
+    const shouldPlay = screen === 'game' && save.music && !paused;
     const activeAudio = room === 'back' ? backAudio : frontAudio;
     if (shouldPlay && activeAudio) void activeAudio.play().catch(() => {});
     if (frontAudio !== activeAudio || !shouldPlay) frontAudio?.pause();
     if (backAudio !== activeAudio || !shouldPlay) backAudio?.pause();
-  }, [screen, room, save.music, paused, orientation]);
+  }, [screen, room, save.music, paused]);
   const categories: Category[] = useMemo(() => ['starch', 'fried', 'drink', 'dessert', ...(save.level >= 2 ? ['sauce' as Category] : []), ...(save.level >= 3 ? ['side' as Category] : []), ...(save.level >= 4 ? ['alacarte' as Category] : [])], [save.level]);
   const stageGoal = CONFIG.stageOrders[Math.min(save.stage - 1, CONFIG.stageOrders.length - 1)];
   const progress = save.stageOrders;
@@ -546,7 +540,7 @@ function App() {
   useEffect(() => { if (orderComplete) finishOrder(); }, [orderComplete]);
   const startGame = () => {
     playTone(save.sound, 523, .16, .05);
-    if (save.music && !orientation) {
+    if (save.music) {
       const audio = room === 'back' ? backMusicAudio.current : musicAudio.current;
       void audio?.play().catch(() => {});
     }
@@ -592,6 +586,8 @@ function App() {
   const returnHome = () => { setPaused(false); setModal(null); setScreen('home'); };
   const selectLanguage = () => patchSave({ language: save.language === 'es' ? 'en' : 'es' });
   const bindDragStart = (foodId: string) => (event: React.PointerEvent<HTMLButtonElement>) => {
+    // Touch pointers are used for scrolling and tap-to-select; only mouse starts a drag.
+    if (event.pointerType !== 'mouse') return;
     if ((event.pointerType === 'mouse' && event.button !== 0) || dragPointerRef.current !== null) return;
     event.preventDefault();
     dragItemRef.current = foodId;
@@ -707,7 +703,6 @@ function App() {
 
   return <main className={`game-screen ${room === 'back' ? 'room-back' : 'room-front'}`} data-testid="game-screen">
     <div className="scene-sky" />
-    {orientation && <div className="rotate-overlay" data-testid="rotate-overlay"><div className="rotate-card"><div className="rotate-visual"><div className="phone-outline"><span /></div><RotateCw size={28} /></div><p>¡UN MOMENTITO!</p><h2>{t.rotate}</h2><span>{t.rotateSub}</span></div></div>}
     <header className="game-hud">
       <button className="hud-back" onClick={() => setModal('pause')} data-testid="home-menu-button"><ChevronLeft size={18} /><span>KIOSCO<br />BORICUA</span></button>
       <div className="room-heading"><span className="room-title" data-testid="room-title">{room === 'front' ? t.front : t.back}</span><span>{room === 'front' ? t.frontSub : t.backSub}</span></div>
@@ -742,13 +737,16 @@ function App() {
         </div>
       </div>
       <div className="front-menu" data-testid="food-menu">
-         {categories.map((category) => <section key={category} className={`food-column ${CATEGORY[category].color}`} data-testid={`category-${category}`}>
+        <nav className="mobile-category-tabs" aria-label={save.language === 'es' ? 'Categorías de comida' : 'Food categories'} role="tablist">
+          {categories.map((category) => <button key={category} type="button" role="tab" aria-selected={selectedCategory === category} className={`mobile-category-tab ${CATEGORY[category].color} ${selectedCategory === category ? 'active' : ''}`} onClick={() => setSelectedCategory(category)} data-testid={`category-tab-${category}`}>{CATEGORY[category][save.language]}</button>)}
+        </nav>
+         {categories.map((category) => <section key={category} className={`food-column ${CATEGORY[category].color} ${selectedCategory === category ? 'active-category' : ''}`} data-testid={`category-${category}`}>
            <h3><span>{CATEGORY[category][save.language]}</span><i>{FOOD.filter((f) => f.category === category).length} {t.itemUnit}</i></h3>
           <div className="food-scroll">
             {FOOD.filter((f) => f.category === category).map((food) => {
               const supply = save.inventory.find((s) => s.id === food.supply);
               const unavailable = !supply || supply.qty <= 0;
-               return <button key={food.id} className={`food-card ${selected === food.id ? 'selected' : ''} ${unavailable ? 'unavailable' : ''}`} data-food={food.id} data-testid={`food-${food.id}`} onPointerDown={bindDragStart(food.id)} onClick={() => { if (!dragItem && selected === food.id) setSelected(food.id); }} aria-label={food[save.language]} disabled={unavailable}>
+              return <button key={food.id} className={`food-card ${selected === food.id ? 'selected' : ''} ${unavailable ? 'unavailable' : ''}`} data-food={food.id} data-testid={`food-${food.id}`} onPointerDown={bindDragStart(food.id)} onClick={() => { if (!dragItem) setSelected(food.id); }} aria-label={food[save.language]} disabled={unavailable}>
                  <FoodIcon food={food} /><span>{food[save.language]}</span><small>{unavailable ? t.outOfStock : ''}</small>
               </button>;
             })}
