@@ -538,6 +538,9 @@ function App() {
   const [dragItem, setDragItem] = useState<string | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
   const [selectedCategory, setSelectedCategory] = useState<Category>('starch');
+  const foodMenuRef = useRef<HTMLDivElement>(null);
+  const horizontalTouchRef = useRef<{ x: number; y: number; scrollLeft: number; horizontal: boolean } | null>(null);
+  const horizontalTouchFinishedAt = useRef(0);
   const dragItemRef = useRef<string | null>(null);
   const dragPointerRef = useRef<number | null>(null);
   const dragPointRef = useRef({ x: 0, y: 0 });
@@ -569,6 +572,49 @@ function App() {
       document.documentElement.style.removeProperty('--game-height');
     };
   }, []);
+
+  useEffect(() => {
+    const menu = foodMenuRef.current;
+    if (!menu) return;
+    const handleTouchStart = (event: TouchEvent) => {
+      if (menu.scrollWidth <= menu.clientWidth + 1 || event.touches.length !== 1) return;
+      const touch = event.touches[0];
+      horizontalTouchRef.current = {
+        x: touch.clientX,
+        y: touch.clientY,
+        scrollLeft: menu.scrollLeft,
+        horizontal: false,
+      };
+    };
+    const handleTouchMove = (event: TouchEvent) => {
+      const gesture = horizontalTouchRef.current;
+      const touch = event.touches[0];
+      if (!gesture || !touch) return;
+      const deltaX = touch.clientX - gesture.x;
+      const deltaY = touch.clientY - gesture.y;
+      if (!gesture.horizontal && Math.abs(deltaX) > 8 && Math.abs(deltaX) > Math.abs(deltaY) * 1.2) {
+        gesture.horizontal = true;
+      }
+      if (!gesture.horizontal) return;
+      event.preventDefault();
+      menu.scrollLeft = gesture.scrollLeft - deltaX;
+    };
+    const handleTouchEnd = () => {
+      if (horizontalTouchRef.current?.horizontal) horizontalTouchFinishedAt.current = Date.now();
+      horizontalTouchRef.current = null;
+    };
+    menu.addEventListener('touchstart', handleTouchStart, { passive: true });
+    menu.addEventListener('touchmove', handleTouchMove, { passive: false });
+    menu.addEventListener('touchend', handleTouchEnd, { passive: true });
+    menu.addEventListener('touchcancel', handleTouchEnd, { passive: true });
+    return () => {
+      menu.removeEventListener('touchstart', handleTouchStart);
+      menu.removeEventListener('touchmove', handleTouchMove);
+      menu.removeEventListener('touchend', handleTouchEnd);
+      menu.removeEventListener('touchcancel', handleTouchEnd);
+      horizontalTouchRef.current = null;
+    };
+  }, [room, screen]);
 
   useEffect(() => {
     const audio = new Audio('/game-audio/kiosco-background.mp3');
@@ -964,7 +1010,7 @@ function App() {
           <div className="ticket-bottom"><span>{t.choose}</span><span className="ticket-progress">{Object.values(placed).filter(Boolean).length}/{order.length}</span></div>
         </div>
       </div>
-      <div className="front-menu" data-testid="food-menu">
+      <div className="front-menu" ref={foodMenuRef} data-testid="food-menu">
         <nav className="mobile-category-tabs" aria-label={save.language === 'es' ? 'Categorías de comida' : 'Food categories'} role="tablist">
           {categories.map((category) => <button key={category} type="button" role="tab" aria-selected={selectedCategory === category} className={`mobile-category-tab ${CATEGORY[category].color} ${selectedCategory === category ? 'active' : ''}`} onPointerUp={(event) => { if (event.pointerType !== 'mouse') setSelectedCategory(category); }} onClick={() => setSelectedCategory(category)} data-testid={`category-tab-${category}`}>{CATEGORY[category][save.language]}</button>)}
         </nav>
@@ -977,7 +1023,7 @@ function App() {
                 const supply = save.inventory.find((item) => item.id === supplyId);
                 return !supply || supply.qty <= 0;
               });
-              return <button key={food.id} className={`food-card ${selected === food.id ? 'selected' : ''} ${unavailable ? 'unavailable' : ''}`} data-food={food.id} data-testid={`food-${food.id}`} onPointerDown={bindDragStart(food.id)} onPointerUp={(event) => { if (event.pointerType !== 'mouse' && dragPointerRef.current === null) setSelected(food.id); }} onClick={() => { if (!dragItem && Date.now() - dragFinishedAt.current > 400) setSelected(food.id); }} aria-label={food[save.language]} aria-pressed={selected === food.id} disabled={unavailable}>
+              return <button key={food.id} className={`food-card ${selected === food.id ? 'selected' : ''} ${unavailable ? 'unavailable' : ''}`} data-food={food.id} data-testid={`food-${food.id}`} onPointerDown={bindDragStart(food.id)} onPointerUp={(event) => { if (event.pointerType !== 'mouse' && dragPointerRef.current === null && !horizontalTouchRef.current?.horizontal) setSelected(food.id); }} onClick={() => { if (!dragItem && Date.now() - dragFinishedAt.current > 400 && Date.now() - horizontalTouchFinishedAt.current > 400) setSelected(food.id); }} aria-label={food[save.language]} aria-pressed={selected === food.id} disabled={unavailable}>
                  <FoodIcon food={food} /><span>{food[save.language]}</span><small>{unavailable ? t.outOfStock : ''}</small>
               </button>;
             })}

@@ -80,7 +80,7 @@ test('Back End adds the expanded supply catalog to existing saves and supports p
 });
 
 test('serving dishes consumes their mapped ingredients and disables dishes when stock runs out', async ({ page }) => {
-  await page.setViewportSize({ width: 844, height: 390 });
+  await page.setViewportSize({ width: 390, height: 844 });
   const save = {
     ...initialSave,
     inventory: [
@@ -193,7 +193,7 @@ test('phone players can scroll, tap to place, and use the timer controls without
   await expect.poll(() => page.getByTestId('score-value').innerText()).not.toBe('0');
 });
 
-test('landscape phones have compact food tiles, a left control rail, centered tabs and native swipe scrolling', async ({ page }) => {
+test('landscape phones show scrollable category columns with independent food scrolling', async ({ page }) => {
   await page.addInitScript(({ save, session }) => {
     localStorage.setItem('kiosco-boricua-save-v1', JSON.stringify(save));
     localStorage.setItem('kiosco-boricua-session-v1', JSON.stringify(session));
@@ -220,16 +220,48 @@ test('landscape phones have compact food tiles, a left control rail, centered ta
     await expect.poll(() => scroller.evaluate(el => el.scrollTop)).toBeGreaterThan(10);
     await scroller.evaluate(el => { el.scrollTop = el.scrollHeight; });
     await expect(page.getByTestId('category-starch').locator('.food-card').last()).toBeInViewport();
+    await scroller.evaluate(el => { el.scrollTop = 0; });
+
+    const menuLocator = page.getByTestId('food-menu');
+    const menu = await menuLocator.boundingBox();
+    const visibleColumns = await page.locator('.food-column').evaluateAll((columns, menuRect) => {
+      const bounds = menuRect as { x: number; y: number; width: number; height: number };
+      return columns.filter(column => {
+        const rect = column.getBoundingClientRect();
+        return rect.right > bounds.x && rect.left < bounds.x + bounds.width
+          && rect.bottom > bounds.y && rect.top < bounds.y + bounds.height;
+      }).length;
+    }, menu);
+    expect(visibleColumns).toBeGreaterThanOrEqual(2);
+    await expect(page.getByTestId('category-tab-starch')).toBeHidden();
+    const menuScroll = await menuLocator.evaluate(el => ({
+      clientWidth: el.clientWidth,
+      scrollWidth: el.scrollWidth,
+      scrollLeft: el.scrollLeft,
+    }));
+    expect(menuScroll.scrollWidth).toBeGreaterThan(menuScroll.clientWidth);
+    await menuLocator.evaluate(el => {
+      el.addEventListener('touchstart', () => { el.dataset.debugTouchStart = 'yes'; }, { once: true });
+      el.addEventListener('touchmove', () => { el.dataset.debugTouchMove = 'yes'; }, { once: true });
+    });
+    const horizontalStart = { x: menu!.x + menu!.width - 30, y: menu!.y + 12 };
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [horizontalStart] });
+    for (let step = 1; step <= 12; step++) {
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: horizontalStart.x - step * 10, y: horizontalStart.y }] });
+      await page.waitForTimeout(20);
+    }
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    console.log('Touch debug:', await menuLocator.evaluate(el => ({ ...el.dataset })));
+    await expect.poll(() => menuLocator.evaluate(el => el.scrollLeft)).toBeGreaterThan(10);
+    await menuLocator.evaluate(el => { el.scrollLeft = el.scrollWidth; });
+    await expect(page.getByTestId('category-dessert')).toBeInViewport();
+
     const rail = await page.locator('.hud-metrics').boundingBox();
     expect(rail!.x + rail!.width).toBeLessThanOrEqual(100);
     const plate = await page.locator('.order-ticket').boundingBox();
     const banner = await page.locator('.room-heading').boundingBox();
-    const menu = await page.getByTestId('food-menu').boundingBox();
     expect(plate!.y).toBeGreaterThan(banner!.y + banner!.height);
     expect(menu!.y).toBeGreaterThan(plate!.y + plate!.height);
-    const firstTab = await page.getByTestId('category-tab-starch').boundingBox();
-    const lastTab = await page.getByTestId('category-tab-dessert').boundingBox();
-    expect(Math.abs((firstTab!.x + lastTab!.x + lastTab!.width) / 2 - (menu!.x + menu!.width / 2))).toBeLessThan(4);
     if (width === 844) await page.screenshot({ path: '/tmp/kiosco-landscape-compact.png' });
   }
 });
@@ -341,7 +373,6 @@ test('touch orders, timer, and progress survive reloads', async ({ page }) => {
     ['flan', 3],
   ] as const) {
     const category = slot === 1 ? 'fried' : slot === 2 ? 'drink' : 'dessert';
-    await page.getByTestId(`category-tab-${category}`).tap();
     await page.getByTestId(`food-${foodId}`).scrollIntoViewIfNeeded();
     await page.getByTestId(`food-${foodId}`).locator('.food-art').tap();
     await page.getByTestId(`order-slot-${slot}`).tap();
