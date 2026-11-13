@@ -40,6 +40,45 @@ const initialSession = {
   lowStockCycleActive: false,
 };
 
+test('Back End adds the expanded supply catalog to existing saves and supports purchases', async ({ page }) => {
+  await page.addInitScript(({ save, session }) => {
+    localStorage.setItem(SAVE_KEY, JSON.stringify(save));
+    localStorage.setItem(SESSION_KEY, JSON.stringify(session));
+  }, { save: initialSave, session: initialSession });
+  await page.goto('/');
+  await page.getByTestId('play-button').click();
+  await page.getByTestId('back-end-button').click();
+
+  const supplyRows = page.locator('.supply-row');
+  await expect(supplyRows).toHaveCount(42);
+  await expect(page.getByTestId('stock-quantity-rice')).toContainText('18');
+  const addedSupplies = [
+    ['oil', 'Oil'], ['lard', 'Lard'], ['banana-leaf', 'Banana Leaf'],
+    ['black-beans', 'Black Beans'], ['white-beans', 'White Beans'],
+    ['red-kidney-beans', 'Red Kidney Beans'], ['pink-beans', 'Pink Beans'],
+    ['pigeon-peas', 'Pigeon Peas'], ['green-peas', 'Green Peas'],
+    ['red-peppers', 'Red Peppers'], ['bell-peppers', 'Bell Peppers'],
+    ['beef', 'Beef'], ['chicken', 'Chicken'], ['pork-meat', 'Pork'],
+    ['yuca', 'Yuca'], ['potatoes', 'Potatoes'], ['flour', 'Flour'],
+    ['condensed-milk', 'Condensed Milk'], ['malta', 'Malta'],
+    ['kola-champagne', 'Kola Champagne'], ['recao', 'Recao'],
+    ['onions', 'Onions'], ['garlic', 'Garlic'], ['corn', 'Corn'],
+    ['culantro', 'Culantro'], ['cilantro', 'Cilantro'],
+    ['parchment-paper', 'Parchment Paper'], ['aluminum-foil', 'Aluminum Foil'],
+    ['plates', 'Plates'], ['cups', 'Cups'], ['utensils', 'Utensils'],
+    ['napkins', 'Napkins'], ['vanilla-extract', 'Vanilla Extract'],
+    ['sugar', 'Sugar'], ['salt', 'Salt'], ['pepper', 'Pepper'],
+  ] as const;
+  for (const [id, name] of addedSupplies) {
+    await expect(page.getByTestId(`supply-${id}`)).toContainText(name);
+  }
+
+  await page.getByTestId('supply-plus-oil').click();
+  await expect(page.getByTestId('purchase-total')).toContainText('6');
+  await page.getByTestId('purchase-button').click();
+  await expect(page.getByTestId('stock-quantity-oil')).toContainText('20');
+});
+
 test('phone players can scroll, tap to place, and use the timer controls without Drag buttons', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 700 });
   await page.addInitScript(({ save, session }) => {

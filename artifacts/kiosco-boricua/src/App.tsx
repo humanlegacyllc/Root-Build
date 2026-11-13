@@ -151,6 +151,42 @@ const INITIAL_SUPPLIES: Supply[] = [
   { id: 'fruit', es: 'Frutas frescas', en: 'Fresh fruit', icon: '✿', qty: 16, max: 30, cost: 7, pack: 10 },
   { id: 'dairy', es: 'Leche y coco', en: 'Milk & coconut', icon: '◌', qty: 13, max: 24, cost: 9, pack: 8 },
   { id: 'seasoning', es: 'Especias criollas', en: 'Island seasonings', icon: '✧', qty: 10, max: 20, cost: 6, pack: 8 },
+  { id: 'oil', es: 'Aceite', en: 'Oil', icon: '◉', qty: 10, max: 30, cost: 6, pack: 10 },
+  { id: 'lard', es: 'Manteca', en: 'Lard', icon: '◉', qty: 10, max: 30, cost: 6, pack: 10 },
+  { id: 'banana-leaf', es: 'Hoja de plátano', en: 'Banana Leaf', icon: '⌁', qty: 8, max: 24, cost: 7, pack: 8 },
+  { id: 'black-beans', es: 'Habichuelas negras', en: 'Black Beans', icon: '◉', qty: 10, max: 30, cost: 6, pack: 10 },
+  { id: 'white-beans', es: 'Habichuelas blancas', en: 'White Beans', icon: '◉', qty: 10, max: 30, cost: 6, pack: 10 },
+  { id: 'red-kidney-beans', es: 'Habichuelas coloradas', en: 'Red Kidney Beans', icon: '◉', qty: 10, max: 30, cost: 6, pack: 10 },
+  { id: 'pink-beans', es: 'Habichuelas rosadas', en: 'Pink Beans', icon: '◉', qty: 10, max: 30, cost: 6, pack: 10 },
+  { id: 'pigeon-peas', es: 'Gandules', en: 'Pigeon Peas', icon: '◉', qty: 10, max: 30, cost: 6, pack: 10 },
+  { id: 'green-peas', es: 'Guisantes verdes', en: 'Green Peas', icon: '◉', qty: 10, max: 30, cost: 6, pack: 10 },
+  { id: 'red-peppers', es: 'Pimientos rojos', en: 'Red Peppers', icon: '✿', qty: 10, max: 30, cost: 7, pack: 10 },
+  { id: 'bell-peppers', es: 'Pimientos morrones', en: 'Bell Peppers', icon: '✿', qty: 10, max: 30, cost: 7, pack: 10 },
+  { id: 'beef', es: 'Carne de res', en: 'Beef', icon: '✦', qty: 8, max: 24, cost: 12, pack: 8 },
+  { id: 'chicken', es: 'Pollo', en: 'Chicken', icon: '✦', qty: 8, max: 24, cost: 10, pack: 8 },
+  { id: 'pork-meat', es: 'Cerdo', en: 'Pork', icon: '✦', qty: 8, max: 24, cost: 11, pack: 8 },
+  { id: 'yuca', es: 'Yuca', en: 'Yuca', icon: '⌁', qty: 10, max: 30, cost: 8, pack: 10 },
+  { id: 'potatoes', es: 'Papas', en: 'Potatoes', icon: '⌁', qty: 10, max: 30, cost: 7, pack: 10 },
+  { id: 'flour', es: 'Harina', en: 'Flour', icon: '◉', qty: 10, max: 30, cost: 5, pack: 10 },
+  { id: 'condensed-milk', es: 'Leche condensada', en: 'Condensed Milk', icon: '◌', qty: 8, max: 24, cost: 8, pack: 8 },
+  { id: 'malta', es: 'Malta', en: 'Malta', icon: '◌', qty: 10, max: 30, cost: 6, pack: 10 },
+  { id: 'kola-champagne', es: 'Kola Champagne', en: 'Kola Champagne', icon: '◌', qty: 10, max: 30, cost: 6, pack: 10 },
+  { id: 'recao', es: 'Recao', en: 'Recao', icon: '✿', qty: 8, max: 24, cost: 6, pack: 8 },
+  { id: 'onions', es: 'Cebollas', en: 'Onions', icon: '✿', qty: 10, max: 30, cost: 5, pack: 10 },
+  { id: 'garlic', es: 'Ajo', en: 'Garlic', icon: '✿', qty: 10, max: 30, cost: 5, pack: 10 },
+  { id: 'corn', es: 'Maíz', en: 'Corn', icon: '◉', qty: 10, max: 30, cost: 6, pack: 10 },
+  { id: 'culantro', es: 'Culantro', en: 'Culantro', icon: '✿', qty: 8, max: 24, cost: 5, pack: 8 },
+  { id: 'cilantro', es: 'Cilantro', en: 'Cilantro', icon: '✿', qty: 8, max: 24, cost: 5, pack: 8 },
+  { id: 'parchment-paper', es: 'Papel para hornear', en: 'Parchment Paper', icon: '◌', qty: 10, max: 30, cost: 4, pack: 10 },
+  { id: 'aluminum-foil', es: 'Papel de aluminio', en: 'Aluminum Foil', icon: '◌', qty: 10, max: 30, cost: 5, pack: 10 },
+  { id: 'plates', es: 'Platos', en: 'Plates', icon: '◌', qty: 20, max: 60, cost: 5, pack: 20 },
+  { id: 'cups', es: 'Vasos', en: 'Cups', icon: '◌', qty: 20, max: 60, cost: 4, pack: 20 },
+  { id: 'utensils', es: 'Utensilios', en: 'Utensils', icon: '◌', qty: 20, max: 60, cost: 4, pack: 20 },
+  { id: 'napkins', es: 'Servilletas', en: 'Napkins', icon: '◌', qty: 20, max: 60, cost: 3, pack: 20 },
+  { id: 'vanilla-extract', es: 'Extracto de vainilla', en: 'Vanilla Extract', icon: '◌', qty: 8, max: 24, cost: 7, pack: 8 },
+  { id: 'sugar', es: 'Azúcar', en: 'Sugar', icon: '◉', qty: 10, max: 30, cost: 5, pack: 10 },
+  { id: 'salt', es: 'Sal', en: 'Salt', icon: '◉', qty: 10, max: 30, cost: 4, pack: 10 },
+  { id: 'pepper', es: 'Pimienta', en: 'Pepper', icon: '✧', qty: 10, max: 30, cost: 5, pack: 10 },
 ];
 const CONFIG = { stageOrders: [10, 15, 25, 35, 50], stagesPerLevel: 5, basePoints: 100, maxSpeedBonus: 100, coinsPerOrder: 18, lowStock: 5, alertSeconds: 55 };
 const DEFAULT: Save = { score: 0, highScore: 0, coins: 120, orders: 0, stage: 1, stageOrders: 0, level: 1, inventory: INITIAL_SUPPLIES, language: 'en', sound: true, music: true };
@@ -351,7 +387,17 @@ function newOrder(level: number): Slot[] {
 function loadSave(): Save {
   try {
     const raw = localStorage.getItem('kiosco-boricua-save-v1');
-    if (raw) return { ...DEFAULT, ...JSON.parse(raw), stageOrders: JSON.parse(raw).stageOrders ?? 0, inventory: JSON.parse(raw).inventory ?? INITIAL_SUPPLIES };
+    if (raw) {
+      const parsed = JSON.parse(raw) as Partial<Save>;
+      const savedInventory = parsed.inventory ?? [];
+      const savedById = new Map(savedInventory.map((item) => [item.id, item]));
+      const knownIds = new Set(INITIAL_SUPPLIES.map((item) => item.id));
+      const inventory = [
+        ...INITIAL_SUPPLIES.map((item) => savedById.get(item.id) ?? { ...item }),
+        ...savedInventory.filter((item) => !knownIds.has(item.id)),
+      ];
+      return { ...DEFAULT, ...parsed, stageOrders: parsed.stageOrders ?? 0, inventory };
+    }
   } catch { /* use fresh local game */ }
   return DEFAULT;
 }
