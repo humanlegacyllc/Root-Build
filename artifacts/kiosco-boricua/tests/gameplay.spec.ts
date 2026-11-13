@@ -153,6 +153,8 @@ test('phone players can scroll, tap to place, and use the timer controls without
   await expect(page.locator('.game-hud')).toHaveCSS('opacity', '1');
   await page.getByTestId('pause-button').tap();
   await expect(page.getByTestId('pause-modal')).toBeVisible();
+  await expect(page.getByTestId('pause-host')).toContainText('KIOSCO BORICUA HOST');
+  await expect(page.getByTestId('pause-host').locator('img')).toBeVisible();
   await page.getByTestId('resume-button').tap();
 
   const cdp = await page.context().newCDPSession(page);

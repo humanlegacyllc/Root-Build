@@ -1069,11 +1069,16 @@ function GameModal({ modal, save, t, onClose, onLanguage, onPatch, onSettings, o
   if (modal === 'settings') return <SettingsModal save={save} t={t} onLanguage={onLanguage} onPatch={onPatch} onClose={onClose} onReset={onReset} />;
   if (modal === 'instructions') return <GameGuide language={save.language} onClose={onClose} />;
   const completed = modal === 'stage' || modal === 'level';
-  return <div className="modal-scrim" data-testid={`${modal}-modal`}><section className={`game-modal ${completed ? 'celebration-modal' : ''}`}>
+  return <div className="modal-scrim" data-testid={`${modal}-modal`}><section className={`game-modal ${completed ? 'celebration-modal' : ''} ${modal === 'pause' ? 'pause-modal' : ''}`}>
     {completed && <div className="confetti confetti-a">✦　✿　✦</div>}
     <button className="modal-close" onClick={onClose} aria-label="Close" data-testid="modal-close"><X /></button>
-    <div className="modal-host"><img src={character} alt="Kiosco Boricua host" /></div>
-    <p className="modal-eyebrow">{modal === 'pause' ? 'KIOSCO BORICUA' : '¡SABOR A VICTORIA!'}</p>
+    {completed && <div className="modal-host"><img src={character} alt="Kiosco Boricua host" /></div>}
+    {modal === 'pause' ?
+      <div className="pause-host-badge" data-testid="pause-host">
+        <span className="pause-host-avatar"><img src={character} alt="" /></span>
+        <span>KIOSCO BORICUA HOST</span>
+      </div> :
+      <p className="modal-eyebrow">¡SABOR A VICTORIA!</p>}
     <h2>{modal === 'pause' ? t.pauseTitle : modal === 'level' ? t.levelComplete : t.stageComplete}</h2>
      {completed && <img
        className="stage-progression-art"
