@@ -270,7 +270,11 @@
 .stage-progression-art { display: block; width: min(100%, 620px); max-height: min(25vh, 185px); margin: 7px auto 9px; object-fit: contain; border-radius: 12px; box-shadow: 0 3px 10px #62457b30; }
 .unlock-note { display: flex; align-items: center; justify-content: center; gap: 5px; margin: 4px 0 13px; color: #bd7d35; font-size: 12px; font-weight: 800; }.quiet-menu-link { border: 0; color: #a08e6d; background: transparent; margin-top: 13px; font-size: 9px; text-decoration: underline; }
 .confetti { color: #e9934d; font-size: 24px; position: absolute; top: 8px; left: 8px; transform: rotate(-18deg); }
-.rotate-overlay { position: absolute; z-index: 35; inset: 0; display: grid; place-items: center; padding: 20px; background: linear-gradient(150deg, #16584fef, #1e7b68f2); color: #fff8df; text-align: center; }
+.rotate-overlay { position: absolute; z-index: 1000; inset: 0; display: grid; place-items: center; padding: max(20px, env(safe-area-inset-top)) max(20px, env(safe-area-inset-right)) max(20px, env(safe-area-inset-bottom)) max(20px, env(safe-area-inset-left)); background: linear-gradient(150deg, #113a36f5, #1e7b68f5); color: #fff8df; text-align: center; backdrop-filter: blur(5px); }
+.rotate-notice { width: min(440px, 100%); padding: clamp(22px, 5vw, 38px); border: 3px solid #3d1c08; border-radius: 25px; background: linear-gradient(180deg, #fff6d8, #f5d394); color: #3d2815; box-shadow: inset 0 3px 0 #fff, 0 7px 0 #672f12, 0 18px 42px #071f29aa; }
+.rotate-device-icon { width: 68px; height: 68px; display: grid; place-items: center; margin: 0 auto 13px; border: 3px solid #3d1c08; border-radius: 20px; background: linear-gradient(180deg, #ffdf69, #ed9e27 58%, #c96b16); color: #fff9e8; box-shadow: inset 0 2px 0 #fff9c9, 0 4px 0 #71370e; }
+.rotate-notice h2 { margin: 0 0 8px; color: #245f48; font: 900 clamp(22px, 5vw, 30px)/1.1 'Baloo 2', sans-serif; }
+.rotate-notice p { max-width: 34em; margin: 0 auto; font-size: clamp(14px, 3.5vw, 17px); font-weight: 700; line-height: 1.45; }
 
 /* Front counter: a compact, illustrated island-kiosk stage inspired by the supplied finished artwork. */
 .room-front .game-hud {

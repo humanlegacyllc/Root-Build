@@ -3,11 +3,11 @@ name: Mobile game controls
 description: Phone browser requirements, compact landscape layout, and scroll-first tap-to-place controls.
 ---
 
-The game must remain playable in portrait on Android and iOS Chrome, including the timer, header controls, food scrolling, and order completion. Do not replace portrait gameplay with a rotate-only screen.
+The game is landscape-only on every device. When gameplay is open in portrait, block the controls with a clear rotate-to-landscape notice and freeze gameplay timers until landscape returns.
 
-**Why:** the user reported that actual phones could not scroll or place food and that the portrait clock appeared stuck.
+**Why:** the user decided portrait gameplay causes a poor mobile experience and asked for a landscape-only game with an orientation notice.
 
-**How to apply:** keep native swiping available over all food artwork. Use tap-food/tap-slot on touch devices, without a Drag button; preserve mouse dragging. The user rejected the bulky grip because it worsened the oversized cards. Verify a complete order and actual touch swipes over cards, not merely selection styling or programmatic scrolling. Browser emulation is not proof of physical iOS Chrome behavior.
+**How to apply:** keep native swiping available over all food artwork in landscape. Use tap-food/tap-slot on touch devices, without a Drag button; preserve mouse dragging. Verify portrait is blocked, timers stop there, and rotating to landscape resumes play.
 
 Landscape phones need compact, side-by-side category columns in a horizontally scrollable tray, not category-selection buttons. Each column scrolls vertically. Keep the order plate immediately below the Front End banner and controls grouped on the left. Move the background up to free list space without covering faces.
 

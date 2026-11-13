@@ -291,8 +291,8 @@ const INITIAL_SUPPLIES: Supply[] = [
 const CONFIG = { stageOrders: [10, 15, 25, 35, 50], stagesPerLevel: 5, basePoints: 100, maxSpeedBonus: 100, coinsPerOrder: 18, lowStock: 5, alertSeconds: 55 };
 const DEFAULT: Save = { score: 0, highScore: 0, coins: 120, orders: 0, stage: 1, stageOrders: 0, level: 1, inventory: INITIAL_SUPPLIES, language: 'en', sound: true, music: true };
 const TEXT = {
-  es: { front: 'MOSTRADOR', frontSub: 'ATENDEMOS TU ORDEN', back: 'ALMACÉN', backSub: 'REPÓN LOS SUMINISTROS', play: 'JUGAR', take: '¡Una orden para llevar!', ticket: 'ORDEN DE LA CASA', complete: '¡LISTA PARA SERVIR!', next: 'Siguiente cliente', pause: 'Pausa', resume: 'Seguir jugando', settings: 'Ajustes', sound: 'Efectos', music: 'Música', language: 'Idioma', return: 'Volver al mostrador', buy: 'Comprar suministros', total: 'Total de compra', after: 'Te quedan', insufficient: 'Te faltan monedas para esta compra', stock: 'Existencia', status: 'ESTADO', purchase: 'COMPRA', coins: 'MONEDAS', itemUnit: 'platos', outOfStock: 'SIN EXISTENCIA', enough: 'SUFICIENTE', lowStatus: 'BAJO', criticalStatus: 'CRÍTICO', outStatus: 'AGOTADO', stage: 'ETAPA', level: 'NIVEL', orders: 'órdenes', low: '¡OJO! Se están acabando', restock: 'Visita el almacén', restockBonus: '¡BONO DE SUMINISTRO!', bonusWindow: 'Compra antes de que termine para ganar +12 monedas y +60 puntos', continue: 'Continuar', stageComplete: '¡ETAPA COMPLETA!', levelComplete: '¡NIVEL COMPLETO!', newStage: 'Nueva etapa', reset: 'Borrar partida guardada', resetConfirm: '¿Borrar todo el progreso?', restartStage: 'Reiniciar etapa', restartConfirm: '¿Reiniciar la etapa actual? Se borrará su progreso.', returnHome: 'Volver al inicio', rotate: 'GIRA TU DISPOSITIVO', rotateSub: 'Pon tu teléfono de lado para atender el kiosco.', served: 'ÓRDENES SERVIDAS', customers: 'En la fila', choose: 'Toca cada plato para completar la orden', ready: 'Servir orden', pauseTitle: 'Un pequeño descanso', lost: '¡Ese cliente tuvo que irse!', bonus: '¡Buen trabajo!', closed: 'Cierra esta ventana para volver al juego' },
-  en: { front: 'FRONT END', frontSub: 'TAKE CUSTOMER ORDERS', back: 'BACK END', backSub: 'BUY SUPPLIES', play: 'PLAY', take: 'One order, coming right up!', ticket: 'HOUSE SPECIAL', complete: 'READY TO SERVE!', next: 'Next customer', pause: 'Paused', resume: 'Keep playing', settings: 'Settings', sound: 'Sound effects', music: 'Music', language: 'Language', return: 'RETURN TO FRONT END', buy: 'PURCHASE', total: 'Purchase total', after: 'Coins after', insufficient: 'Not enough coins for this purchase', stock: 'In stock', status: 'STATUS', purchase: 'BUY', coins: 'COINS', itemUnit: 'items', outOfStock: 'OUT OF STOCK', enough: 'ENOUGH', lowStatus: 'LOW', criticalStatus: 'CRITICAL', outStatus: 'OUT', stage: 'STAGE', level: 'LEVEL', orders: 'orders', low: 'Heads up! Running low', restock: 'Visit the stockroom', restockBonus: 'SUPPLY BONUS!', bonusWindow: 'Purchase before time runs out for +12 coins and +60 points', continue: 'Continue', stageComplete: 'STAGE COMPLETE!', levelComplete: 'LEVEL COMPLETE!', newStage: 'Next stage', reset: 'Reset saved game', resetConfirm: 'Clear all game progress?', restartStage: 'Restart stage', restartConfirm: 'Restart this stage? Current stage progress will be cleared.', returnHome: 'Return home', rotate: 'TURN YOUR DEVICE SIDEWAYS', rotateSub: 'Rotate your phone to run the kiosk.', served: 'ORDERS SERVED', customers: 'In line', choose: 'Tap each dish to fill the order', ready: 'Serve order', pauseTitle: 'Take a little break', lost: 'That customer had to leave!', bonus: 'Nice work!', closed: 'Close this window to return to the game' },
+  es: { front: 'MOSTRADOR', frontSub: 'ATENDEMOS TU ORDEN', back: 'ALMACÉN', backSub: 'REPÓN LOS SUMINISTROS', play: 'JUGAR', take: '¡Una orden para llevar!', ticket: 'ORDEN DE LA CASA', complete: '¡LISTA PARA SERVIR!', next: 'Siguiente cliente', pause: 'Pausa', resume: 'Seguir jugando', settings: 'Ajustes', sound: 'Efectos', music: 'Música', language: 'Idioma', return: 'Volver al mostrador', buy: 'Comprar suministros', total: 'Total de compra', after: 'Te quedan', insufficient: 'Te faltan monedas para esta compra', stock: 'Existencia', status: 'ESTADO', purchase: 'COMPRA', coins: 'MONEDAS', itemUnit: 'platos', outOfStock: 'SIN EXISTENCIA', enough: 'SUFICIENTE', lowStatus: 'BAJO', criticalStatus: 'CRÍTICO', outStatus: 'AGOTADO', stage: 'ETAPA', level: 'NIVEL', orders: 'órdenes', low: '¡OJO! Se están acabando', restock: 'Visita el almacén', restockBonus: '¡BONO DE SUMINISTRO!', bonusWindow: 'Compra antes de que termine para ganar +12 monedas y +60 puntos', continue: 'Continuar', stageComplete: '¡ETAPA COMPLETA!', levelComplete: '¡NIVEL COMPLETO!', newStage: 'Nueva etapa', reset: 'Borrar partida guardada', resetConfirm: '¿Borrar todo el progreso?', restartStage: 'Reiniciar etapa', restartConfirm: '¿Reiniciar la etapa actual? Se borrará su progreso.', returnHome: 'Volver al inicio', rotate: 'JUEGA EN MODO HORIZONTAL', rotateSub: 'Kiosco Boricua está diseñado para jugarse en horizontal en cualquier dispositivo. Gira la pantalla para continuar.', served: 'ÓRDENES SERVIDAS', customers: 'En la fila', choose: 'Toca cada plato para completar la orden', ready: 'Servir orden', pauseTitle: 'Un pequeño descanso', lost: '¡Ese cliente tuvo que irse!', bonus: '¡Buen trabajo!', closed: 'Cierra esta ventana para volver al juego' },
+  en: { front: 'FRONT END', frontSub: 'TAKE CUSTOMER ORDERS', back: 'BACK END', backSub: 'BUY SUPPLIES', play: 'PLAY', take: 'One order, coming right up!', ticket: 'HOUSE SPECIAL', complete: 'READY TO SERVE!', next: 'Next customer', pause: 'Paused', resume: 'Keep playing', settings: 'Settings', sound: 'Sound effects', music: 'Music', language: 'Language', return: 'RETURN TO FRONT END', buy: 'PURCHASE', total: 'Purchase total', after: 'Coins after', insufficient: 'Not enough coins for this purchase', stock: 'In stock', status: 'STATUS', purchase: 'BUY', coins: 'COINS', itemUnit: 'items', outOfStock: 'OUT OF STOCK', enough: 'ENOUGH', lowStatus: 'LOW', criticalStatus: 'CRITICAL', outStatus: 'OUT', stage: 'STAGE', level: 'LEVEL', orders: 'orders', low: 'Heads up! Running low', restock: 'Visit the stockroom', restockBonus: 'SUPPLY BONUS!', bonusWindow: 'Purchase before time runs out for +12 coins and +60 points', continue: 'Continue', stageComplete: 'STAGE COMPLETE!', levelComplete: 'LEVEL COMPLETE!', newStage: 'Next stage', reset: 'Reset saved game', resetConfirm: 'Clear all game progress?', restartStage: 'Restart stage', restartConfirm: 'Restart this stage? Current stage progress will be cleared.', returnHome: 'Return home', rotate: 'LANDSCAPE MODE', rotateSub: 'Kiosco Boricua is designed for landscape play on every device. Rotate your screen to continue.', served: 'ORDERS SERVED', customers: 'In line', choose: 'Tap each dish to fill the order', ready: 'Serve order', pauseTitle: 'Take a little break', lost: 'That customer had to leave!', bonus: 'Nice work!', closed: 'Close this window to return to the game' },
 };
 const GUIDE_TEXT = {
   en: {
@@ -520,6 +520,7 @@ function App() {
   const [session] = useState(loadSession);
   const [save, setSave] = useState<Save>(loadSave);
   const [screen, setScreen] = useState<'home' | 'game'>('home');
+  const [portraitMode, setPortraitMode] = useState(() => window.matchMedia('(orientation: portrait)').matches);
   const [room, setRoom] = useState<'front' | 'back'>(session.room || 'front');
   const [order, setOrder] = useState<Slot[]>(session.order || newOrder(loadSave().level));
   const [placed, setPlaced] = useState<Record<number, boolean>>(session.placed || {});
@@ -556,6 +557,17 @@ function App() {
   const alertSoundedRef = useRef(false);
   const t = TEXT[save.language];
   useEffect(() => { document.documentElement.lang = save.language; }, [save.language]);
+  useEffect(() => {
+    const orientation = window.matchMedia('(orientation: portrait)');
+    const updateOrientation = () => setPortraitMode(orientation.matches);
+    updateOrientation();
+    orientation.addEventListener('change', updateOrientation);
+    window.addEventListener('resize', updateOrientation);
+    return () => {
+      orientation.removeEventListener('change', updateOrientation);
+      window.removeEventListener('resize', updateOrientation);
+    };
+  }, []);
   useEffect(() => {
     // Mobile browser controls change the visible height without changing orientation.
     const viewport = window.visualViewport;
@@ -642,16 +654,16 @@ function App() {
   useEffect(() => { localStorage.setItem('kiosco-boricua-save-v1', JSON.stringify(save)); }, [save]);
   useEffect(() => { localStorage.setItem('kiosco-boricua-session-v1', JSON.stringify({ order, placed, timeLeft, room, alert, supplyBonusPending, alertTime, lowStockCycleActive, completionAwarded })); }, [order, placed, timeLeft, room, alert, supplyBonusPending, alertTime, lowStockCycleActive, completionAwarded]);
   useEffect(() => {
-    if (screen !== 'game' || paused || modal || room !== 'front' || celebrating) return;
+    if (portraitMode || screen !== 'game' || paused || modal || room !== 'front' || celebrating) return;
     timer.current = window.setInterval(() => setTimeLeft((v) => Math.max(0, v - 1)), 1000);
     return () => window.clearInterval(timer.current);
-  }, [screen, paused, modal, room, celebrating]);
+  }, [portraitMode, screen, paused, modal, room, celebrating]);
   useEffect(() => {
     if (timeLeft > 0) {
       missedOrderSoundedRef.current = false;
       return;
     }
-    if (timeLeft !== 0 || room !== 'front' || screen !== 'game' || paused || modal || celebrating) return;
+    if (timeLeft !== 0 || portraitMode || room !== 'front' || screen !== 'game' || paused || modal || celebrating) return;
     if (!missedOrderSoundedRef.current) {
       missedOrderSoundedRef.current = true;
       const missedAudio = orderMissedAudio.current;
@@ -665,18 +677,18 @@ function App() {
       setOrder(newOrder(save.level)); setPlaced({}); setTimeLeft(Math.max(25, 36 - save.level)); setToast('');
     }, 1250);
     return () => window.clearTimeout(retry);
-  }, [timeLeft, room, screen, paused, modal, celebrating, save.level, t.lost, save.sound]);
+  }, [timeLeft, portraitMode, room, screen, paused, modal, celebrating, save.level, t.lost, save.sound]);
   useEffect(() => {
-    if (!alert && !supplyBonusPending) return;
+    if (portraitMode || (!alert && !supplyBonusPending)) return;
     alertRef.current = window.setInterval(() => setAlertTime((v) => Math.max(0, v - 1)), 1000);
     return () => window.clearInterval(alertRef.current);
-  }, [alert, room, supplyBonusPending]);
+  }, [portraitMode, alert, room, supplyBonusPending]);
   useEffect(() => {
     if ((!alert && !supplyBonusPending) || alertTime > 0) return;
     setAlert(false); setSupplyBonusPending(false); setAlertTime(CONFIG.alertSeconds);
   }, [alert, alertTime, supplyBonusPending]);
   useEffect(() => {
-    if (room !== 'front' || screen !== 'game') return;
+    if (portraitMode || room !== 'front' || screen !== 'game') return;
     const low = save.inventory.some((s) => s.qty <= s.max * 0.28);
     if (!low) {
       alertSoundedRef.current = false;
@@ -698,16 +710,16 @@ function App() {
     } else if (supplyBonusPending && !alert) {
       setAlert(true);
     }
-  }, [save.inventory, room, screen, alert, supplyBonusPending, lowStockCycleActive, save.sound]);
+  }, [save.inventory, portraitMode, room, screen, alert, supplyBonusPending, lowStockCycleActive, save.sound]);
   useEffect(() => {
     const frontAudio = musicAudio.current;
     const backAudio = backMusicAudio.current;
-    const shouldPlay = screen === 'game' && save.music && !paused;
+    const shouldPlay = screen === 'game' && save.music && !paused && !portraitMode;
     const activeAudio = room === 'back' ? backAudio : frontAudio;
     if (shouldPlay && activeAudio) void activeAudio.play().catch(() => {});
     if (frontAudio !== activeAudio || !shouldPlay) frontAudio?.pause();
     if (backAudio !== activeAudio || !shouldPlay) backAudio?.pause();
-  }, [screen, room, save.music, paused]);
+  }, [screen, room, save.music, paused, portraitMode]);
   const categories: Category[] = useMemo(() => ['starch', 'fried', 'drink', 'dessert', ...(save.level >= 2 ? ['sauce' as Category] : []), ...(save.level >= 3 ? ['side' as Category] : []), ...(save.level >= 4 ? ['alacarte' as Category] : [])], [save.level]);
   const stageGoal = CONFIG.stageOrders[Math.min(save.stage - 1, CONFIG.stageOrders.length - 1)];
   const progress = save.stageOrders;
@@ -761,11 +773,11 @@ function App() {
   useEffect(() => { if (orderComplete) finishOrder(); }, [orderComplete]);
   const startGame = () => {
     // Android Chrome supports fullscreen; iOS still fits within its visible viewport.
-    if (window.matchMedia('(pointer: coarse)').matches && document.fullscreenEnabled && !document.fullscreenElement) {
+    if (!portraitMode && window.matchMedia('(pointer: coarse)').matches && document.fullscreenEnabled && !document.fullscreenElement) {
       void document.documentElement.requestFullscreen().catch(() => { /* browser may disallow fullscreen in an embedded preview */ });
     }
     playTone(save.sound, 523, .16, .05);
-    if (save.music) {
+    if (save.music && !portraitMode) {
       const audio = room === 'back' ? backMusicAudio.current : musicAudio.current;
       void audio?.play().catch(() => {});
     }
@@ -1026,6 +1038,13 @@ function App() {
     {dragItem && <div ref={dragGhostRef} className="drag-ghost" style={{ left: 0, top: 0, transform: `translate3d(${dragPointRef.current.x}px, ${dragPointRef.current.y}px, 0) translate(-50%, -65%) scale(1.15)` }}><FoodIcon food={FOOD.find((f) => f.id === dragItem)!} /></div>}
     {toast && <div className="game-toast" data-testid="game-toast"><Sparkles size={19} />{toast}</div>}
     {modal && <GameModal modal={modal} save={save} t={t} onClose={resume} onLanguage={selectLanguage} onPatch={patchSave} onSettings={openSettings} onGuide={() => setModal('instructions')} onRestart={restartStage} onHome={returnHome} onReset={() => { if (window.confirm(t.resetConfirm)) { localStorage.removeItem('kiosco-boricua-save-v1'); localStorage.removeItem('kiosco-boricua-session-v1'); setSave({ ...DEFAULT, inventory: INITIAL_SUPPLIES.map((s) => ({ ...s })) }); setModal(null); setScreen('home'); } }} onContinue={() => { setModal(null); setOrder(newOrder(save.level)); setPlaced({}); setTimeLeft(Math.max(25, 36 - save.level)); setCompletionAwarded(false); }} />}
+    {portraitMode && <div className="rotate-overlay" data-testid="rotate-overlay" role="alertdialog" aria-modal="true" aria-live="assertive">
+      <div className="rotate-notice">
+        <span className="rotate-device-icon"><RotateCw size={30} /></span>
+        <h2>{t.rotate}</h2>
+        <p>{t.rotateSub}</p>
+      </div>
+    </div>}
   </main>;
 }
 

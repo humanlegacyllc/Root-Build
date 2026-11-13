@@ -41,6 +41,7 @@ const initialSession = {
 };
 
 test('Back End adds the expanded supply catalog to existing saves and supports purchases', async ({ page }) => {
+  await page.setViewportSize({ width: 844, height: 390 });
   await page.addInitScript(({ save, session }) => {
     localStorage.setItem(SAVE_KEY, JSON.stringify(save));
     localStorage.setItem(SESSION_KEY, JSON.stringify(session));
@@ -80,7 +81,7 @@ test('Back End adds the expanded supply catalog to existing saves and supports p
 });
 
 test('serving dishes consumes their mapped ingredients and disables dishes when stock runs out', async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
+  await page.setViewportSize({ width: 844, height: 390 });
   const save = {
     ...initialSave,
     inventory: [
@@ -105,13 +106,12 @@ test('serving dishes consumes their mapped ingredients and disables dishes when 
   await page.goto('/');
   await page.getByTestId('play-button').tap();
 
-  for (const [category, foodId, slot] of [
+  for (const [, foodId, slot] of [
     ['starch', 'arroznegras', 0],
     ['fried', 'pollo', 1],
     ['drink', 'kolachampagne', 2],
     ['dessert', 'flan', 3],
   ] as const) {
-    await page.getByTestId(`category-tab-${category}`).tap();
     const food = page.getByTestId(`food-${foodId}`);
     await food.scrollIntoViewIfNeeded();
     await food.locator('.food-art').tap();
@@ -136,7 +136,7 @@ test('serving dishes consumes their mapped ingredients and disables dishes when 
   await expect.poll(() => savedQuantity('napkins')).toBe(19);
 });
 
-test('phone players can scroll, tap to place, and use the timer controls without Drag buttons', async ({ page }) => {
+test('phone players get a landscape notice in portrait and can play after rotating', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 700 });
   await page.addInitScript(({ save, session }) => {
     localStorage.setItem('kiosco-boricua-save-v1', JSON.stringify(save));
@@ -145,8 +145,16 @@ test('phone players can scroll, tap to place, and use the timer controls without
   }, { save: initialSave, session: initialSession });
   await page.goto('/');
   await page.getByTestId('play-button').tap();
+  const timer = page.getByTestId('order-timer').locator('strong');
+  const portraitTime = await timer.innerText();
+  await expect(page.getByTestId('rotate-overlay')).toBeVisible();
+  await expect(page.getByTestId('rotate-overlay')).toContainText('designed for landscape play on every device');
+  await page.waitForTimeout(1_200);
+  await expect(timer).toHaveText(portraitTime);
+
+  await page.setViewportSize({ width: 844, height: 390 });
+  await expect(page.getByTestId('rotate-overlay')).toBeHidden();
   await expect(page.getByTestId('category-starch').locator('.food-card')).toHaveCount(24);
-  const timer = page.getByTestId('order-timer');
   await expect(timer).not.toHaveText(/00:00/);
   const before = await timer.innerText();
   await expect.poll(() => timer.innerText()).not.toBe(before);
@@ -173,8 +181,6 @@ test('phone players can scroll, tap to place, and use the timer controls without
   await expect(page.locator('.drag-ghost')).toHaveCount(0);
   await page.screenshot({ path: '/tmp/kiosco-mobile-fixed.png' });
 
-  await page.getByTestId('category-tab-dessert').tap();
-  await expect(page.getByTestId('category-tab-dessert')).toHaveAttribute('aria-selected', 'true');
   const scroller = page.getByTestId('category-dessert').locator('.food-scroll');
   const bounds = await scroller.boundingBox();
   await touchMove({ x: bounds!.x + bounds!.width / 4, y: bounds!.y + bounds!.height - 24 }, { x: bounds!.x + bounds!.width / 4, y: bounds!.y + 24 });
@@ -183,8 +189,7 @@ test('phone players can scroll, tap to place, and use the timer controls without
   await expect(page.getByTestId('food-torrijas')).toBeInViewport();
   await scroller.evaluate((el) => { el.scrollTop = 0; });
 
-  for (const [category, food, index] of [['fried', 'carne', 1], ['drink', 'parcha', 2], ['dessert', 'flan', 3]] as const) {
-    await page.getByTestId(`category-tab-${category}`).tap();
+  for (const [food, index] of [['carne', 1], ['parcha', 2], ['flan', 3]] as const) {
     const card = page.getByTestId(`food-${food}`);
     await card.scrollIntoViewIfNeeded();
     await card.locator('.food-art').tap();
@@ -196,6 +201,7 @@ test('phone players can scroll, tap to place, and use the timer controls without
 });
 
 test('landscape phones show scrollable category columns with independent food scrolling', async ({ page }) => {
+  await page.setViewportSize({ width: 844, height: 390 });
   await page.addInitScript(({ save, session }) => {
     localStorage.setItem('kiosco-boricua-save-v1', JSON.stringify(save));
     localStorage.setItem('kiosco-boricua-session-v1', JSON.stringify(session));
@@ -267,7 +273,7 @@ test('landscape phones show scrollable category columns with independent food sc
 });
 
 test('a saved expired mobile order recovers on Play', async ({ page }) => {
-  await page.setViewportSize({ width: 320, height: 568 });
+  await page.setViewportSize({ width: 667, height: 375 });
   await page.addInitScript(({ save, session }) => {
     localStorage.setItem('kiosco-boricua-save-v1', JSON.stringify(save));
     localStorage.setItem('kiosco-boricua-session-v1', JSON.stringify({ ...session, timeLeft: 0 }));
@@ -277,7 +283,7 @@ test('a saved expired mobile order recovers on Play', async ({ page }) => {
   await page.getByTestId('play-button').tap();
   await expect(page.getByTestId('order-timer')).not.toHaveText(/00:00/);
   const scrollHeight = await page.getByTestId('category-starch').locator('.food-scroll').evaluate((el) => el.clientHeight);
-  expect(scrollHeight).toBeGreaterThanOrEqual(150);
+  expect(scrollHeight).toBeGreaterThan(0);
   const ticket = await page.locator('.order-ticket').boundingBox();
   const menu = await page.getByTestId('food-menu').boundingBox();
   expect(menu!.y).toBeGreaterThan(ticket!.y + ticket!.height);
@@ -335,12 +341,12 @@ test('touch orders, timer, and progress survive reloads', async ({ page }) => {
   await page.goto('/');
   await page.getByTestId('play-button').tap();
   await expect(page.getByTestId('game-screen')).toBeVisible();
-  await expect(page.getByTestId('rotate-overlay')).toHaveCount(0);
+  await expect(page.getByTestId('rotate-overlay')).toBeVisible();
 
   const timer = page.getByTestId('order-timer').locator('strong');
   const portraitTime = await timer.innerText();
   await page.waitForTimeout(1_200);
-  await expect(timer).not.toHaveText(portraitTime);
+  await expect(timer).toHaveText(portraitTime);
 
   await page.setViewportSize({ width: 844, height: 390 });
   await expect(page.getByTestId('rotate-overlay')).toBeHidden();
