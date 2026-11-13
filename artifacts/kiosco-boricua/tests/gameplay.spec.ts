@@ -79,6 +79,63 @@ test('Back End adds the expanded supply catalog to existing saves and supports p
   await expect(page.getByTestId('stock-quantity-oil')).toContainText('20');
 });
 
+test('serving dishes consumes their mapped ingredients and disables dishes when stock runs out', async ({ page }) => {
+  await page.setViewportSize({ width: 844, height: 390 });
+  const save = {
+    ...initialSave,
+    inventory: [
+      ...initialSave.inventory,
+      { id: 'black-beans', es: 'Habichuelas negras', en: 'Black Beans', icon: '◉', qty: 1, max: 30, cost: 6, pack: 10 },
+    ],
+  };
+  const session = {
+    ...initialSession,
+    lowStockCycleActive: true,
+    order: [
+      { category: 'starch', foodId: 'arroznegras' },
+      { category: 'fried', foodId: 'pollo' },
+      { category: 'drink', foodId: 'kolachampagne' },
+      { category: 'dessert', foodId: 'flan' },
+    ],
+  };
+  await page.addInitScript(({ seededSave, seededSession }) => {
+    localStorage.setItem('kiosco-boricua-save-v1', JSON.stringify(seededSave));
+    localStorage.setItem('kiosco-boricua-session-v1', JSON.stringify(seededSession));
+  }, { seededSave: save, seededSession: session });
+  await page.goto('/');
+  await page.getByTestId('play-button').tap();
+
+  for (const [category, foodId, slot] of [
+    ['starch', 'arroznegras', 0],
+    ['fried', 'pollo', 1],
+    ['drink', 'kolachampagne', 2],
+    ['dessert', 'flan', 3],
+  ] as const) {
+    await page.getByTestId(`category-tab-${category}`).tap();
+    const food = page.getByTestId(`food-${foodId}`);
+    await food.scrollIntoViewIfNeeded();
+    await food.locator('.food-art').tap();
+    await page.getByTestId(`order-slot-${slot}`).tap();
+  }
+
+  await expect(page.getByTestId('score-value')).not.toHaveText('0');
+  const savedQuantity = (supplyId: string) => page.evaluate((id) => {
+    const saved = JSON.parse(localStorage.getItem('kiosco-boricua-save-v1') ?? '{}');
+    return saved.inventory.find((item: { id: string }) => item.id === id)?.qty;
+  }, supplyId);
+  await expect.poll(() => savedQuantity('black-beans')).toBe(0);
+  await expect(page.getByTestId('food-arroznegras')).toBeDisabled();
+  await expect.poll(() => savedQuantity('chicken')).toBe(7);
+  await expect.poll(() => savedQuantity('kola-champagne')).toBe(9);
+  await expect.poll(() => savedQuantity('condensed-milk')).toBe(7);
+  await expect.poll(() => savedQuantity('vanilla-extract')).toBe(7);
+  await expect.poll(() => savedQuantity('sugar')).toBe(9);
+  await expect.poll(() => savedQuantity('plates')).toBe(19);
+  await expect.poll(() => savedQuantity('cups')).toBe(19);
+  await expect.poll(() => savedQuantity('utensils')).toBe(19);
+  await expect.poll(() => savedQuantity('napkins')).toBe(19);
+});
+
 test('phone players can scroll, tap to place, and use the timer controls without Drag buttons', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 700 });
   await page.addInitScript(({ save, session }) => {

@@ -138,6 +138,106 @@ const FOOD: Food[] = [
   { id: 'salchichas', es: 'Salchichas', en: 'Sausages', category: 'alacarte', icon: 'meat', supply: 'pork' },
   { id: 'tomatelechuga', es: 'Tomate y Lechuga', en: 'Tomato and Lettuce', category: 'alacarte', icon: 'bowl', supply: 'fruit' },
 ];
+const FOOD_EXTRA_SUPPLIES: Record<string, string[]> = {
+  arroz: ['pigeon-peas', 'lard', 'culantro', 'cilantro', 'salt'],
+  mofongo: ['garlic', 'salt'],
+  tostones: ['oil', 'salt'],
+  maduros: ['oil'],
+  arrozblanco: ['red-kidney-beans', 'lard'],
+  piononos: ['oil', 'flour'],
+  rallados: ['yuca', 'oil', 'flour'],
+  rellenos: ['potatoes', 'oil', 'flour'],
+  alcapurriasyuca: ['yuca', 'oil'],
+  alcapurriasmasa: ['oil', 'flour'],
+  aranitas: ['oil'],
+  arrozmaiz: ['corn', 'green-peas', 'bell-peppers', 'lard'],
+  arroznegras: ['black-beans', 'bell-peppers', 'lard'],
+  arroztocino: ['lard', 'onions'],
+  arrozjunto: ['green-peas', 'bell-peppers', 'onions'],
+  bacalaitos: ['oil', 'flour'],
+  empanadas: ['oil', 'flour'],
+  sorullos: ['corn', 'oil', 'flour'],
+  yucaalcaparrado: ['yuca', 'garlic', 'onions'],
+  canoas: ['oil'],
+  pastelesmasa: ['banana-leaf', 'aluminum-foil', 'lard'],
+  pastelesyuca: ['yuca', 'banana-leaf', 'aluminum-foil'],
+  pastelillo: ['oil', 'flour'],
+  bistec: ['beef', 'oil', 'garlic', 'onions', 'pepper'],
+  albondigas: ['beef', 'oil', 'flour', 'garlic'],
+  alitas: ['chicken', 'oil', 'flour'],
+  carne: ['pork-meat', 'oil', 'garlic'],
+  chuletas: ['pork-meat', 'oil', 'garlic'],
+  costillas: ['pork-meat', 'oil', 'garlic'],
+  jamonilla: ['pork-meat', 'oil'],
+  croquetasjamon: ['pork-meat', 'oil', 'flour'],
+  longaniza: ['pork-meat', 'oil', 'garlic'],
+  morcilla: ['pork-meat', 'oil'],
+  orejas: ['pork-meat', 'oil'],
+  patitas: ['pork-meat', 'oil'],
+  pechuga: ['chicken', 'oil', 'flour'],
+  pinchoscerdo: ['pork-meat', 'onions', 'bell-peppers'],
+  pinchosres: ['beef', 'onions', 'bell-peppers'],
+  pinchospollo: ['chicken', 'onions', 'bell-peppers'],
+  pollo: ['chicken', 'oil', 'flour'],
+  chicharronespollo: ['chicken', 'oil'],
+  quipes: ['beef', 'oil', 'flour'],
+  salchichon: ['pork-meat', 'oil'],
+  chicharron: ['pork-meat', 'oil'],
+  trocitospollo: ['chicken', 'oil', 'flour'],
+  malta: ['malta'],
+  kolachampagne: ['kola-champagne'],
+  cafeconleche: ['sugar'],
+  chocolatecaliente: ['sugar', 'condensed-milk'],
+  coquito: ['condensed-milk', 'vanilla-extract', 'sugar'],
+  flan: ['condensed-milk', 'vanilla-extract', 'sugar'],
+  flancoco: ['condensed-milk', 'vanilla-extract', 'sugar'],
+  tembleque: ['condensed-milk', 'sugar'],
+  arrozdulce: ['condensed-milk', 'sugar', 'vanilla-extract'],
+  arrozconleche: ['condensed-milk', 'sugar', 'vanilla-extract'],
+  barriguitas: ['flour', 'oil', 'sugar'],
+  besitos: ['condensed-milk', 'sugar', 'vanilla-extract'],
+  brazogitano: ['flour', 'vanilla-extract', 'sugar', 'parchment-paper'],
+  budinpan: ['condensed-milk', 'vanilla-extract', 'sugar', 'parchment-paper'],
+  casquitosguayaba: ['sugar'],
+  conservacoco: ['sugar'],
+  dulcecoco: ['sugar'],
+  dulceguayaba: ['sugar'],
+  dulcepapaya: ['sugar'],
+  flancalabaza: ['condensed-milk', 'vanilla-extract', 'sugar'],
+  flanqueso: ['condensed-milk', 'vanilla-extract', 'sugar'],
+  lechecortada: ['sugar', 'vanilla-extract'],
+  majarete: ['corn', 'condensed-milk', 'sugar'],
+  natilla: ['condensed-milk', 'vanilla-extract', 'sugar'],
+  pastelillosguayaba: ['flour', 'oil', 'parchment-paper'],
+  polvorones: ['flour', 'lard', 'sugar', 'parchment-paper'],
+  quesitosguayaba: ['flour', 'parchment-paper'],
+  quesitos: ['flour', 'parchment-paper'],
+  torrijas: ['flour', 'oil', 'sugar'],
+  salsaajo: ['garlic', 'oil', 'salt'],
+  caldodepollo: ['chicken', 'onions', 'garlic', 'culantro', 'cilantro', 'salt', 'pepper'],
+  caldoderes: ['beef', 'onions', 'garlic', 'culantro', 'cilantro', 'salt', 'pepper'],
+  mojoisleno: ['recao', 'garlic', 'onions', 'cilantro'],
+  piquecriollo: ['red-peppers', 'bell-peppers', 'garlic'],
+  piquedepina: ['red-peppers', 'garlic'],
+  salsacriolla: ['onions', 'bell-peppers', 'culantro', 'cilantro', 'garlic'],
+  salsadecuajito: ['pork-meat', 'recao', 'garlic'],
+  habichuelas: ['red-kidney-beans', 'onions', 'garlic', 'culantro', 'cilantro'],
+  ensaladaaguacate: ['onions'],
+  ensaladapapa: ['potatoes', 'onions'],
+  gandules: ['pigeon-peas', 'onions', 'garlic', 'culantro', 'cilantro'],
+  arrozamarillo: ['green-peas', 'red-peppers', 'bell-peppers', 'lard'],
+  cebollas: ['onions'],
+  gandulesalacarte: ['pigeon-peas'],
+  habichuelasblancas: ['white-beans', 'onions', 'garlic'],
+  habichuelascoloradas: ['red-kidney-beans', 'onions', 'garlic'],
+  habichuelasnegras: ['black-beans', 'onions', 'garlic'],
+  habichuelasrosadas: ['pink-beans', 'onions', 'garlic'],
+  maiz: ['corn'],
+  papalhorno: ['potatoes', 'aluminum-foil', 'salt'],
+  papafrita: ['potatoes', 'oil', 'salt'],
+  salchichas: ['pork-meat', 'oil'],
+};
+const PACKAGING_SUPPLIES = ['plates', 'cups', 'utensils', 'napkins'] as const;
 const CATEGORY: Record<Category, { es: string; en: string; color: string }> = {
   starch: { es: 'Vianda', en: 'Starch', color: 'yellow' }, fried: { es: 'Fritura', en: 'Fried Item', color: 'coral' },
   drink: { es: 'Bebida', en: 'Drink', color: 'blue' }, dessert: { es: 'Postre', en: 'Dessert', color: 'pink' },
@@ -637,8 +737,11 @@ function App() {
     const useBySupply = new Map<string, number>();
     order.forEach((slot) => {
       const food = FOOD.find((f) => f.id === slot.foodId)!;
-      useBySupply.set(food.supply, (useBySupply.get(food.supply) || 0) + 1);
+      [food.supply, ...(FOOD_EXTRA_SUPPLIES[food.id] || [])].forEach((supplyId) => {
+        useBySupply.set(supplyId, (useBySupply.get(supplyId) || 0) + 1);
+      });
     });
+    PACKAGING_SUPPLIES.forEach((supplyId) => useBySupply.set(supplyId, (useBySupply.get(supplyId) || 0) + 1));
     const inventory = save.inventory.map((item) => ({ ...item, qty: Math.max(0, item.qty - (useBySupply.get(item.id) || 0)) }));
     const served = save.orders + 1;
     const nextProgress = save.stageOrders + 1;
@@ -869,8 +972,11 @@ function App() {
            <h3><span>{CATEGORY[category][save.language]}</span><i>{FOOD.filter((f) => f.category === category).length} {t.itemUnit}</i></h3>
           <div className="food-scroll">
             {FOOD.filter((f) => f.category === category).map((food) => {
-              const supply = save.inventory.find((s) => s.id === food.supply);
-              const unavailable = !supply || supply.qty <= 0;
+              const requiredSupplies = [food.supply, ...(FOOD_EXTRA_SUPPLIES[food.id] || []), ...PACKAGING_SUPPLIES];
+              const unavailable = requiredSupplies.some((supplyId) => {
+                const supply = save.inventory.find((item) => item.id === supplyId);
+                return !supply || supply.qty <= 0;
+              });
               return <button key={food.id} className={`food-card ${selected === food.id ? 'selected' : ''} ${unavailable ? 'unavailable' : ''}`} data-food={food.id} data-testid={`food-${food.id}`} onPointerDown={bindDragStart(food.id)} onPointerUp={(event) => { if (event.pointerType !== 'mouse' && dragPointerRef.current === null) setSelected(food.id); }} onClick={() => { if (!dragItem && Date.now() - dragFinishedAt.current > 400) setSelected(food.id); }} aria-label={food[save.language]} aria-pressed={selected === food.id} disabled={unavailable}>
                  <FoodIcon food={food} /><span>{food[save.language]}</span><small>{unavailable ? t.outOfStock : ''}</small>
               </button>;
