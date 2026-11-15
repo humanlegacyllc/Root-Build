@@ -550,6 +550,7 @@ function App() {
   const musicAudio = useRef<HTMLAudioElement | null>(null);
   const backMusicAudio = useRef<HTMLAudioElement | null>(null);
   const correctSelectionAudio = useRef<HTMLAudioElement | null>(null);
+  const incorrectSelectionAudio = useRef<HTMLAudioElement | null>(null);
   const orderSuccessAudio = useRef<HTMLAudioElement | null>(null);
   const orderMissedAudio = useRef<HTMLAudioElement | null>(null);
   const missedOrderSoundedRef = useRef(false);
@@ -615,6 +616,17 @@ function App() {
     return () => {
       audio.pause();
       correctSelectionAudio.current = null;
+    };
+  }, []);
+
+  useEffect(() => {
+    const audio = new Audio('/game-audio/incorrect-selection.mp3');
+    audio.volume = 0.45;
+    audio.preload = 'auto';
+    incorrectSelectionAudio.current = audio;
+    return () => {
+      audio.pause();
+      incorrectSelectionAudio.current = null;
     };
   }, []);
 
@@ -741,7 +753,11 @@ function App() {
     if (placed[slotIndex] || paused || modal) return;
     const food = FOOD.find((f) => f.id === foodId);
     if (!food || food.category !== order[slotIndex]?.category || foodId !== order[slotIndex]?.foodId) {
-      playTone(save.sound, 165, .2, .06);
+      const errorAudio = incorrectSelectionAudio.current;
+      if (save.sound && errorAudio) {
+        errorAudio.currentTime = 0;
+        void errorAudio.play().catch(() => {});
+      }
       setErrorSlot(slotIndex); window.setTimeout(() => setErrorSlot(null), 600); setSelected(null); return;
     }
     const successAudio = correctSelectionAudio.current;

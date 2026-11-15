@@ -153,12 +153,15 @@ test('correct dish selections play the linked success alert, but incorrect selec
   await page.getByTestId('food-flan').locator('.food-art').click();
   await page.getByTestId('order-slot-0').click();
   await expect(page.getByTestId('order-slot-0')).not.toHaveClass(/filled/);
-  expect(await page.evaluate(() => (window as any).__playedAudio)).toEqual([]);
+  await expect.poll(() => page.evaluate(() => (window as any).__playedAudio)).toEqual([
+    expect.stringContaining('/game-audio/incorrect-selection.mp3'),
+  ]);
 
   await page.getByTestId('food-arroz').locator('.food-art').click();
   await page.getByTestId('order-slot-0').click();
   await expect(page.getByTestId('order-slot-0')).toHaveClass(/filled/);
   await expect.poll(() => page.evaluate(() => (window as any).__playedAudio)).toEqual([
+    expect.stringContaining('/game-audio/incorrect-selection.mp3'),
     expect.stringContaining('/game-audio/correct-selection.mp3'),
   ]);
 });
