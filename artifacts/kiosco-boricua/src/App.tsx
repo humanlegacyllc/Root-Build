@@ -678,6 +678,12 @@ function App() {
   }, []);
 
   const patchSave = useCallback((patch: Partial<Save>) => setSave((prev) => ({ ...prev, ...patch })), []);
+  const playSupplyAlert = useCallback(() => {
+    const audio = supplyAlertAudio.current;
+    if (!save.sound || !audio) return;
+    audio.currentTime = 0;
+    void audio.play().catch(() => {});
+  }, [save.sound]);
   useEffect(() => { localStorage.setItem('kiosco-boricua-save-v1', JSON.stringify(save)); }, [save]);
   useEffect(() => { localStorage.setItem('kiosco-boricua-session-v1', JSON.stringify({ order, placed, timeLeft, room, alert, supplyBonusPending, alertTime, lowStockCycleActive, completionAwarded })); }, [order, placed, timeLeft, room, alert, supplyBonusPending, alertTime, lowStockCycleActive, completionAwarded]);
   useEffect(() => {
@@ -724,11 +730,7 @@ function App() {
     }
     if (!alertSoundedRef.current) {
       alertSoundedRef.current = true;
-      const alertAudio = supplyAlertAudio.current;
-      if (save.sound && alertAudio) {
-        alertAudio.currentTime = 0;
-        void alertAudio.play().catch(() => {});
-      }
+      playSupplyAlert();
     }
     if (!lowStockCycleActive) {
       setLowStockCycleActive(true);
@@ -737,7 +739,7 @@ function App() {
     } else if (supplyBonusPending && !alert) {
       setAlert(true);
     }
-  }, [save.inventory, portraitMode, room, screen, alert, supplyBonusPending, lowStockCycleActive, save.sound]);
+  }, [save.inventory, portraitMode, room, screen, alert, supplyBonusPending, lowStockCycleActive, playSupplyAlert]);
   useEffect(() => {
     const frontAudio = musicAudio.current;
     const backAudio = backMusicAudio.current;
@@ -1024,7 +1026,7 @@ function App() {
                 const supply = save.inventory.find((item) => item.id === supplyId);
                 return !supply || supply.qty <= 0;
               });
-              return <button key={food.id} className={`food-card ${selected === food.id ? 'selected' : ''} ${unavailable ? 'unavailable' : ''}`} data-food={food.id} data-testid={`food-${food.id}`} onPointerDown={bindDragStart(food.id)} onPointerUp={(event) => { if (event.pointerType !== 'mouse' && dragPointerRef.current === null) setSelected(food.id); }} onClick={() => { if (!dragItem && Date.now() - dragFinishedAt.current > 400) setSelected(food.id); }} aria-label={food[save.language]} aria-pressed={selected === food.id} disabled={unavailable}>
+              return <button key={food.id} className={`food-card ${selected === food.id ? 'selected' : ''} ${unavailable ? 'unavailable' : ''}`} data-food={food.id} data-testid={`food-${food.id}`} onPointerDown={unavailable ? undefined : bindDragStart(food.id)} onPointerUp={(event) => { if (!unavailable && event.pointerType !== 'mouse' && dragPointerRef.current === null) setSelected(food.id); }} onClick={() => { if (unavailable) { playSupplyAlert(); return; } if (!dragItem && Date.now() - dragFinishedAt.current > 400) setSelected(food.id); }} aria-label={`${food[save.language]}${unavailable ? `, ${t.outOfStock}` : ''}`} aria-pressed={selected === food.id} aria-disabled={unavailable}>
                  <FoodIcon food={food} /><span>{food[save.language]}</span><small>{unavailable ? t.outOfStock : ''}</small>
               </button>;
             })}

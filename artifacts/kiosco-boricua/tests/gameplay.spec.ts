@@ -180,7 +180,7 @@ test('serving dishes consumes their mapped ingredients and disables dishes when 
     return saved.inventory.find((item: { id: string }) => item.id === id)?.qty;
   }, supplyId);
   await expect.poll(() => savedQuantity('black-beans')).toBe(0);
-  await expect(page.getByTestId('food-arroznegras')).toBeDisabled();
+  await expect(page.getByTestId('food-arroznegras')).toHaveAttribute('aria-disabled', 'true');
   await expect.poll(() => savedQuantity('chicken')).toBe(7);
   await expect.poll(() => savedQuantity('kola-champagne')).toBe(9);
   await expect.poll(() => savedQuantity('condensed-milk')).toBe(7);
@@ -190,6 +190,44 @@ test('serving dishes consumes their mapped ingredients and disables dishes when 
   await expect.poll(() => savedQuantity('cups')).toBe(19);
   await expect.poll(() => savedQuantity('utensils')).toBe(19);
   await expect.poll(() => savedQuantity('napkins')).toBe(19);
+});
+
+test('selecting an unavailable dish repeats the Back End supply alert', async ({ page }) => {
+  await page.setViewportSize({ width: 844, height: 390 });
+  const save = {
+    ...initialSave,
+    sound: true,
+    inventory: [
+      ...initialSave.inventory,
+      { id: 'black-beans', es: 'Habichuelas negras', en: 'Black Beans', icon: '◉', qty: 0, max: 30, cost: 6, pack: 10 },
+    ],
+  };
+  const session = { ...initialSession, lowStockCycleActive: true };
+  await page.addInitScript(({ seededSave, seededSession }) => {
+    localStorage.setItem('kiosco-boricua-save-v1', JSON.stringify(seededSave));
+    localStorage.setItem('kiosco-boricua-session-v1', JSON.stringify(seededSession));
+    (window as any).__playedAudio = [];
+    HTMLMediaElement.prototype.play = function () {
+      (window as any).__playedAudio.push(this.src);
+      return Promise.resolve();
+    };
+  }, { seededSave: save, seededSession: session });
+
+  await page.goto('/');
+  await page.getByTestId('play-button').tap();
+  const supplyAlertPlays = () => page.evaluate(() => (window as any).__playedAudio.filter(
+    (src: string) => src.endsWith('/game-audio/supply-alert.mp3'),
+  ).length);
+  await expect.poll(supplyAlertPlays).toBeGreaterThan(0);
+
+  const unavailableDish = page.getByTestId('food-arroznegras');
+  await expect(unavailableDish).toHaveAttribute('aria-disabled', 'true');
+  const initialAlertCount = await supplyAlertPlays();
+  await unavailableDish.evaluate((element: HTMLButtonElement) => element.click());
+  await expect.poll(supplyAlertPlays).toBe(initialAlertCount + 1);
+  await unavailableDish.evaluate((element: HTMLButtonElement) => element.click());
+  await expect.poll(supplyAlertPlays).toBe(initialAlertCount + 2);
+  await expect(unavailableDish).not.toHaveAttribute('aria-pressed', 'true');
 });
 
 test('correct dish selections play the linked success alert, but incorrect selections do not', async ({ page }) => {
