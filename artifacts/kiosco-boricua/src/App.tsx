@@ -549,6 +549,7 @@ function App() {
   const alertRef = useRef<number | undefined>(undefined);
   const musicAudio = useRef<HTMLAudioElement | null>(null);
   const backMusicAudio = useRef<HTMLAudioElement | null>(null);
+  const correctSelectionAudio = useRef<HTMLAudioElement | null>(null);
   const orderSuccessAudio = useRef<HTMLAudioElement | null>(null);
   const orderMissedAudio = useRef<HTMLAudioElement | null>(null);
   const missedOrderSoundedRef = useRef(false);
@@ -603,6 +604,17 @@ function App() {
     return () => {
       audio.pause();
       backMusicAudio.current = null;
+    };
+  }, []);
+
+  useEffect(() => {
+    const audio = new Audio('/game-audio/correct-selection.mp3');
+    audio.volume = 0.45;
+    audio.preload = 'auto';
+    correctSelectionAudio.current = audio;
+    return () => {
+      audio.pause();
+      correctSelectionAudio.current = null;
     };
   }, []);
 
@@ -732,7 +744,11 @@ function App() {
       playTone(save.sound, 165, .2, .06);
       setErrorSlot(slotIndex); window.setTimeout(() => setErrorSlot(null), 600); setSelected(null); return;
     }
-    playTone(save.sound, 620, .12);
+    const successAudio = correctSelectionAudio.current;
+    if (save.sound && successAudio) {
+      successAudio.currentTime = 0;
+      void successAudio.play().catch(() => {});
+    }
     setPlaced((prev) => ({ ...prev, [slotIndex]: true }));
     setSelected(null);
   }, [placed, paused, modal, order, save.sound]);

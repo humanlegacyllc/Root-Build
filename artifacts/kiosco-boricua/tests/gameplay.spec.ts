@@ -136,6 +136,33 @@ test('serving dishes consumes their mapped ingredients and disables dishes when 
   await expect.poll(() => savedQuantity('napkins')).toBe(19);
 });
 
+test('correct dish selections play the linked success alert, but incorrect selections do not', async ({ page }) => {
+  await page.setViewportSize({ width: 1200, height: 800 });
+  await page.addInitScript(({ save, session }) => {
+    localStorage.setItem('kiosco-boricua-save-v1', JSON.stringify({ ...save, sound: true }));
+    localStorage.setItem('kiosco-boricua-session-v1', JSON.stringify(session));
+    (window as any).__playedAudio = [];
+    HTMLMediaElement.prototype.play = function () {
+      (window as any).__playedAudio.push(this.src);
+      return Promise.resolve();
+    };
+  }, { save: initialSave, session: initialSession });
+  await page.goto('/');
+  await page.getByTestId('play-button').click();
+
+  await page.getByTestId('food-flan').locator('.food-art').click();
+  await page.getByTestId('order-slot-0').click();
+  await expect(page.getByTestId('order-slot-0')).not.toHaveClass(/filled/);
+  expect(await page.evaluate(() => (window as any).__playedAudio)).toEqual([]);
+
+  await page.getByTestId('food-arroz').locator('.food-art').click();
+  await page.getByTestId('order-slot-0').click();
+  await expect(page.getByTestId('order-slot-0')).toHaveClass(/filled/);
+  await expect.poll(() => page.evaluate(() => (window as any).__playedAudio)).toEqual([
+    expect.stringContaining('/game-audio/correct-selection.mp3'),
+  ]);
+});
+
 test('phone players get a landscape notice in portrait and can play after rotating', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 700 });
   await page.addInitScript(({ save, session }) => {
