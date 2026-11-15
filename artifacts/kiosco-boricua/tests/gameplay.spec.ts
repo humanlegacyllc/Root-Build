@@ -32,7 +32,7 @@ const initialSession = {
     { category: 'dessert', foodId: 'flan' },
   ],
   placed: {},
-  timeLeft: 36,
+  timeLeft: 40,
   room: 'front',
   alert: false,
   supplyBonusPending: false,
@@ -78,6 +78,22 @@ test('Back End adds the expanded supply catalog to existing saves and supports p
   await expect(page.getByTestId('purchase-total')).toContainText('6');
   await page.getByTestId('purchase-button').click();
   await expect(page.getByTestId('stock-quantity-oil')).toContainText('20');
+});
+
+test('a fresh Level 1 order starts with 40 seconds', async ({ page }) => {
+  await page.setViewportSize({ width: 844, height: 390 });
+  await page.addInitScript(({ save, session }) => {
+    localStorage.setItem('kiosco-boricua-save-v1', JSON.stringify(save));
+    localStorage.setItem('kiosco-boricua-session-v1', JSON.stringify(session));
+    const nativeSetInterval = window.setInterval.bind(window);
+    window.setInterval = ((callback: TimerHandler, delay?: number, ...args: unknown[]) => (
+      delay === 1000 ? 0 : nativeSetInterval(callback, delay, ...args)
+    )) as typeof window.setInterval;
+  }, { save: initialSave, session: { ...initialSession, timeLeft: undefined } });
+  await page.goto('/');
+  await page.getByTestId('play-button').tap();
+
+  await expect(page.getByTestId('order-timer')).toContainText('00:40');
 });
 
 test('level completion celebrates with spinning umbrellas and Continue starts the next level', async ({ page }) => {
