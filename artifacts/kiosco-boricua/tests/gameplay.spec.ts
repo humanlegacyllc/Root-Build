@@ -80,6 +80,46 @@ test('Back End adds the expanded supply catalog to existing saves and supports p
   await expect(page.getByTestId('stock-quantity-oil')).toContainText('20');
 });
 
+test('level completion celebrates with spinning umbrellas and Continue starts the next level', async ({ page }) => {
+  await page.setViewportSize({ width: 844, height: 390 });
+  await page.addInitScript(({ save, session }) => {
+    localStorage.setItem('kiosco-boricua-save-v1', JSON.stringify({
+      ...save,
+      stage: 5,
+      stageOrders: 49,
+      orders: 134,
+      level: 1,
+    }));
+    localStorage.setItem('kiosco-boricua-session-v1', JSON.stringify(session));
+  }, { save: initialSave, session: initialSession });
+  await page.goto('/');
+  await page.getByTestId('play-button').tap();
+
+  for (const [foodId, slot] of [['arroz', 0], ['carne', 1], ['parcha', 2], ['flan', 3]] as const) {
+    const food = page.getByTestId(`food-${foodId}`);
+    await food.scrollIntoViewIfNeeded();
+    await food.locator('.food-art').tap();
+    await page.getByTestId(`order-slot-${slot}`).tap();
+  }
+
+  const modal = page.getByTestId('level-modal');
+  await expect(modal).toBeVisible({ timeout: 5_000 });
+  await expect(modal).toContainText('LEVEL COMPLETE!');
+  await expect(modal.locator('.celebration-stats')).toBeVisible();
+  await expect(modal.locator('.unlock-note')).toContainText('unlocked');
+  const umbrellaAnimation = page.getByTestId('level-umbrella-animation');
+  await expect(umbrellaAnimation.locator('.level-umbrella')).toHaveCount(5);
+  await expect(umbrellaAnimation.locator('.level-umbrella').first()).toHaveCSS('animation-name', 'umbrellaSpin');
+  await page.screenshot({ path: '/tmp/kiosco-level-completion.png' });
+
+  await modal.getByTestId('continue-button').tap();
+  await expect(modal).toBeHidden();
+  await expect.poll(() => page.evaluate(() => JSON.parse(
+    localStorage.getItem('kiosco-boricua-save-v1') ?? '{}',
+  ).level)).toBe(2);
+  await expect(page.getByTestId('game-screen')).toBeVisible();
+});
+
 test('serving dishes consumes their mapped ingredients and disables dishes when stock runs out', async ({ page }) => {
   await page.setViewportSize({ width: 844, height: 390 });
   const save = {

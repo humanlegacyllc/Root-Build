@@ -1120,7 +1120,7 @@ function GameModal({ modal, save, t, onClose, onLanguage, onPatch, onSettings, o
   if (modal === 'settings') return <SettingsModal save={save} t={t} onLanguage={onLanguage} onPatch={onPatch} onClose={onClose} onReset={onReset} />;
   if (modal === 'instructions') return <GameGuide language={save.language} onClose={onClose} />;
   const completed = modal === 'stage' || modal === 'level';
-  return <div className="modal-scrim" data-testid={`${modal}-modal`}><section className={`game-modal ${completed ? 'celebration-modal' : ''} ${modal === 'pause' ? 'pause-modal' : ''}`}>
+  return <div className="modal-scrim" data-testid={`${modal}-modal`}><section className={`game-modal ${completed ? 'celebration-modal' : ''} ${modal === 'level' ? 'level-celebration-modal' : ''} ${modal === 'pause' ? 'pause-modal' : ''}`}>
     {completed && <div className="confetti confetti-a">✦　✿　✦</div>}
     <button className="modal-close" onClick={onClose} aria-label="Close" data-testid="modal-close"><X /></button>
     {completed && <div className="modal-host"><img src={character} alt="Kiosco Boricua host" /></div>}
@@ -1131,12 +1131,31 @@ function GameModal({ modal, save, t, onClose, onLanguage, onPatch, onSettings, o
       </div> :
       <p className="modal-eyebrow">¡SABOR A VICTORIA!</p>}
     <h2>{modal === 'pause' ? t.pauseTitle : modal === 'level' ? t.levelComplete : t.stageComplete}</h2>
-     {completed && <img
+     {modal === 'level' && <div className="level-umbrella-stage" data-testid="level-umbrella-animation" aria-hidden="true">
+       <span className="umbrella-trackline" />
+       {[0, 1, 2, 3, 4].map((umbrella, index) => <svg
+         className={`level-umbrella umbrella-${index + 1}`}
+         key={umbrella}
+         viewBox="0 0 100 100"
+         role="presentation"
+       >
+         <path d="M50 50 L8 50 A42 42 0 0 1 20.3 20.3 Z" fill="#ef6a51" />
+         <path d="M50 50 L20.3 20.3 A42 42 0 0 1 50 8 Z" fill="#f3c64f" />
+         <path d="M50 50 L50 8 A42 42 0 0 1 79.7 20.3 Z" fill="#55a9bc" />
+         <path d="M50 50 L79.7 20.3 A42 42 0 0 1 92 50 Z" fill="#70a95d" />
+         <path d="M8 50 A42 42 0 0 1 92 50 Q82 59 71 50 Q60 59 50 50 Q39 59 29 50 Q18 59 8 50Z" fill="none" stroke="#3c4739" strokeWidth="3" strokeLinejoin="round" />
+         <path d="M50 9V50 M8 50H92 M20 20L50 50 M80 20L50 50 M20 80L50 50 M80 80L50 50" fill="none" stroke="#fff6dc" strokeOpacity=".78" strokeWidth="2" />
+         <path d="M50 49V82 C50 91 63 91 63 83" fill="none" stroke="#604934" strokeWidth="4" strokeLinecap="round" />
+         <circle cx="50" cy="50" r="3.5" fill="#fff4ce" stroke="#604934" strokeWidth="1.5" />
+       </svg>)}
+       <span className="umbrella-sun" />
+     </div>}
+     {modal === 'stage' && <img
        className="stage-progression-art"
        src={`${ART}Stage_-_Level_Progression_1793160666367.jpeg`}
        alt="Stage progression: Stage 1 has four items, Stage 2 adds sauce, Stage 3 adds a side, and Stage 4 introduces special orders and combinations."
        data-testid="stage-progression-art"
-     />}
+      />}
     {modal === 'pause' ? <div className="pause-actions"><button className="primary-game-button" onClick={onClose} data-testid="resume-button"><Play size={18} fill="currentColor" />{t.resume}</button><button className="secondary-game-button" onClick={onGuide} data-testid="pause-instructions"><BookOpen size={17} />{GUIDE_TEXT[save.language].title}</button><button className="secondary-game-button" onClick={onSettings} data-testid="pause-settings"><Settings size={17} />{t.settings}</button><button className="secondary-game-button" onClick={onRestart} data-testid="restart-stage"><RotateCw size={17} />{t.restartStage}</button><button className="secondary-game-button" onClick={onHome} data-testid="return-home"><House size={17} />{t.returnHome}</button></div> :
       <><div className="celebration-stats"><span><b>{save.score.toLocaleString()}</b><small>PTS</small></span><span><b>{save.coins}</b><small>COINS</small></span><span><b>{save.orders}</b><small>{t.served}</small></span></div><p className="unlock-note"><Sparkles size={17} />{modal === 'level' ? `${save.level === 2 ? 'SAUCE' : 'SIDES'} ${save.language === 'es' ? 'desbloqueada' : 'unlocked'}!` : `${t.newStage} ${save.stage}`}</p><button className="primary-game-button" onClick={onContinue} data-testid="continue-button">{modal === 'level' ? (save.language === 'es' ? 'EMPEZAR NIVEL' : 'START NEXT LEVEL') : t.continue}<Play size={18} fill="currentColor" /></button></>}
     <button className="quiet-menu-link" onClick={onReset} data-testid="pause-reset">{t.reset}</button>
