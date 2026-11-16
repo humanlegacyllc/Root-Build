@@ -485,7 +485,7 @@ function newOrder(level: number): Slot[] {
   });
 }
 function orderTimeForLevel(level: number) {
-  return level === 1 ? 40 : Math.max(25, 36 - level);
+  return level === 1 ? 50 : Math.max(25, 36 - level);
 }
 function loadSave(): Save {
   try {

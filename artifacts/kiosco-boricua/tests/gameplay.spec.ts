@@ -80,7 +80,7 @@ test('Back End adds the expanded supply catalog to existing saves and supports p
   await expect(page.getByTestId('stock-quantity-oil')).toContainText('20');
 });
 
-test('a fresh Level 1 order starts with 40 seconds', async ({ page }) => {
+test('a fresh Level 1 order starts with 50 seconds', async ({ page }) => {
   await page.setViewportSize({ width: 844, height: 390 });
   await page.addInitScript(({ save, session }) => {
     localStorage.setItem('kiosco-boricua-save-v1', JSON.stringify(save));
@@ -93,7 +93,7 @@ test('a fresh Level 1 order starts with 40 seconds', async ({ page }) => {
   await page.goto('/');
   await page.getByTestId('play-button').tap();
 
-  await expect(page.getByTestId('order-timer')).toContainText('00:40');
+  await expect(page.getByTestId('order-timer')).toContainText('00:50');
 });
 
 test('level completion celebrates with spinning umbrellas and Continue starts the next level', async ({ page }) => {
