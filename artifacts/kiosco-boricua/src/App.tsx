@@ -484,8 +484,18 @@ function newOrder(level: number): Slot[] {
     return { category, foodId: items[Math.floor(Math.random() * items.length)].id };
   });
 }
-function orderTimeForLevel(level: number) {
-  return level === 1 ? 50 : Math.max(25, 36 - level);
+function orderTimeForLevel(level: number, stage: number) {
+  if (level === 1) {
+    if (stage === 1) return 60;
+    if (stage === 2) return 55;
+    return 50;
+  }
+  return Math.max(25, 36 - level);
+}
+function formatOrderTime(seconds: number) {
+  const minutes = Math.floor(seconds / 60);
+  const remainingSeconds = seconds % 60;
+  return `${String(minutes).padStart(2, '0')}:${String(remainingSeconds).padStart(2, '0')}`;
 }
 function loadSave(): Save {
   try {
@@ -527,7 +537,7 @@ function App() {
   const [room, setRoom] = useState<'front' | 'back'>(session.room || 'front');
   const [order, setOrder] = useState<Slot[]>(session.order || newOrder(loadSave().level));
   const [placed, setPlaced] = useState<Record<number, boolean>>(session.placed || {});
-  const [timeLeft, setTimeLeft] = useState(() => session.timeLeft ?? orderTimeForLevel(save.level));
+  const [timeLeft, setTimeLeft] = useState(() => session.timeLeft ?? orderTimeForLevel(save.level, save.stage));
   const [paused, setPaused] = useState(false);
   const [modal, setModal] = useState<'settings' | 'instructions' | 'pause' | 'stage' | 'level' | null>(null);
   const [alert, setAlert] = useState(session.alert || false);
@@ -707,7 +717,7 @@ function App() {
     }
     setToast(t.lost);
     const retry = window.setTimeout(() => {
-      setOrder(newOrder(save.level)); setPlaced({}); setTimeLeft(orderTimeForLevel(save.level)); setToast('');
+      setOrder(newOrder(save.level)); setPlaced({}); setTimeLeft(orderTimeForLevel(save.level, save.stage)); setToast('');
     }, 1250);
     return () => window.clearTimeout(retry);
   }, [timeLeft, portraitMode, room, screen, paused, modal, celebrating, save.level, t.lost, save.sound]);
@@ -781,7 +791,7 @@ function App() {
       successAudio.currentTime = 0;
       void successAudio.play().catch(() => {});
     }
-  const speed = Math.round((timeLeft / (orderTimeForLevel(save.level) + 1)) * CONFIG.maxSpeedBonus);
+  const speed = Math.round((timeLeft / (orderTimeForLevel(save.level, save.stage) + 1)) * CONFIG.maxSpeedBonus);
     const points = CONFIG.basePoints + speed;
     const useBySupply = new Map<string, number>();
     order.forEach((slot) => {
@@ -803,7 +813,7 @@ function App() {
       setToast('');
       if (doneLevel) setModal('level');
       else if (doneStage) setModal('stage');
-      else { setOrder(newOrder(save.level)); setPlaced({}); setTimeLeft(orderTimeForLevel(save.level)); setCompletionAwarded(false); }
+      else { setOrder(newOrder(save.level)); setPlaced({}); setTimeLeft(orderTimeForLevel(save.level, save.stage)); setCompletionAwarded(false); }
       setCelebrating(false);
     }, 1050);
   };
@@ -822,7 +832,7 @@ function App() {
       missedOrderSoundedRef.current = false;
       setOrder(newOrder(save.level));
       setPlaced({});
-      setTimeLeft(orderTimeForLevel(save.level));
+      setTimeLeft(orderTimeForLevel(save.level, save.stage));
       setCompletionAwarded(false);
     }
     setScreen('game'); setModal(null); setPaused(false);
@@ -851,7 +861,7 @@ function App() {
     patchSave({ stageOrders: 0 });
     setOrder(newOrder(save.level));
     setPlaced({});
-    setTimeLeft(orderTimeForLevel(save.level));
+    setTimeLeft(orderTimeForLevel(save.level, save.stage));
     setCompletionAwarded(false);
     setRoom('front');
     setToast('');
@@ -984,7 +994,7 @@ function App() {
       <button className="hud-back" onClick={() => setModal('pause')} data-testid="home-menu-button"><ChevronLeft size={18} /><span>KIOSCO<br />BORICUA</span></button>
       <div className="room-heading"><span className="room-title" data-testid="room-title">{room === 'front' ? t.front : t.back}</span><span>{room === 'front' ? t.frontSub : t.backSub}</span></div>
       <div className="hud-metrics">
-        {room === 'front' && <div className={`timer-chip ${timeLeft < 10 ? 'urgent' : ''}`} data-testid="order-timer"><span className="timer-clock">◷</span><strong>00:{String(timeLeft).padStart(2, '0')}</strong></div>}
+        {room === 'front' && <div className={`timer-chip ${timeLeft < 10 ? 'urgent' : ''}`} data-testid="order-timer"><span className="timer-clock">◷</span><strong>{formatOrderTime(timeLeft)}</strong></div>}
         <div className="metric-chip score-chip"><span>★</span><small>PTS</small><strong data-testid="score-value">{save.score.toLocaleString()}</strong></div>
         <div className="metric-chip coin-chip"><Coins size={18} /><small>{t.coins}</small><strong data-testid="coin-value">{save.coins}</strong></div>
         {room === 'front' && <div className="level-chip"><span>LV</span><strong data-testid="level-value">{save.level}</strong></div>}
@@ -1074,7 +1084,7 @@ function App() {
     </section>}
     {dragItem && <div ref={dragGhostRef} className="drag-ghost" style={{ left: 0, top: 0, transform: `translate3d(${dragPointRef.current.x}px, ${dragPointRef.current.y}px, 0) translate(-50%, -65%) scale(1.15)` }}><FoodIcon food={FOOD.find((f) => f.id === dragItem)!} /></div>}
     {toast && <div className="game-toast" data-testid="game-toast"><Sparkles size={19} />{toast}</div>}
-    {modal && <GameModal modal={modal} save={save} t={t} onClose={resume} onLanguage={selectLanguage} onPatch={patchSave} onSettings={openSettings} onGuide={() => setModal('instructions')} onRestart={restartStage} onHome={returnHome} onReset={() => { if (window.confirm(t.resetConfirm)) { localStorage.removeItem('kiosco-boricua-save-v1'); localStorage.removeItem('kiosco-boricua-session-v1'); setSave({ ...DEFAULT, inventory: INITIAL_SUPPLIES.map((s) => ({ ...s })) }); setModal(null); setScreen('home'); } }} onContinue={() => { setModal(null); setOrder(newOrder(save.level)); setPlaced({}); setTimeLeft(orderTimeForLevel(save.level)); setCompletionAwarded(false); }} />}
+    {modal && <GameModal modal={modal} save={save} t={t} onClose={resume} onLanguage={selectLanguage} onPatch={patchSave} onSettings={openSettings} onGuide={() => setModal('instructions')} onRestart={restartStage} onHome={returnHome} onReset={() => { if (window.confirm(t.resetConfirm)) { localStorage.removeItem('kiosco-boricua-save-v1'); localStorage.removeItem('kiosco-boricua-session-v1'); setSave({ ...DEFAULT, inventory: INITIAL_SUPPLIES.map((s) => ({ ...s })) }); setModal(null); setScreen('home'); } }} onContinue={() => { setModal(null); setOrder(newOrder(save.level)); setPlaced({}); setTimeLeft(orderTimeForLevel(save.level, save.stage)); setCompletionAwarded(false); }} />}
     {portraitMode && <div className="rotate-overlay" data-testid="rotate-overlay" role="alertdialog" aria-modal="true" aria-live="assertive">
       <div className="rotate-notice">
         <span className="rotate-device-icon"><RotateCw size={30} /></span>
