@@ -1436,7 +1436,7 @@
 .room-front .front-scene { background-color: #245b85; }
 .room-front .front-scene::before {
   z-index: 0; inset: -16px; display: block; opacity: .58;
-  background: url('/game-art/front-end-background.webp?v=1') center / cover no-repeat;
+   background: url('/game-art/soul-food-welcome-counter.png?v=2') center / cover no-repeat;
   filter: blur(14px) brightness(.56);
   clip-path: none;
 }
