@@ -27,7 +27,7 @@ const initialSession = {
   order: [
     { category: 'starch', foodId: 'southern-fried-chicken' },
     { category: 'fried', foodId: 'level1-sides-french-fries' },
-    { category: 'drink', foodId: 'parcha' },
+    { category: 'drink', foodId: 'southern-sweet-tea' },
   ],
   placed: {},
   timeLeft: 40,
@@ -47,6 +47,28 @@ const sideFoodIds = [
   'cheese-grits', 'sweet-potato-casserole', 'cornbread-dressing', 'southern-baked-beans', 'succotash',
   'squash-casserole', 'rice-field-peas', 'southern-hoe-cakes', 'chicken-dumplings',
 ];
+const drinkFoodLabels = [
+  ['southern-sweet-tea', 'Southern Sweet Tea'],
+  ['fresh-lemonade', 'Fresh Lemonade'],
+  ['strawberry-lemonade', 'Strawberry Lemonade'],
+  ['peach-sweet-tea', 'Peach Sweet Tea'],
+  ['half-tea-half-lemonade', 'Half Tea / Half Lemonade'],
+  ['southern-fruit-punch', 'Southern Fruit Punch'],
+  ['traditional-red-drink', 'Traditional Red Drink'],
+  ['cherry-kool-aid', 'Cherry Kool-Aid'],
+  ['grape-kool-aid', 'Grape Kool-Aid'],
+  ['orange-soda', 'Orange Soda'],
+  ['grape-soda', 'Grape Soda'],
+  ['strawberry-soda', 'Strawberry Soda'],
+  ['root-beer', 'Root Beer'],
+  ['cream-soda', 'Cream Soda'],
+  ['ginger-ale', 'Ginger Ale'],
+  ['southern-sun-tea', 'Southern Sun Tea'],
+  ['watermelon-lemonade', 'Watermelon Lemonade'],
+  ['iced-hibiscus-tea', 'Iced Hibiscus Tea'],
+  ['southern-buttermilk', 'Southern Buttermilk'],
+  ['hot-coffee', 'Hot Coffee'],
+] as const;
 const sauceFoodIds = [
   'southern-brown-gravy', 'country-white-gravy', 'sausage-gravy', 'onion-gravy', 'giblet-gravy',
   'southern-hot-sauce', 'pepper-vinegar-sauce', 'sweet-bbq-sauce', 'smoky-bbq-sauce', 'spicy-bbq-sauce',
@@ -77,6 +99,7 @@ const dessertFoodLabels = [
   ['strawberry-shortcake', 'Strawberry Shortcake'],
 ] as const;
 const dessertFoodIds = dessertFoodLabels.map(([id]) => id);
+const drinkFoodIds = drinkFoodLabels.map(([id]) => id);
 
 test('Back End adds the expanded supply catalog to existing saves and supports purchases', async ({ page }) => {
   await page.setViewportSize({ width: 844, height: 390 });
@@ -89,7 +112,7 @@ test('Back End adds the expanded supply catalog to existing saves and supports p
   await page.getByTestId('back-end-button').click();
 
   const supplyRows = page.locator('.supply-row');
-  await expect(supplyRows).toHaveCount(49);
+  await expect(supplyRows).toHaveCount(53);
   await expect(page.getByTestId('stock-quantity-rice')).toContainText('18');
   const addedSupplies = [
     ['oil', 'Oil'], ['lard', 'Lard'], ['banana-leaf', 'Banana Leaf'],
@@ -99,7 +122,8 @@ test('Back End adds the expanded supply catalog to existing saves and supports p
     ['red-peppers', 'Red Peppers'], ['bell-peppers', 'Bell Peppers'],
     ['beef', 'Beef'], ['chicken', 'Chicken'], ['turkey', 'Turkey'], ['seafood', 'Seafood'],
     ['vegetables', 'Fresh vegetables'], ['beans', 'Dry beans'], ['vinegar', 'Vinegar'],
-    ['mustard', 'Mustard'], ['honey', 'Honey'], ['pork-meat', 'Pork'],
+    ['mustard', 'Mustard'], ['honey', 'Honey'], ['tea', 'Tea Leaves'],
+    ['drink-mix', 'Drink Mix'], ['soda', 'Bottled Soda'], ['coffee', 'Coffee'], ['pork-meat', 'Pork'],
     ['yuca', 'Yuca'], ['potatoes', 'Potatoes'], ['flour', 'Flour'],
     ['condensed-milk', 'Condensed Milk'], ['malta', 'Malta'],
     ['kola-champagne', 'Kola Champagne'], ['recao', 'Recao'],
@@ -128,7 +152,7 @@ test('saved orders using removed dishes recover into the updated menu', async ({
       { category: 'starch', foodId: 'arroz' },
       { category: 'fried', foodId: 'carne' },
       { category: 'side', foodId: 'aguacate' },
-      ...initialSession.order.slice(3),
+      { category: 'drink', foodId: 'parcha' },
     ],
     placed: { 0: true },
   };
@@ -261,7 +285,7 @@ test('level completion celebrates with spinning umbrellas and Continue starts th
   await page.goto('/');
   await page.getByTestId('play-button').tap();
 
-  for (const [foodId, slot] of [['southern-fried-chicken', 0], ['level1-sides-french-fries', 1], ['parcha', 2]] as const) {
+  for (const [foodId, slot] of [['southern-fried-chicken', 0], ['level1-sides-french-fries', 1], ['southern-sweet-tea', 2]] as const) {
     const food = page.getByTestId(`food-${foodId}`);
     await food.scrollIntoViewIfNeeded();
     await food.locator('.food-art').tap();
@@ -304,7 +328,7 @@ test('serving dishes consumes their mapped ingredients and disables dishes when 
     order: [
       { category: 'starch', foodId: 'southern-fried-chicken' },
       { category: 'fried', foodId: 'level1-sides-french-fries' },
-      { category: 'drink', foodId: 'kolachampagne' },
+      { category: 'drink', foodId: 'orange-soda' },
       { category: 'sauce', foodId: 'southern-brown-gravy' },
       { category: 'dessert', foodId: 'banana-pudding' },
     ],
@@ -319,7 +343,7 @@ test('serving dishes consumes their mapped ingredients and disables dishes when 
   for (const [, foodId, slot] of [
     ['starch', 'southern-fried-chicken', 0],
     ['fried', 'level1-sides-french-fries', 1],
-    ['drink', 'kolachampagne', 2],
+    ['drink', 'orange-soda', 2],
     ['sauce', 'southern-brown-gravy', 3],
     ['dessert', 'banana-pudding', 4],
   ] as const) {
@@ -338,7 +362,7 @@ test('serving dishes consumes their mapped ingredients and disables dishes when 
   await expect.poll(() => savedQuantity('chicken')).toBe(0);
   await expect.poll(() => savedQuantity('potatoes')).toBe(0);
   await expect.poll(() => savedQuantity('beef')).toBe(0);
-  await expect.poll(() => savedQuantity('kola-champagne')).toBe(9);
+  await expect.poll(() => savedQuantity('soda')).toBe(11);
   await expect.poll(() => savedQuantity('condensed-milk')).toBe(7);
   await expect.poll(() => savedQuantity('vanilla-extract')).toBe(7);
   await expect.poll(() => savedQuantity('sugar')).toBe(9);
@@ -424,7 +448,7 @@ test('phone players get a landscape notice in portrait and can play after rotati
     order: [
       { category: 'starch', foodId: 'southern-fried-chicken' },
       { category: 'fried', foodId: 'level1-sides-french-fries' },
-      { category: 'drink', foodId: 'parcha' },
+      { category: 'drink', foodId: 'southern-sweet-tea' },
       { category: 'sauce', foodId: 'southern-brown-gravy' },
       { category: 'dessert', foodId: 'banana-pudding' },
     ],
@@ -482,7 +506,7 @@ test('phone players get a landscape notice in portrait and can play after rotati
 
   for (const [food, index] of [
     ['level1-sides-french-fries', 1],
-    ['parcha', 2],
+    ['southern-sweet-tea', 2],
     ['southern-brown-gravy', 3],
     ['banana-pudding', 4],
   ] as const) {
@@ -670,7 +694,7 @@ test('touch orders, timer, and progress survive reloads', async ({ page }) => {
 
   for (const [foodId, slot] of [
     ['level1-sides-french-fries', 1],
-    ['parcha', 2],
+    ['southern-sweet-tea', 2],
   ] as const) {
     await page.getByTestId(`food-${foodId}`).scrollIntoViewIfNeeded();
     await page.getByTestId(`food-${foodId}`).locator('.food-art').tap();
@@ -743,7 +767,7 @@ test('food drag reaches its order slot and clears on pointer cancellation', asyn
   await page.mouse.up();
 });
 
-test('all 155 foods are scrollable and the category images load', async ({ page }) => {
+test('all 151 foods are scrollable and the category images load', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 720 });
   await page.addInitScript((save) => {
     localStorage.setItem('kiosco-boricua-save-v1', JSON.stringify(save));
@@ -758,16 +782,20 @@ test('all 155 foods are scrollable and the category images load', async ({ page 
     image.complete && image.naturalWidth > 0,
   )).toBe(true);
   await expect(frontBackground).toHaveCSS('object-fit', 'contain');
-  await expect(page.locator('[data-testid="food-menu"] .food-card')).toHaveCount(155);
+  await expect(page.locator('[data-testid="food-menu"] .food-card')).toHaveCount(151);
+  expect(drinkFoodIds).toHaveLength(20);
+  expect(new Set(drinkFoodIds).size).toBe(20);
+  expect(dessertFoodIds).toHaveLength(20);
+  expect(new Set(dessertFoodIds).size).toBe(20);
   expect(sideFoodIds).toHaveLength(40);
   await expect(page.locator('[data-testid="category-starch"] .food-card')).toHaveCount(35);
   await expect(page.locator('[data-testid="category-starch"] .food-image img')).toHaveCount(35);
   await expect(page.locator('[data-testid="category-starch"] h3')).toContainText('PROTEINS');
   await expect(page.locator('[data-testid="category-fried"] .food-card')).toHaveCount(40);
   await expect(page.locator('[data-testid="category-fried"] h3')).toContainText('SIDES');
-  await expect(page.locator('[data-testid="category-drink"] .food-card')).toHaveCount(24);
+  await expect(page.locator('[data-testid="category-drink"] .food-card')).toHaveCount(20);
   const drinkImages = page.locator('[data-testid="category-drink"] .food-image img');
-  await expect(drinkImages).toHaveCount(24);
+  await expect(drinkImages).toHaveCount(20);
   await expect(page.locator('[data-testid="category-dessert"] .food-card')).toHaveCount(20);
   const dessertImages = page.locator('[data-testid="category-dessert"] .food-image img');
   await expect(dessertImages).toHaveCount(20);
@@ -799,8 +827,10 @@ test('all 155 foods are scrollable and the category images load', async ({ page 
     await expect(dessertCard).toContainText(dessertName);
     await expect(dessertCard.locator('.food-image img')).toHaveCount(1);
   }
-  for (const drinkId of ['parcha', 'pina', 'malta', 'mango', 'tamarindo', 'kolachampagne', 'limonadarosada', 'pinacolada', 'refresco']) {
-    await expect(page.locator(`[data-testid="food-${drinkId}"] .food-image img`)).toHaveCount(1);
+  for (const [drinkId, drinkName] of drinkFoodLabels) {
+    const drinkCard = page.getByTestId(`food-${drinkId}`);
+    await expect(drinkCard).toContainText(drinkName);
+    await expect(drinkCard.locator('.food-image img')).toHaveCount(1);
   }
   const friedImages = page.locator('[data-testid="category-fried"] .food-image img');
   await expect(friedImages).toHaveCount(40);
