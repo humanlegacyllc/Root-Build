@@ -21,8 +21,8 @@ Nested menu scrollers must permit horizontal gestures to reach the outer tray wh
 
 **How to apply:** verify actual swipes over cards in both directions. Only expect horizontal movement when the columns actually overflow; at wider sizes all starting categories can fit.
 
-Level 1's second category is the 40-dish Sides menu, replacing Fried Items; the Level 3 Sides category uses the same 40 dishes. The 35-dish Proteins catalog remains available from Level 1.
+Level 1 has three columns: 35 Proteins, 40 Sides (replacing Fried Items), and Drinks. Level 2 adds 20 Sauces as the fourth column; Level 3 adds Desserts as the fifth column. Do not duplicate Sides in later levels.
 
-**Why:** the user specified both the 35-item Proteins menu and the same 40-item Sides list in the Level 1 second column and Level 3 Sides category.
+**Why:** the user clarified that Level 1 has only Proteins, Sides, and Drinks; Sauces unlock at Level 2 and Desserts at Level 3.
 
-**How to apply:** preserve all 35 Proteins and 40 Sides choices in their menus, including on mobile, and migrate saved orders that reference removed dishes.
+**How to apply:** preserve the 35 Proteins, 40 Sides, and 20 Sauces with matching illustrations. Migrate saved orders that reference removed or level-locked categories.
