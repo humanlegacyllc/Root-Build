@@ -9,6 +9,64 @@ type Save = { score: number; highScore: number; coins: number; orders: number; s
 
 const ART = '/game-art/';
 const character = `${ART}Main_character_1793160666366.png`;
+type SideDish = { id: string; en: string; supply: string; extras: string[] };
+const SIDE_DISHES: SideDish[] = [
+  { id: 'baked-macaroni-cheese', en: 'Baked Macaroni & Cheese', supply: 'dairy', extras: ['flour', 'salt'] },
+  { id: 'collard-greens', en: 'Collard Greens', supply: 'vegetables', extras: ['pork-meat', 'onions', 'garlic'] },
+  { id: 'mustard-greens', en: 'Mustard Greens', supply: 'vegetables', extras: ['pork-meat', 'onions', 'garlic'] },
+  { id: 'turnip-greens', en: 'Turnip Greens', supply: 'vegetables', extras: ['pork-meat', 'onions'] },
+  { id: 'candied-yams', en: 'Candied Yams', supply: 'potatoes', extras: ['sugar', 'dairy', 'seasoning'] },
+  { id: 'black-eyed-peas', en: 'Black-Eyed Peas', supply: 'pigeon-peas', extras: ['pork-meat', 'onions', 'seasoning'] },
+  { id: 'butter-beans', en: 'Butter Beans', supply: 'beans', extras: ['pork-meat', 'onions', 'seasoning'] },
+  { id: 'lima-beans', en: 'Lima Beans', supply: 'beans', extras: ['pork-meat', 'onions', 'seasoning'] },
+  { id: 'pinto-beans', en: 'Pinto Beans', supply: 'beans', extras: ['pork-meat', 'onions', 'seasoning'] },
+  { id: 'red-beans-rice', en: 'Red Beans & Rice', supply: 'rice', extras: ['red-kidney-beans', 'onions', 'garlic'] },
+  { id: 'white-rice', en: 'White Rice', supply: 'rice', extras: ['salt'] },
+  { id: 'rice-brown-gravy', en: 'Rice with Brown Gravy', supply: 'rice', extras: ['beef', 'flour', 'onions'] },
+  { id: 'southern-cornbread', en: 'Southern Cornbread', supply: 'corn', extras: ['flour', 'dairy', 'salt'] },
+  { id: 'hot-water-cornbread', en: 'Hot Water Cornbread', supply: 'corn', extras: ['flour', 'oil', 'salt'] },
+  { id: 'buttermilk-biscuits', en: 'Buttermilk Biscuits', supply: 'flour', extras: ['dairy', 'salt'] },
+  { id: 'hush-puppies', en: 'Hush Puppies', supply: 'corn', extras: ['flour', 'onions', 'oil'] },
+  { id: 'fried-okra', en: 'Fried Okra', supply: 'vegetables', extras: ['flour', 'oil', 'seasoning'] },
+  { id: 'fried-green-tomatoes', en: 'Fried Green Tomatoes', supply: 'vegetables', extras: ['flour', 'oil', 'seasoning'] },
+  { id: 'southern-cabbage', en: 'Southern Cabbage', supply: 'vegetables', extras: ['pork-meat', 'onions', 'seasoning'] },
+  { id: 'fried-cabbage-bacon', en: 'Fried Cabbage with Bacon', supply: 'vegetables', extras: ['pork-meat', 'oil', 'onions'] },
+  { id: 'green-beans-smoked-turkey', en: 'Green Beans with Smoked Turkey', supply: 'vegetables', extras: ['turkey', 'onions', 'seasoning'] },
+  { id: 'southern-potato-salad', en: 'Southern Potato Salad', supply: 'potatoes', extras: ['dairy', 'onions', 'seasoning'] },
+  { id: 'creamy-coleslaw', en: 'Creamy Coleslaw', supply: 'vegetables', extras: ['dairy', 'sugar', 'seasoning'] },
+  { id: 'deviled-eggs', en: 'Deviled Eggs', supply: 'dairy', extras: ['seasoning', 'salt'] },
+  { id: 'mashed-potatoes', en: 'Mashed Potatoes', supply: 'potatoes', extras: ['dairy', 'salt'] },
+  { id: 'french-fries', en: 'French Fries', supply: 'potatoes', extras: ['oil', 'salt'] },
+  { id: 'sweet-potato-fries', en: 'Sweet Potato Fries', supply: 'potatoes', extras: ['oil', 'sugar'] },
+  { id: 'southern-corn-pudding', en: 'Southern Corn Pudding', supply: 'corn', extras: ['dairy', 'flour', 'sugar'] },
+  { id: 'buttered-corn-cob', en: 'Buttered Corn on the Cob', supply: 'corn', extras: ['dairy', 'salt'] },
+  { id: 'creamed-corn', en: 'Creamed Corn', supply: 'corn', extras: ['dairy', 'sugar', 'salt'] },
+  { id: 'southern-grits', en: 'Southern Grits', supply: 'corn', extras: ['dairy', 'salt'] },
+  { id: 'cheese-grits', en: 'Cheese Grits', supply: 'corn', extras: ['dairy', 'salt'] },
+  { id: 'sweet-potato-casserole', en: 'Sweet Potato Casserole', supply: 'potatoes', extras: ['dairy', 'sugar', 'seasoning'] },
+  { id: 'cornbread-dressing', en: 'Cornbread Dressing', supply: 'corn', extras: ['flour', 'onions', 'seasoning'] },
+  { id: 'southern-baked-beans', en: 'Southern Baked Beans', supply: 'beans', extras: ['pork-meat', 'sugar', 'onions'] },
+  { id: 'succotash', en: 'Succotash', supply: 'beans', extras: ['corn', 'vegetables', 'seasoning'] },
+  { id: 'squash-casserole', en: 'Squash Casserole', supply: 'vegetables', extras: ['dairy', 'flour', 'seasoning'] },
+  { id: 'rice-field-peas', en: 'Rice and Field Peas', supply: 'rice', extras: ['pigeon-peas', 'onions', 'seasoning'] },
+  { id: 'southern-hoe-cakes', en: 'Southern Hoe Cakes', supply: 'corn', extras: ['flour', 'oil', 'salt'] },
+  { id: 'chicken-dumplings', en: 'Chicken and Dumplings', supply: 'chicken', extras: ['flour', 'dairy', 'vegetables'] },
+];
+const buildSideFoods = (version: 'level1' | 'level3', category: 'fried' | 'side'): Food[] =>
+  SIDE_DISHES.map((dish) => ({
+    id: `${version}-sides-${dish.id}`,
+    es: dish.en,
+    en: dish.en,
+    category,
+    icon: 'bowl',
+    supply: dish.supply,
+  }));
+const sideFoodExtraSupplies: Record<string, string[]> = Object.fromEntries(
+  SIDE_DISHES.flatMap((dish) => [
+    [`level1-sides-${dish.id}`, dish.extras],
+    [`level3-sides-${dish.id}`, dish.extras],
+  ]),
+);
 const FOOD: Food[] = [
   { id: 'southern-fried-chicken', es: 'Southern Fried Chicken', en: 'Southern Fried Chicken', category: 'starch', icon: 'meat', supply: 'chicken' },
   { id: 'smothered-chicken', es: 'Smothered Chicken', en: 'Smothered Chicken', category: 'starch', icon: 'meat', supply: 'chicken' },
@@ -45,28 +103,7 @@ const FOOD: Food[] = [
   { id: 'shrimp-creole', es: 'Shrimp Creole', en: 'Shrimp Creole', category: 'starch', icon: 'meat', supply: 'seafood' },
   { id: 'smothered-catfish', es: 'Smothered Catfish', en: 'Smothered Catfish', category: 'starch', icon: 'meat', supply: 'seafood' },
   { id: 'southern-fried-chicken-tenders', es: 'Southern Fried Chicken Tenders', en: 'Southern Fried Chicken Tenders', category: 'starch', icon: 'meat', supply: 'chicken' },
-  { id: 'bistec', es: 'Bistec Frito', en: 'Fried Steak', category: 'fried', icon: 'meat', supply: 'pork' },
-  { id: 'albondigas', es: 'Albóndigas Fritas', en: 'Fried Meatballs', category: 'fried', icon: 'meat', supply: 'pork' },
-  { id: 'alitas', es: 'Alitas Fritas', en: 'Fried Chicken Wings', category: 'fried', icon: 'meat', supply: 'pork' },
-  { id: 'carne', es: 'Carne Frita', en: 'Fried Pork', category: 'fried', icon: 'meat', supply: 'pork' },
-  { id: 'chuletas', es: 'Chuletas Fritas', en: 'Fried Pork Chops', category: 'fried', icon: 'meat', supply: 'pork' },
-  { id: 'costillas', es: 'Costillas Fritas', en: 'Fried Pork Ribs', category: 'fried', icon: 'meat', supply: 'pork' },
-  { id: 'jamonilla', es: 'Jamonilla Frita', en: 'Fried Jamonilla', category: 'fried', icon: 'meat', supply: 'pork' },
-  { id: 'croquetasjamon', es: 'Croquetas de Jamón', en: 'Ham Croquettes', category: 'fried', icon: 'meat', supply: 'pork' },
-  { id: 'longaniza', es: 'Longaniza', en: 'Longaniza', category: 'fried', icon: 'meat', supply: 'pork' },
-  { id: 'morcilla', es: 'Morcilla', en: 'Blood Sausage', category: 'fried', icon: 'meat', supply: 'pork' },
-  { id: 'orejas', es: 'Orejas de Cerdo', en: 'Pork Ears', category: 'fried', icon: 'meat', supply: 'pork' },
-  { id: 'patitas', es: 'Patitas de Cerdo', en: 'Pork Trotters', category: 'fried', icon: 'meat', supply: 'pork' },
-  { id: 'pechuga', es: 'Pechuga Frita', en: 'Fried Chicken Breast', category: 'fried', icon: 'meat', supply: 'pork' },
-  { id: 'pinchoscerdo', es: 'Pinchos de Cerdo', en: 'Pork Skewers', category: 'fried', icon: 'meat', supply: 'pork' },
-  { id: 'pinchosres', es: 'Pinchos de Res', en: 'Beef Skewers', category: 'fried', icon: 'meat', supply: 'pork' },
-  { id: 'pinchospollo', es: 'Pinchos de Pollo', en: 'Chicken Skewers', category: 'fried', icon: 'meat', supply: 'pork' },
-  { id: 'pollo', es: 'Pollo Frito', en: 'Fried Chicken', category: 'fried', icon: 'meat', supply: 'pork' },
-  { id: 'chicharronespollo', es: 'Chicharrones de Pollo', en: 'Chicken Cracklings', category: 'fried', icon: 'meat', supply: 'pork' },
-  { id: 'quipes', es: 'Quipes', en: 'Quipes', category: 'fried', icon: 'meat', supply: 'pork' },
-  { id: 'salchichon', es: 'Salchichón Frito', en: 'Fried Salchichón', category: 'fried', icon: 'meat', supply: 'pork' },
-  { id: 'chicharron', es: 'Chicharrón', en: 'Pork Cracklings', category: 'fried', icon: 'meat', supply: 'pork' },
-  { id: 'trocitospollo', es: 'Trocitos de Pollo', en: 'Fried Chicken Bites', category: 'fried', icon: 'meat', supply: 'pork' },
+  ...buildSideFoods('level1', 'fried'),
   { id: 'parcha', es: 'Jugo de Parcha', en: 'Passion Fruit Juice', category: 'drink', icon: 'juice', supply: 'fruit' },
   { id: 'coco', es: 'Agua de Coco', en: 'Coconut Water', category: 'drink', icon: 'coconut', supply: 'fruit' },
   { id: 'pina', es: 'Jugo de Piña', en: 'Pineapple Juice', category: 'drink', icon: 'juice', supply: 'fruit' },
@@ -124,14 +161,7 @@ const FOOD: Food[] = [
   { id: 'piquedepina', es: 'Pique de Piña', en: 'Pineapple Hot Sauce', category: 'sauce', icon: 'soup', supply: 'seasoning' },
   { id: 'salsacriolla', es: 'Salsa Criolla', en: 'Creole Sauce', category: 'sauce', icon: 'soup', supply: 'seasoning' },
   { id: 'salsadecuajito', es: 'Salsa de Cuajito', en: 'Cuajito Sauce', category: 'sauce', icon: 'soup', supply: 'seasoning' },
-  { id: 'ensalada', es: 'Ensalada de Coditos', en: 'Macaroni Salad', category: 'side', icon: 'bowl', supply: 'dairy' },
-  { id: 'habichuelas', es: 'Habichuelas Guisadas', en: 'Stewed Beans', category: 'side', icon: 'soup', supply: 'rice' },
-  { id: 'aguacate', es: 'Aguacate', en: 'Avocado', category: 'side', icon: 'bowl', supply: 'fruit' },
-  { id: 'ensaladaaguacate', es: 'Ensalada de Aguacate', en: 'Avocado Salad', category: 'side', icon: 'bowl', supply: 'fruit' },
-  { id: 'ensaladapapa', es: 'Ensalada de Papa', en: 'Potato Salad', category: 'side', icon: 'bowl', supply: 'dairy' },
-  { id: 'ensaladapulpo', es: 'Ensalada de Pulpo', en: 'Octopus Salad', category: 'side', icon: 'bowl', supply: 'fruit' },
-  { id: 'gandules', es: 'Gandules Guisados', en: 'Stewed Pigeon Peas', category: 'side', icon: 'soup', supply: 'rice' },
-  { id: 'garbanzos', es: 'Garbanzos Guisados', en: 'Stewed Chickpeas', category: 'side', icon: 'soup', supply: 'rice' },
+  ...buildSideFoods('level3', 'side'),
   { id: 'arrozamarillo', es: 'Arroz Amarillo', en: 'Yellow Rice', category: 'alacarte', icon: 'rice', supply: 'rice' },
   { id: 'arrozblancoalacarte', es: 'Arroz Blanco', en: 'White Rice', category: 'alacarte', icon: 'rice', supply: 'rice' },
   { id: 'cebollas', es: 'Cebollas', en: 'Onions', category: 'alacarte', icon: 'bowl', supply: 'fruit' },
@@ -150,6 +180,7 @@ const FOOD: Food[] = [
   { id: 'tomatelechuga', es: 'Tomate y Lechuga', en: 'Tomato and Lettuce', category: 'alacarte', icon: 'bowl', supply: 'fruit' },
 ];
 const FOOD_EXTRA_SUPPLIES: Record<string, string[]> = {
+  ...sideFoodExtraSupplies,
   'southern-fried-chicken': ['oil', 'flour', 'seasoning'],
   'smothered-chicken': ['onions', 'garlic', 'flour'],
   'bbq-chicken': ['sugar', 'red-peppers'],
@@ -285,9 +316,9 @@ const FOOD_EXTRA_SUPPLIES: Record<string, string[]> = {
 };
 const PACKAGING_SUPPLIES = ['plates', 'cups', 'utensils', 'napkins'] as const;
 const CATEGORY: Record<Category, { es: string; en: string; color: string }> = {
-  starch: { es: 'Proteins', en: 'PROTEINS', color: 'yellow' }, fried: { es: 'Fritura', en: 'Fried Item', color: 'coral' },
+  starch: { es: 'Proteins', en: 'PROTEINS', color: 'yellow' }, fried: { es: 'Sides', en: 'SIDES', color: 'orange' },
   drink: { es: 'Bebida', en: 'Drink', color: 'blue' }, dessert: { es: 'Postre', en: 'Dessert', color: 'pink' },
-  sauce: { es: 'Salsas', en: 'Sauces', color: 'green' }, side: { es: 'Acompañantes', en: 'Sides', color: 'orange' },
+  sauce: { es: 'Salsas', en: 'Sauces', color: 'green' }, side: { es: 'Sides', en: 'SIDES', color: 'orange' },
   alacarte: { es: 'A la carta', en: 'A la carte', color: 'black' },
 };
 const INITIAL_SUPPLIES: Supply[] = [
@@ -312,6 +343,8 @@ const INITIAL_SUPPLIES: Supply[] = [
   { id: 'chicken', es: 'Pollo', en: 'Chicken', icon: '✦', qty: 8, max: 24, cost: 10, pack: 8 },
   { id: 'turkey', es: 'Turkey', en: 'Turkey', icon: '✦', qty: 8, max: 24, cost: 11, pack: 8 },
   { id: 'seafood', es: 'Seafood', en: 'Seafood', icon: '✦', qty: 8, max: 24, cost: 12, pack: 8 },
+  { id: 'vegetables', es: 'Vegetables', en: 'Fresh vegetables', icon: '✿', qty: 12, max: 30, cost: 7, pack: 10 },
+  { id: 'beans', es: 'Dry beans', en: 'Dry beans', icon: '◉', qty: 12, max: 30, cost: 6, pack: 10 },
   { id: 'pork-meat', es: 'Cerdo', en: 'Pork', icon: '✦', qty: 8, max: 24, cost: 11, pack: 8 },
   { id: 'yuca', es: 'Yuca', en: 'Yuca', icon: '⌁', qty: 10, max: 30, cost: 8, pack: 10 },
   { id: 'potatoes', es: 'Papas', en: 'Potatoes', icon: '⌁', qty: 10, max: 30, cost: 7, pack: 10 },
@@ -347,7 +380,7 @@ const GUIDE_TEXT = {
   sections: [
     { title: 'Fill each order', body: 'Tap a food, then tap its matching spot on the serving plate. On phones, swipe the food pictures to scroll and tap to select; no dragging is needed. With a mouse, drag anywhere on a food card. Match both the category and the exact dish; the order serves automatically when every spot is filled.' },
     { title: 'Levels and stages', body: 'There are unlimited levels. Each level has 5 stages: serve 10 orders, then 15, 25, 35, and 50. That is 135 orders per level. Goals repeat on later levels, while the timer gets shorter as levels rise (down to 25 seconds).' },
-    { title: 'New menu categories', body: 'Level 1 starts with Proteins, Fried Items, Drinks, and Desserts. Sauces unlock at Level 2, Sides at Level 3, and A la carte at Level 4. Every unlocked category stays available in later levels.' },
+    { title: 'New menu categories', body: 'Level 1 starts with Proteins, Sides, Drinks, and Desserts. Sauces unlock at Level 2; a second Sides menu opens at Level 3, and A la carte unlocks at Level 4.' },
     { title: 'The Back End stockroom', body: 'Every served dish uses its matching ingredient from inventory. Visit the Back End to buy supply packs with coins; the customer timer pauses while you shop, and you return to the same order. Restock when the low-stock warning appears. Buying during its 55-second supply bonus earns 12 extra coins and 60 points.' },
     { title: 'Earn and improve', body: 'Each completed order earns 18 coins and points, with a speed bonus for serving quickly. Spend coins on supplies so the Front End can keep serving. Your progress and inventory are saved in this browser.' },
   ],
@@ -357,7 +390,7 @@ const GUIDE_TEXT = {
   unlimited: 'Unlimited',
 };
 const icons = { rice: Wheat, plantain: Flower2, meat: Sparkles, juice: CupSoda, coconut: CupSoda, cake: Flower2, bowl: ShoppingBasket, soup: ShoppingBasket };
-const supplyIcons: Record<string, typeof Wheat> = { rice: Wheat, plantain: Flower2, pork: Sparkles, fruit: Flower2, dairy: CupSoda, seasoning: Sparkles, turkey: Sparkles, seafood: Fish };
+const supplyIcons: Record<string, typeof Wheat> = { rice: Wheat, plantain: Flower2, pork: Sparkles, fruit: Flower2, dairy: CupSoda, seasoning: Sparkles, turkey: Sparkles, seafood: Fish, vegetables: Flower2, beans: Wheat };
 const SPRITE_FOODS = new Set(['arroz', 'mofongo', 'tostones', 'maduros', 'parcha', 'coco', 'pina', 'malta', 'flan', 'flancoco', 'tembleque', 'arrozdulce']);
 let gameAudio: AudioContext | null = null;
 const FOOD_IMAGES: Partial<Record<string, string>> = {
@@ -396,6 +429,10 @@ const FOOD_IMAGES: Partial<Record<string, string>> = {
   'shrimp-creole': `${ART}proteins/shrimp-creole.webp`,
   'smothered-catfish': `${ART}proteins/smothered-catfish.webp`,
   'southern-fried-chicken-tenders': `${ART}proteins/southern-fried-chicken-tenders.webp`,
+  ...Object.fromEntries(SIDE_DISHES.flatMap((dish) => [
+    [`level1-sides-${dish.id}`, `${ART}sides/${dish.id}.webp`],
+    [`level3-sides-${dish.id}`, `${ART}sides/${dish.id}.webp`],
+  ])),
   arroz: `${ART}foods/arroz-con-gandules.png`,
   mofongo: `${ART}foods/mofongo.png`,
   tostones: `${ART}foods/tostones.png`,

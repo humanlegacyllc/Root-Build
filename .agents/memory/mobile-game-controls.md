@@ -21,8 +21,8 @@ Nested menu scrollers must permit horizontal gestures to reach the outer tray wh
 
 **How to apply:** verify actual swipes over cards in both directions. Only expect horizontal movement when the columns actually overflow; at wider sizes all starting categories can fit.
 
-The Level 1 Proteins catalog contains the 35 dishes requested by the user and replaces the former Starch catalog.
+Level 1's second category is the 40-dish Sides menu, replacing Fried Items; the Level 3 Sides category uses the same 40 dishes. The 35-dish Proteins catalog remains available from Level 1.
 
-**Why:** the user replaced the former starch list with a 35-item Southern proteins menu.
+**Why:** the user specified both the 35-item Proteins menu and the same 40-item Sides list in the Level 1 second column and Level 3 Sides category.
 
-**How to apply:** keep all 35 protein choices available from Level 1, preserve their full list on mobile, and migrate saved orders that reference removed starch dishes.
+**How to apply:** preserve all 35 Proteins and 40 Sides choices in their menus, including on mobile, and migrate saved orders that reference removed dishes.

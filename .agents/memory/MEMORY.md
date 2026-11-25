@@ -1,5 +1,5 @@
 - [Embedded game artwork](embedded-game-artwork.md) — preserve complete supplied title art and anchor its interactive hit areas to the image frame.
 - [Game art direction](game-art-direction.md) — match the dimensional cartoon signage reference; use matching room banners and single-column food tiles.
 - [Dependency update safety](dependency-update-safety.md) — pnpm updates can rewrite workspace YAML and strip comments; preserve the release-age protection and its rationale.
-- [Mobile game controls](mobile-game-controls.md) — require landscape play, pause while portrait, and preserve touch scrolling and all 35 Level 1 Proteins choices.
+- [Mobile game controls](mobile-game-controls.md) — require landscape play, preserve touch scrolling, 35 Level 1 Proteins, and both 40-dish Sides menus.
 - [Freemium game progression](freemium-game-progression.md) — keep the first three Level 1 stages fully playable, then offer the $3.99 Full Kiosco unlock.
