@@ -1040,7 +1040,7 @@ function App() {
       </aside>}
       <button className="mini-settings" onClick={openSettings} aria-label={t.settings} data-testid="settings-button"><Settings size={17} /></button>
     </section> : <section className="back-scene" aria-label="Stockroom">
-       <img className="stockroom-background" src={`${ART}back-end-stockroom.webp?v=2`} alt="Illustrated stockroom with supply shelves, a shopping cart, and the Kiosco owner." data-testid="stockroom-background" />
+       <img className="stockroom-background" src={`${ART}soul-food-supply-room.png?v=1`} alt="Illustrated supply room with two cooks and a server surrounded by stocked shelves." data-testid="stockroom-background" />
        <div className="stock-panel">
           <div className="stock-panel-heading"><div className="stock-title-wrap"><span className="stock-eyebrow">{t.backSub}</span><h2><TriangleAlert size={24} />SUPPLIES NEEDED!</h2></div>
             {supplyBonusPending && <div className="supply-bonus-countdown" role="status" aria-live="polite" data-testid="supply-bonus-timer"><strong>{t.restockBonus} {alertTime}s</strong><small>{t.bonusWindow}</small></div>}
