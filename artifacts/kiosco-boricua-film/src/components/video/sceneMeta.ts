@@ -16,7 +16,7 @@ export interface SceneDetails {
 }
 
 export const SCENE_DETAILS: Record<string, SceneDetails> = {
-  scene1: { title: 'Open Kiosk', filePath: 'src/components/video/video_scenes/Scene1.tsx' },
+  scene1: { title: 'Soul Food Welcome', filePath: 'src/components/video/video_scenes/Scene1.tsx' },
   scene2: { title: 'Serve the Order', filePath: 'src/components/video/video_scenes/Scene2.tsx' },
   scene3: { title: 'Unlimited Levels', filePath: 'src/components/video/video_scenes/Scene3.tsx' },
   scene4: { title: 'Back End Stockroom', filePath: 'src/components/video/video_scenes/Scene4.tsx' },

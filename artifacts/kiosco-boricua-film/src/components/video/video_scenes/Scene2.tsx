@@ -24,7 +24,7 @@ export function Scene2() {
       transition={{ duration: 0.48, ease: EASE }}
     >
       <motion.img
-        src={`${base}front-counter.webp`}
+        src={`${base}soul-food-welcome-counter.png`}
         alt=""
         draggable={false}
         initial={{ scale: 1.08 }}

@@ -1,7 +1,7 @@
 import { motion } from 'framer-motion';
 
 const EASE = [0.22, 1, 0.36, 1] as const;
-const splash = `${import.meta.env.BASE_URL}images/kiosco-splash.webp`;
+const splash = `${import.meta.env.BASE_URL}images/soul-food-home.png`;
 
 export function Scene1() {
   return (
@@ -50,7 +50,7 @@ export function Scene1() {
           transition={{ duration: 0.45, delay: 0.23, ease: EASE }}
           style={{ marginBottom: '1.3vmin', color: '#ffe171' }}
         >
-          A KIOSK FULL OF
+          A KITCHEN FULL OF
         </motion.div>
         <motion.h1
           className="film-display safe-shadow"

@@ -35,7 +35,7 @@ export function Scene5() {
     >
       <div style={{ position: 'absolute', inset: 0, background: 'radial-gradient(ellipse at 50% 49%, #fff9e6 0, #fff0c9 62%, #f5dda6 100%)' }} />
       <motion.img
-        src={`${base}kiosco-splash.webp`}
+        src={`${base}soul-food-home.png`}
         alt=""
         draggable={false}
         initial={{ opacity: 0, scale: 1.08 }}
@@ -107,7 +107,7 @@ export function Scene5() {
           className="film-display"
           style={{ margin: 0, fontSize: '10.6vmin', lineHeight: 0.84, letterSpacing: '-.035em', color: '#174264', textShadow: '0 .55vmin 0 #f3cf63' }}
         >
-          KIOSCO<br /><span style={{ color: '#ed6545' }}>BORICUA</span>
+          SOUL<br /><span style={{ color: '#ed6545' }}>FOOD</span>
         </motion.h1>
         <motion.div
           initial={{ opacity: 0, scale: 0.88, y: 16 }}

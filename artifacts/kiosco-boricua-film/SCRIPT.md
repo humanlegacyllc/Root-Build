@@ -1,40 +1,40 @@
-# Kiosco Boricua — 30-second game film
+# Soul Food — 30-second game film
 
 ## Director's treatment
 
-**Promise:** A lively little kiosk turns every exact-match order into an invitation to keep playing.
-**Identity:** The supplied hand-painted Puerto Rican kiosk art is the source of truth. Mango yellow, awning coral, deep Caribbean blue, plantain green, and warm paper; display type in Lilita One with DM Sans for concise supporting labels.
+**Promise:** A lively neighborhood soul-food counter turns every exact-match order into an invitation to keep playing.
+**Identity:** The supplied Soul Food game artwork is the source of truth: warm diner light, tomato red, golden yellow, deep plum, and cream. Display type in Lilita One with DM Sans for concise supporting labels.
 **Hero:** The game world itself: its counter, plated dishes, stage ladder, and working stockroom.
 **Motion:** Food-card snap assembly; circular level odometer that opens into an endless track; match cuts on round serving plates and supply tins.
-**Arc:** Sunlit welcome → quick hands at the counter → visible progression → satisfying stockroom detour → full-color invitation that loops back into the kiosk.
-**Payoff:** The last plate becomes the opening sun, reconnecting the loop while the actual game name resolves over the kiosk.
+**Arc:** Warm welcome → quick hands at the counter → visible progression → satisfying stockroom detour → full-color invitation that loops back into the restaurant.
+**Payoff:** The last plate becomes the opening sun, reconnecting the loop while the supplied Soul Food artwork resolves the game identity.
 **Format:** Replit Animation, 16:9 landscape, 30 seconds, seamless visual loop.
 
 ## Timeline
 
 | Time | Focus | Main event | Composition / handoff |
 |---|---|---|---|
-| 0–5.45s | Kiosco Boricua arrives | Round sun/plate snaps into the kiosk illustration; three rhythmic type hits | Full-bleed colorful welcome, then punch into the counter |
+| 0–5.45s | Soul Food arrives | Round sun/plate snaps into the restaurant illustration; three rhythmic type hits | Full-bleed colorful welcome, then punch into the counter |
 | 5.45–11.70s | Serving the order | Four exact dish tiles fly into a ticket, then plate up | Wide counter art becomes a graphic order ticket; plate carries forward |
 | 11.70–17.45s | Keep leveling up | Stage count climbs 10 → 15 → 25 → 35 → 50; the ring wraps into an infinity track | Tall, centered progression graphic on warm paper; circular ring becomes stock tin |
 | 17.45–23.05s | The Back End keeps play moving | Inventory bars deplete, supply packs refill, and a pause-in-shop tag appears | Stockroom illustration and large ingredient packs; tins wipe into plate geometry |
-| 23.05–30s | Endless orders, one more round | Food dishes assemble around the kiosk name; end plate blooms back into opening sun | Graphic end lockup; plate scales through lens to recreate opening composition |
+| 23.05–30s | Endless orders, one more round | Food dishes assemble around the Soul Food name; end plate blooms back into opening sun | Graphic end lockup; plate scales through lens to recreate opening composition |
 
 ## Shot-by-shot script
 
-### Shot 01 / 00.00–05.45s / 5.45s — “A KIOSK FULL OF PLAY.”
+### Shot 01 / 00.00–05.45s / 5.45s — “A KITCHEN FULL OF PLAY.”
 
-**Purpose:** Establish the game’s joyful world and make its name unmistakable immediately.
+**Purpose:** Establish the game’s joyful world and make Soul Food unmistakable immediately.
 
-**Composition and artistic idea:** Full-bleed supplied splash art fills the 16:9 frame. The game logo and character occupy the middle; the kiosk awning and palms remain visible as context. A mango-colored serving-plate circle begins as a bold oversized crop at center and retracts to reveal the existing world. Cream type occupies the lower safe band; colors are sampled from the art, not treated as official brand specifications.
+**Composition and artistic idea:** Full-bleed supplied Soul Food home art fills the 16:9 frame. The supplied Soul Food sign and restaurant family are prominent; the diner counter and checkerboard floor establish the setting. A mango-colored serving-plate circle begins as a bold oversized crop at center and retracts to reveal the illustrated world. Cream type occupies the lower safe band; colors are sampled from the art, not treated as official brand specifications.
 
-**Exact copy:** “KIOSCO BORICUA” is already rendered in the supplied splash artwork and holds through the shot. “A KIOSK FULL OF” appears at 00.23s, followed by the oversized “PLAY.” at 00.56s. “YOUR NEXT ORDER / STARTS HERE” appears at 02.70s and holds until the push.
+**Exact copy:** “SOUL FOOD” is rendered in the supplied home artwork and holds through the shot. “A KITCHEN FULL OF” appears at 00.23s, followed by the oversized “PLAY.” at 00.56s. “YOUR NEXT ORDER / STARTS HERE” appears at 02.70s and holds until the push.
 
-**Choreography:** 00.00s: full-bleed game art and the centered artwork logo are already visible; the cream/mango plate ring anchors the upper-left. 00.23s: “A KIOSK FULL OF” rises into the left headline zone. 00.56s: “PLAY.” lands oversized with a stiff spring settle. 01.05s: the mango underline draws outward. 01.55s: a small star-shaped accent punches in, then rests. 02.70s: the supporting line resolves at lower-right. 04.85s: a slow push toward the wooden counter carries the circle toward Shot 02.
+**Choreography:** 00.00s: full-bleed Soul Food art and the supplied sign are already visible; the cream/mango plate ring anchors the upper-left. 00.23s: “A KITCHEN FULL OF” rises into the left headline zone. 00.56s: “PLAY.” lands oversized with a stiff spring settle. 01.05s: the mango underline draws outward. 01.55s: a small star-shaped accent punches in, then rests. 02.70s: the supporting line resolves at lower-right. 04.85s: a slow push toward the diner counter carries the circle toward Shot 02.
 
 **Transition contract:** The counter push continues through the cut; the plate remains centered and becomes the serving plate in Shot 02. Use overlapping scale/blur dissolve and an awning-coral split panel; no generic fade.
 
-**Assets and technique:** Existing `Game_Splash_Page_1794357623492.webp`; CSS circles, masked type, one authored plate ring. Use local image via `${import.meta.env.BASE_URL}images/...`.
+**Assets and technique:** Supplied `public/images/soul-food-home.png`; CSS circles, masked type, one authored plate ring. Use local image via `${import.meta.env.BASE_URL}images/...`.
 
 **Sound intent:** Instrumental Puerto Rican plena / island-funk game score. First strong accent should support the headline snaps; no voiceover or SFX requested.
 
@@ -42,7 +42,7 @@
 
 **Purpose:** Explain the central play loop at a glance: choose the requested dishes, match them to the serving spots, serve.
 
-**Composition and artistic idea:** Supplied front-end kiosk illustration fills the background. A large warm-paper order ticket cuts across the left two-thirds; a broad cream plate anchors the right third. Four food tiles—arroz con gandules, pollo frito, piña colada, and flan—are arranged as a compact row beneath the ticket, each tile distinct and faithfully using supplied food art. As the ticket exits, the plate and its four plated dishes enlarge into the solo animated focal point, filling the open counter space without covering the kiosk seller.
+**Composition and artistic idea:** Supplied Soul Food welcome-counter illustration fills the background, with the restaurant family framing its open service area. A large warm-paper order ticket cuts across the left two-thirds; a broad cream plate anchors the right third. Four food tiles—arroz con gandules, pollo frito, piña colada, and flan—are arranged as a compact row beneath the ticket, each tile distinct and faithfully using supplied food art. As the ticket exits, the plate and its four plated dishes enlarge into the solo animated focal point, filling the open counter space.
 
 **Exact copy:** “MATCH THE ORDER” begins at 05.57s; “Tap each dish. Fill each spot.” at 06.17s; four nonverbal category dots arrive with the food tiles from 06.53–07.13s; “READY TO SERVE” stamps at 09.17s. All text holds until outgoing motion.
 
@@ -50,7 +50,7 @@
 
 **Transition contract:** The outgoing serving plate grows toward the lens while the incoming level ring starts at the same center and near-matching diameter; an awning-red strip folds away as a second mechanic.
 
-**Assets and technique:** Existing `front-end-background.webp`, `arroz-con-gandules.png`, `pollo-frito.png`, `pina-colada.png`, `flan-de-leche.png`. Use local BASE_URL image paths; crop game illustration cover, food cards contain. CSS ticket, dashed SVG path, circular plate and four positions.
+**Assets and technique:** Supplied `public/images/soul-food-welcome-counter.png`; existing `arroz-con-gandules.png`, `pollo-frito.png`, `pina-colada.png`, `flan-de-leche.png`. Use local BASE_URL image paths; crop game illustration cover, food cards contain. CSS ticket, dashed SVG path, circular plate and four positions.
 
 **Sound intent:** Instrumental groove continues; emphasize the dish landings and plate-rim match on music accents. No extra sound effects.
 
@@ -74,7 +74,7 @@
 
 **Purpose:** Show that supplies are an active part of play: served dishes consume stock; the Back End replenishes it and returns the player to the same order.
 
-**Composition and artistic idea:** Supplied stockroom art is full-frame, with the shopkeeper and stocked shelves visible. An ink-blue translucent panel occupies the right half, never hiding the character. Three labeled supplies—“RICE,” “PLANTAINS,” “FRESH FRUIT”—sit in sturdy paper cartons, with stock bars visibly dropping then refilling from a supply pack. A small visual-only “SHOPPING • TIMER PAUSED” label makes the loop understandable without suggesting a new gameplay feature.
+**Composition and artistic idea:** Supplied Soul Food supply-room art fills the frame, showing the restaurant family, stocked shelves, pantry goods, and the Soul Food Supply Room sign. An ink-blue translucent panel occupies the right half, keeping the supplied people and branded artwork visible. Three labeled supplies—“RICE,” “PLANTAINS,” “FRESH FRUIT”—sit in sturdy paper cartons, with stock bars visibly dropping then refilling from a supply pack. A small visual-only “SHOPPING • TIMER PAUSED” label makes the loop understandable without suggesting a new gameplay feature.
 
 **Exact copy:** “THE BACK END” at 17.62s; “SERVE DISHES → USE STOCK” at 18.51s; “BUY SUPPLIES → KEEP PLAYING” at 19.97s; “SHOPPING • TIMER PAUSED” as the refill lands at 19.97s.
 
@@ -82,7 +82,7 @@
 
 **Transition contract:** The cartons/packs are the physical carriers: their outlined shapes fold into the four edge tiles of Shot 05 while the plate circle stays centered. The background changes from photo-illustration to graphic cream through a quick paper split.
 
-**Assets and technique:** Existing `back-end-stockroom.webp`; no generated imagery. CSS inventory bars, simple SVG pack geometry and drawn dotted route; no interaction controls.
+**Assets and technique:** Supplied `public/images/soul-food-supply-room.png`; no generated imagery. CSS inventory bars, simple SVG pack geometry and drawn dotted route; no interaction controls.
 
 **Sound intent:** Percussive groove accent on the first refill and plate fold if supported; no SFX layer requested.
 
@@ -90,15 +90,15 @@
 
 **Purpose:** Close on the game’s name and the irresistible loop: serve, restock, level up, do it again.
 
-**Composition and artistic idea:** Distinct from the opener: a clean warm-paper field with the name set as the dominant graphic lockup, surrounded by four enlarged, faithfully illustrated dish cards on diagonal corners that fill the surrounding negative space. A small supplied kiosk splash detail, cropped behind the name, supplies illustrated depth. The central round plate becomes the opening sun. Clean typographic lockup contrasts with the opener’s full-scene image.
+**Composition and artistic idea:** Distinct from the opener: a clean warm-paper field with the Soul Food name set as the dominant graphic lockup, surrounded by four enlarged, faithfully illustrated dish cards on diagonal corners that fill the surrounding negative space. The supplied Soul Food home art appears behind the lockup during the final loop handoff, restoring illustrated depth. The central round plate becomes the opening sun. Clean typographic lockup contrasts with the opener’s full-scene image.
 
-**Exact copy:** “SERVE.” at 23.21s, “RESTOCK.” at 23.43s, “REPEAT.” at 23.65s; “KIOSCO BORICUA” begins at 23.47s; “ONE MORE ORDER.” at 24.28s. The name and final line hold while the plate grows into the lens, then clear for the matching loop handoff.
+**Exact copy:** “SERVE.” at 23.21s, “RESTOCK.” at 23.43s, “REPEAT.” at 23.65s; “SOUL FOOD” begins at 23.47s; “ONE MORE ORDER.” at 24.28s. The name and final line hold while the plate grows into the lens, then clear for the matching loop handoff.
 
-**Choreography:** 00.00s: four dish cards snap into the corners and the center plate appears. 00.16–00.60s: “SERVE. RESTOCK. REPEAT.” punches in word-by-word at 0.22s offsets. 00.42s: “KIOSCO BORICUA” scales to a settled two-line lockup; it is plain typesetting, not a fabricated replacement logo. 01.23s: “ONE MORE ORDER.” resolves into a stable lower band. 03.20–04.70s: the four dish cards each make a brief scale-and-tilt accent, one after another. 05.10s: the cards gather toward the growing plate and the lockup contracts slightly. 06.32s: the paper field and lockup begin a transition through the plate into the full-bleed splash-art composition, with the same mango circle, star, and lower-right line as Shot 01. The final 0.10s holds the matching placement before restart.
+**Choreography:** 00.00s: four dish cards snap into the corners and the center plate appears. 00.16–00.60s: “SERVE. RESTOCK. REPEAT.” punches in word-by-word at 0.22s offsets. 00.42s: “SOUL FOOD” scales to a settled two-line typographic lockup, supporting rather than replacing the supplied artwork. 01.23s: “ONE MORE ORDER.” resolves into a stable lower band. 03.20–04.70s: the four dish cards each make a brief scale-and-tilt accent, one after another. 05.10s: the cards gather toward the growing plate and the lockup contracts slightly. 06.32s: the paper field and lockup begin a transition through the plate into the supplied Soul Food home art, with the same mango circle, star, and lower-right line as Shot 01. The final 0.10s holds the matching placement before restart.
 
-**Transition contract:** Final field and plate geometry match Shot 01’s first frame exactly; the same mango circle, same center, same crop. The game splash remains the same supplied art across the loop.
+**Transition contract:** Final field and plate geometry match Shot 01’s first frame exactly; the same mango circle, same center, same crop. The supplied Soul Food home artwork remains the same across the loop.
 
-**Assets and technique:** Existing `Game_Splash_Page_1794357623492.webp` and the four supplied food cards. Use BASE_URL paths. Static wordmark set in Lilita One; circular mask and four card rotations.
+**Assets and technique:** Supplied `public/images/soul-food-home.png` and the four existing food cards. Use BASE_URL paths. The supplied artwork carries the illustrated Soul Food sign; additional plain typesetting is set in Lilita One; circular mask and four card rotations.
 
 **Sound intent:** Resolve the instrumental phrase into its own opening-compatible downbeat for looping; no voiceover or SFX.
 

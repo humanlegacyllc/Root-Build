@@ -28,7 +28,7 @@ export function Scene4() {
       transition={{ duration: 0.45, ease: EASE }}
     >
       <motion.img
-        src={`${import.meta.env.BASE_URL}images/stockroom.webp`}
+        src={`${import.meta.env.BASE_URL}images/soul-food-supply-room.png`}
         alt=""
         draggable={false}
         initial={{ scale: 1.08, x: '-1%' }}
