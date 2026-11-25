@@ -5,7 +5,7 @@ type Category = 'starch' | 'fried' | 'drink' | 'dessert' | 'sauce' | 'side' | 'a
 type Food = { id: string; es: string; en: string; category: Category; icon: 'rice' | 'plantain' | 'meat' | 'juice' | 'coconut' | 'cake' | 'bowl' | 'soup'; supply: string };
 type Slot = { category: Category; foodId: string };
 type Supply = { id: string; es: string; en: string; icon: string; qty: number; max: number; cost: number; pack: number };
-type Save = { score: number; highScore: number; coins: number; orders: number; stage: number; stageOrders: number; level: number; inventory: Supply[]; language: 'es' | 'en'; sound: boolean; music: boolean };
+type Save = { score: number; highScore: number; coins: number; orders: number; stage: number; stageOrders: number; level: number; inventory: Supply[]; sound: boolean; music: boolean };
 
 const ART = '/game-art/';
 const character = `${ART}Main_character_1793160666366.png`;
@@ -289,42 +289,24 @@ const INITIAL_SUPPLIES: Supply[] = [
   { id: 'pepper', es: 'Pimienta', en: 'Pepper', icon: '✧', qty: 10, max: 30, cost: 5, pack: 10 },
 ];
 const CONFIG = { stageOrders: [10, 15, 25, 35, 50], stagesPerLevel: 5, basePoints: 100, maxSpeedBonus: 100, coinsPerOrder: 18, lowStock: 5, alertSeconds: 55 };
-const DEFAULT: Save = { score: 0, highScore: 0, coins: 120, orders: 0, stage: 1, stageOrders: 0, level: 1, inventory: INITIAL_SUPPLIES, language: 'en', sound: true, music: true };
+const DEFAULT: Save = { score: 0, highScore: 0, coins: 120, orders: 0, stage: 1, stageOrders: 0, level: 1, inventory: INITIAL_SUPPLIES, sound: true, music: true };
 const TEXT = {
-  es: { front: 'MOSTRADOR', frontSub: 'ATENDEMOS TU ORDEN', back: 'ALMACÉN', backSub: 'REPÓN LOS SUMINISTROS', play: 'JUGAR', take: '¡Una orden para llevar!', ticket: 'ORDEN DE LA CASA', complete: '¡LISTA PARA SERVIR!', next: 'Siguiente cliente', pause: 'Pausa', resume: 'Seguir jugando', settings: 'Ajustes', sound: 'Efectos', music: 'Música', language: 'Idioma', return: 'Volver al mostrador', buy: 'Comprar suministros', total: 'Total de compra', after: 'Te quedan', insufficient: 'Te faltan monedas para esta compra', stock: 'Existencia', status: 'ESTADO', purchase: 'COMPRA', coins: 'MONEDAS', itemUnit: 'platos', outOfStock: 'SIN EXISTENCIA', enough: 'SUFICIENTE', lowStatus: 'BAJO', criticalStatus: 'CRÍTICO', outStatus: 'AGOTADO', stage: 'ETAPA', level: 'NIVEL', orders: 'órdenes', low: '¡OJO! Se están acabando', restock: 'Visita el almacén', restockBonus: '¡BONO DE SUMINISTRO!', bonusWindow: 'Compra antes de que termine para ganar +12 monedas y +60 puntos', continue: 'Continuar', stageComplete: '¡ETAPA COMPLETA!', levelComplete: '¡NIVEL COMPLETO!', newStage: 'Nueva etapa', reset: 'Borrar partida guardada', resetConfirm: '¿Borrar todo el progreso?', restartStage: 'Reiniciar etapa', restartConfirm: '¿Reiniciar la etapa actual? Se borrará su progreso.', returnHome: 'Volver al inicio', rotate: 'JUEGA EN MODO HORIZONTAL', rotateSub: 'Soul Food está diseñado para jugarse en horizontal en cualquier dispositivo. Gira la pantalla para continuar.', served: 'ÓRDENES SERVIDAS', customers: 'En la fila', choose: 'Toca cada plato para completar la orden', ready: 'Servir orden', pauseTitle: 'Un pequeño descanso', lost: '¡Ese cliente tuvo que irse!', bonus: '¡Buen trabajo!', closed: 'Cierra esta ventana para volver al juego' },
-  en: { front: 'FRONT END', frontSub: 'TAKE CUSTOMER ORDERS', back: 'BACK END', backSub: 'BUY SUPPLIES', play: 'PLAY', take: 'One order, coming right up!', ticket: 'HOUSE SPECIAL', complete: 'READY TO SERVE!', next: 'Next customer', pause: 'Paused', resume: 'Keep playing', settings: 'Settings', sound: 'Sound effects', music: 'Music', language: 'Language', return: 'RETURN TO FRONT END', buy: 'PURCHASE', total: 'Purchase total', after: 'Coins after', insufficient: 'Not enough coins for this purchase', stock: 'In stock', status: 'STATUS', purchase: 'BUY', coins: 'COINS', itemUnit: 'items', outOfStock: 'OUT OF STOCK', enough: 'ENOUGH', lowStatus: 'LOW', criticalStatus: 'CRITICAL', outStatus: 'OUT', stage: 'STAGE', level: 'LEVEL', orders: 'orders', low: 'Heads up! Running low', restock: 'Visit the stockroom', restockBonus: 'SUPPLY BONUS!', bonusWindow: 'Purchase before time runs out for +12 coins and +60 points', continue: 'Continue', stageComplete: 'STAGE COMPLETE!', levelComplete: 'LEVEL COMPLETE!', newStage: 'Next stage', reset: 'Reset saved game', resetConfirm: 'Clear all game progress?', restartStage: 'Restart stage', restartConfirm: 'Restart this stage? Current stage progress will be cleared.', returnHome: 'Return home', rotate: 'LANDSCAPE MODE', rotateSub: 'Soul Food is designed for landscape play on every device. Rotate your screen to continue.', served: 'ORDERS SERVED', customers: 'In line', choose: 'Tap each dish to fill the order', ready: 'Serve order', pauseTitle: 'Take a little break', lost: 'That customer had to leave!', bonus: 'Nice work!', closed: 'Close this window to return to the game' },
+  en: { front: 'FRONT END', frontSub: 'TAKE CUSTOMER ORDERS', back: 'BACK END', backSub: 'BUY SUPPLIES', play: 'PLAY', take: 'One order, coming right up!', ticket: 'HOUSE SPECIAL', complete: 'READY TO SERVE!', next: 'Next customer', pause: 'Paused', resume: 'Keep playing', settings: 'Settings', sound: 'Sound effects', music: 'Music', return: 'RETURN TO FRONT END', buy: 'PURCHASE', total: 'Purchase total', after: 'Coins after', insufficient: 'Not enough coins for this purchase', stock: 'In stock', status: 'STATUS', purchase: 'BUY', coins: 'COINS', itemUnit: 'items', outOfStock: 'OUT OF STOCK', enough: 'ENOUGH', lowStatus: 'LOW', criticalStatus: 'CRITICAL', outStatus: 'OUT', stage: 'STAGE', level: 'LEVEL', orders: 'orders', low: 'Heads up! Running low', restock: 'Visit the stockroom', restockBonus: 'SUPPLY BONUS!', bonusWindow: 'Purchase before time runs out for +12 coins and +60 points', continue: 'Continue', stageComplete: 'STAGE COMPLETE!', levelComplete: 'LEVEL COMPLETE!', newStage: 'Next stage', reset: 'Reset saved game', resetConfirm: 'Clear all game progress?', restartStage: 'Restart stage', restartConfirm: 'Restart this stage? Current stage progress will be cleared.', returnHome: 'Return home', rotate: 'LANDSCAPE MODE', rotateSub: 'Soul Food is designed for landscape play on every device. Rotate your screen to continue.', served: 'ORDERS SERVED', customers: 'In line', choose: 'Tap each dish to fill the order', ready: 'Serve order', pauseTitle: 'Take a little break', lost: 'That customer had to leave!', bonus: 'Nice work!', closed: 'Close this window to return to the game' },
 };
 const GUIDE_TEXT = {
-  en: {
-    title: 'How to Play',
-    intro: 'Run the counter, keep the stockroom ready, and serve every order.',
-    sections: [
-      { title: 'Fill each order', body: 'Tap a food, then tap its matching spot on the serving plate. On phones, swipe the food pictures to scroll and tap to select; no dragging is needed. With a mouse, drag anywhere on a food card. Match both the category and the exact dish; the order serves automatically when every spot is filled.' },
-      { title: 'Levels and stages', body: 'There are unlimited levels. Each level has 5 stages: serve 10 orders, then 15, 25, 35, and 50. That is 135 orders per level. Goals repeat on later levels, while the timer gets shorter as levels rise (down to 25 seconds).' },
-      { title: 'New menu categories', body: 'Level 1 starts with Starches, Fried Items, Drinks, and Desserts. Sauces unlock at Level 2, Sides at Level 3, and A la carte at Level 4. Every unlocked category stays available in later levels.' },
-      { title: 'The Back End stockroom', body: 'Every served dish uses its matching ingredient from inventory. Visit the Back End to buy supply packs with coins; the customer timer pauses while you shop, and you return to the same order. Restock when the low-stock warning appears. Buying during its 55-second supply bonus earns 12 extra coins and 60 points.' },
-      { title: 'Earn and improve', body: 'Each completed order earns 18 coins and points, with a speed bonus for serving quickly. Spend coins on supplies so the Front End can keep serving. Your progress and inventory are saved in this browser.' },
-    ],
-    close: 'GOT IT',
-    stageLabel: 'Orders per stage',
-    levelLabel: 'Levels',
-    unlimited: 'Unlimited',
-  },
-  es: {
-    title: 'Cómo jugar',
-    intro: 'Atiende el mostrador, mantén el almacén abastecido y completa cada orden.',
-    sections: [
-      { title: 'Completa cada orden', body: 'Toca un alimento y luego el espacio correspondiente en el plato. En el teléfono, desliza las imágenes para recorrer la lista y toca para seleccionar; no necesitas arrastrar. Con el ratón, arrastra desde cualquier parte de la tarjeta. Deben coincidir la categoría y el alimento exacto; la orden se sirve cuando llenas todos los espacios.' },
-      { title: 'Niveles y etapas', body: 'Hay niveles ilimitados. Cada nivel tiene 5 etapas: sirve 10 órdenes, luego 15, 25, 35 y 50. Son 135 órdenes por nivel. Las metas se repiten en los siguientes niveles y el tiempo se reduce al subir de nivel (hasta 25 segundos).' },
-      { title: 'Nuevas categorías', body: 'El nivel 1 comienza con Viandas, Frituras, Bebidas y Postres. Salsas se desbloquea en el nivel 2, Acompañantes en el nivel 3 y A la carta en el nivel 4. Las categorías desbloqueadas siguen disponibles en los niveles siguientes.' },
-      { title: 'El almacén', body: 'Cada plato servido consume su ingrediente correspondiente. Ve al Almacén para comprar paquetes con monedas; el reloj del cliente se pausa mientras compras y vuelves a la misma orden. Repón cuando aparezca el aviso de pocas existencias. Si compras durante el bono de 55 segundos, recibes 12 monedas y 60 puntos adicionales.' },
-      { title: 'Gana y avanza', body: 'Cada orden completada da 18 monedas y puntos, con puntos extra por servir rápido. Usa monedas para comprar suministros y seguir atendiendo. Tu progreso y tus existencias se guardan en este navegador.' },
-    ],
-    close: 'ENTENDIDO',
-    stageLabel: 'Órdenes por etapa',
-    levelLabel: 'Niveles',
-    unlimited: 'Ilimitados',
-  },
+  title: 'How to Play',
+  intro: 'Run the counter, keep the stockroom ready, and serve every order.',
+  sections: [
+    { title: 'Fill each order', body: 'Tap a food, then tap its matching spot on the serving plate. On phones, swipe the food pictures to scroll and tap to select; no dragging is needed. With a mouse, drag anywhere on a food card. Match both the category and the exact dish; the order serves automatically when every spot is filled.' },
+    { title: 'Levels and stages', body: 'There are unlimited levels. Each level has 5 stages: serve 10 orders, then 15, 25, 35, and 50. That is 135 orders per level. Goals repeat on later levels, while the timer gets shorter as levels rise (down to 25 seconds).' },
+    { title: 'New menu categories', body: 'Level 1 starts with Starches, Fried Items, Drinks, and Desserts. Sauces unlock at Level 2, Sides at Level 3, and A la carte at Level 4. Every unlocked category stays available in later levels.' },
+    { title: 'The Back End stockroom', body: 'Every served dish uses its matching ingredient from inventory. Visit the Back End to buy supply packs with coins; the customer timer pauses while you shop, and you return to the same order. Restock when the low-stock warning appears. Buying during its 55-second supply bonus earns 12 extra coins and 60 points.' },
+    { title: 'Earn and improve', body: 'Each completed order earns 18 coins and points, with a speed bonus for serving quickly. Spend coins on supplies so the Front End can keep serving. Your progress and inventory are saved in this browser.' },
+  ],
+  close: 'GOT IT',
+  stageLabel: 'Orders per stage',
+  levelLabel: 'Levels',
+  unlimited: 'Unlimited',
 };
 const icons = { rice: Wheat, plantain: Flower2, meat: Sparkles, juice: CupSoda, coconut: CupSoda, cake: Flower2, bowl: ShoppingBasket, soup: ShoppingBasket };
 const supplyIcons: Record<string, typeof Wheat> = { rice: Wheat, plantain: Flower2, pork: Sparkles, fruit: Flower2, dairy: CupSoda, seasoning: Sparkles };
@@ -501,7 +483,8 @@ function loadSave(): Save {
   try {
     const raw = localStorage.getItem('kiosco-boricua-save-v1');
     if (raw) {
-      const parsed = JSON.parse(raw) as Partial<Save>;
+      const parsed = JSON.parse(raw) as Partial<Save> & { language?: string };
+      delete parsed.language;
       const savedInventory = parsed.inventory ?? [];
       const savedById = new Map(savedInventory.map((item) => [item.id, item]));
       const knownIds = new Set(INITIAL_SUPPLIES.map((item) => item.id));
@@ -570,8 +553,7 @@ function App() {
   const supplyAlertAudio = useRef<HTMLAudioElement | null>(null);
   const supplyPurchaseSuccessAudio = useRef<HTMLAudioElement | null>(null);
   const alertSoundedRef = useRef(false);
-  const t = TEXT[save.language];
-  useEffect(() => { document.documentElement.lang = save.language; }, [save.language]);
+  const t = TEXT.en;
   useEffect(() => {
     const orientation = window.matchMedia('(orientation: portrait)');
     const updateOrientation = () => setPortraitMode(orientation.matches);
@@ -869,7 +851,6 @@ function App() {
     setModal(null);
   };
   const returnHome = () => { setPaused(false); setModal(null); setScreen('home'); };
-  const selectLanguage = () => patchSave({ language: save.language === 'es' ? 'en' : 'es' });
   const bindDragStart = (foodId: string) => (event: React.PointerEvent<HTMLElement>) => {
     // Touch uses native scrolling plus tap-to-place, without intercepting swipes.
     if (event.pointerType !== 'mouse') return;
@@ -996,10 +977,10 @@ function App() {
             {order.map((slot, index) => {
               const food = FOOD.find((f) => f.id === slot.foodId)!;
               const category = CATEGORY[slot.category];
-              return <button key={`${slot.foodId}-${index}`} className={`order-slot ${placed[index] ? 'filled' : ''} ${errorSlot === index ? 'wrong' : ''} ${selected && FOOD.find((f) => f.id === selected)?.category === slot.category ? 'slot-target' : ''}`} data-slot={index} onPointerUp={(event) => { if (event.pointerType !== 'mouse' && selected) placeFood(selected, index); }} onClick={() => selected && placeFood(selected, index)} data-testid={`order-slot-${index}`} aria-label={`${category[save.language]}: ${food[save.language]}`}>
-                <span className={`slot-category ${category.color}`}>{category[save.language]}</span>
+              return <button key={`${slot.foodId}-${index}`} className={`order-slot ${placed[index] ? 'filled' : ''} ${errorSlot === index ? 'wrong' : ''} ${selected && FOOD.find((f) => f.id === selected)?.category === slot.category ? 'slot-target' : ''}`} data-slot={index} onPointerUp={(event) => { if (event.pointerType !== 'mouse' && selected) placeFood(selected, index); }} onClick={() => selected && placeFood(selected, index)} data-testid={`order-slot-${index}`} aria-label={`${category.en}: ${food.en}`}>
+                <span className={`slot-category ${category.color}`}>{category.en}</span>
                 <FoodIcon food={food} size="small" />
-                <span className="slot-food-name">{food[save.language]}</span>
+                <span className="slot-food-name">{food.en}</span>
                 <span className="slot-check">{placed[index] ? <Check size={14} /> : <span>+</span>}</span>
               </button>;
             })}
@@ -1008,11 +989,11 @@ function App() {
         </div>
       </div>
       <div className="front-menu" data-testid="food-menu">
-        <nav className="mobile-category-tabs" aria-label={save.language === 'es' ? 'Categorías de comida' : 'Food categories'} role="tablist">
-          {categories.map((category) => <button key={category} type="button" role="tab" aria-selected={selectedCategory === category} className={`mobile-category-tab ${CATEGORY[category].color} ${selectedCategory === category ? 'active' : ''}`} onPointerUp={(event) => { if (event.pointerType !== 'mouse') setSelectedCategory(category); }} onClick={() => setSelectedCategory(category)} data-testid={`category-tab-${category}`}>{CATEGORY[category][save.language]}</button>)}
+        <nav className="mobile-category-tabs" aria-label="Food categories" role="tablist">
+          {categories.map((category) => <button key={category} type="button" role="tab" aria-selected={selectedCategory === category} className={`mobile-category-tab ${CATEGORY[category].color} ${selectedCategory === category ? 'active' : ''}`} onPointerUp={(event) => { if (event.pointerType !== 'mouse') setSelectedCategory(category); }} onClick={() => setSelectedCategory(category)} data-testid={`category-tab-${category}`}>{CATEGORY[category].en}</button>)}
         </nav>
          {categories.map((category) => <section key={category} className={`food-column ${CATEGORY[category].color} ${selectedCategory === category ? 'active-category' : ''}`} data-testid={`category-${category}`}>
-           <h3><span>{CATEGORY[category][save.language]}</span><i>{FOOD.filter((f) => f.category === category).length} {t.itemUnit}</i></h3>
+           <h3><span>{CATEGORY[category].en}</span><i>{FOOD.filter((f) => f.category === category).length} {t.itemUnit}</i></h3>
           <div className="food-scroll">
             {FOOD.filter((f) => f.category === category).map((food) => {
               const requiredSupplies = [food.supply, ...(FOOD_EXTRA_SUPPLIES[food.id] || []), ...PACKAGING_SUPPLIES];
@@ -1020,22 +1001,22 @@ function App() {
                 const supply = save.inventory.find((item) => item.id === supplyId);
                 return !supply || supply.qty <= 0;
               });
-              return <button key={food.id} className={`food-card ${selected === food.id ? 'selected' : ''} ${unavailable ? 'unavailable' : ''}`} data-food={food.id} data-testid={`food-${food.id}`} onPointerDown={unavailable ? undefined : bindDragStart(food.id)} onPointerUp={(event) => { if (!unavailable && event.pointerType !== 'mouse' && dragPointerRef.current === null) setSelected(food.id); }} onClick={() => { if (unavailable) { playSupplyAlert(); return; } if (!dragItem && Date.now() - dragFinishedAt.current > 400) setSelected(food.id); }} aria-label={`${food[save.language]}${unavailable ? `, ${t.outOfStock}` : ''}`} aria-pressed={selected === food.id} aria-disabled={unavailable}>
-                 <FoodIcon food={food} /><span>{food[save.language]}</span><small>{unavailable ? t.outOfStock : ''}</small>
+              return <button key={food.id} className={`food-card ${selected === food.id ? 'selected' : ''} ${unavailable ? 'unavailable' : ''}`} data-food={food.id} data-testid={`food-${food.id}`} onPointerDown={unavailable ? undefined : bindDragStart(food.id)} onPointerUp={(event) => { if (!unavailable && event.pointerType !== 'mouse' && dragPointerRef.current === null) setSelected(food.id); }} onClick={() => { if (unavailable) { playSupplyAlert(); return; } if (!dragItem && Date.now() - dragFinishedAt.current > 400) setSelected(food.id); }} aria-label={`${food.en}${unavailable ? `, ${t.outOfStock}` : ''}`} aria-pressed={selected === food.id} aria-disabled={unavailable}>
+                 <FoodIcon food={food} /><span>{food.en}</span><small>{unavailable ? t.outOfStock : ''}</small>
               </button>;
             })}
           </div>
         </section>)}
       </div>
-      <div className="counter-front-name"><span>HECHO CON SABOR</span><span>PUERTO RICO · PR</span></div>
+      <div className="counter-front-name"><span>MADE WITH FLAVOR</span><span>PUERTO RICO · PR</span></div>
       <div className={`progress-tab ${alert ? 'progress-alert' : ''}`}>
         <div className="progress-top"><span><b>{t.level} {save.level}</b><i>{t.stage} {save.stage} / {CONFIG.stagesPerLevel}</i></span><span>{progress} / {stageGoal} {t.orders}</span></div>
         <div className="progress-track"><i style={{ width: `${(progress / stageGoal) * 100}%` }} /></div>
       </div>
       {alert && <aside className="supply-alert-panel" role="alert" aria-live="polite" data-testid="supply-alert-panel">
         <img src={`${ART}Alert_1793160666359.png`} alt="Supply alert: supplies are running low. Visit the back end before time runs out." />
-        <button className="supply-alert-action" onClick={openBack} data-testid="supply-alert" aria-label={save.language === 'es' ? 'Ir al almacén' : 'Go to the back end'}>
-          <ShoppingBasket size={18} /><span>{save.language === 'es' ? 'ALMACÉN' : 'BACK END'}</span><small>{alertTime}s</small>
+        <button className="supply-alert-action" onClick={openBack} data-testid="supply-alert" aria-label="Go to the back end">
+          <ShoppingBasket size={18} /><span>BACK END</span><small>{alertTime}s</small>
         </button>
       </aside>}
       <button className="mini-settings" onClick={openSettings} aria-label={t.settings} data-testid="settings-button"><Settings size={17} /></button>
@@ -1052,10 +1033,10 @@ function App() {
              const SupplyIcon = supplyIcons[s.id] || ShoppingBasket;
              const statusLabel = status === 'ENOUGH' ? t.enough : status === 'LOW' ? t.lowStatus : status === 'CRITICAL' ? t.criticalStatus : t.outStatus;
              return <div key={s.id} className={`supply-row status-${status.toLowerCase()}`} data-testid={`supply-${s.id}`}>
-                <div className="supply-icon"><SupplyIcon size={22} strokeWidth={2.4} /></div><div className="supply-name"><strong>{s[save.language]}</strong><div className="stock-bar"><i style={{ width: `${(s.qty / s.max) * 100}%` }} /></div></div>
+                <div className="supply-icon"><SupplyIcon size={22} strokeWidth={2.4} /></div><div className="supply-name"><strong>{s.en}</strong><div className="stock-bar"><i style={{ width: `${(s.qty / s.max) * 100}%` }} /></div></div>
                 <div className="supply-amount" aria-label={`${s.qty} of ${s.max} in stock`} data-testid={`stock-quantity-${s.id}`}><b>{s.qty}</b><small>/{s.max}</small></div>
                 <span className={`stock-status ${status.toLowerCase()}`} aria-label={`Stock status: ${statusLabel}`}><i aria-hidden="true" />{statusLabel}</span>
-              <div className="purchase-control"><button onClick={() => addQty(s.id, -1)} aria-label={`Remove ${s[save.language]}`} data-testid={`supply-minus-${s.id}`}>−</button><b data-testid={`purchase-quantity-${s.id}`}>{count}</b><button onClick={() => addQty(s.id, 1)} aria-label={`Add ${s[save.language]}`} data-testid={`supply-plus-${s.id}`}>+</button></div>
+              <div className="purchase-control"><button onClick={() => addQty(s.id, -1)} aria-label={`Remove ${s.en}`} data-testid={`supply-minus-${s.id}`}>−</button><b data-testid={`purchase-quantity-${s.id}`}>{count}</b><button onClick={() => addQty(s.id, 1)} aria-label={`Add ${s.en}`} data-testid={`supply-plus-${s.id}`}>+</button></div>
               <span className="unit-price">{s.cost} <Coins size={11} /></span>
             </div>;
           })}
@@ -1068,7 +1049,7 @@ function App() {
     </section>}
     {dragItem && <div ref={dragGhostRef} className="drag-ghost" style={{ left: 0, top: 0, transform: `translate3d(${dragPointRef.current.x}px, ${dragPointRef.current.y}px, 0) translate(-50%, -65%) scale(1.15)` }}><FoodIcon food={FOOD.find((f) => f.id === dragItem)!} /></div>}
     {toast && <div className="game-toast" data-testid="game-toast"><Sparkles size={19} />{toast}</div>}
-    {modal && <GameModal modal={modal} save={save} t={t} onClose={resume} onLanguage={selectLanguage} onPatch={patchSave} onSettings={openSettings} onGuide={() => setModal('instructions')} onRestart={restartStage} onHome={returnHome} onReset={() => { if (window.confirm(t.resetConfirm)) { localStorage.removeItem('kiosco-boricua-save-v1'); localStorage.removeItem('kiosco-boricua-session-v1'); setSave({ ...DEFAULT, inventory: INITIAL_SUPPLIES.map((s) => ({ ...s })) }); setModal(null); setScreen('home'); } }} onContinue={() => { setModal(null); setOrder(newOrder(save.level)); setPlaced({}); setTimeLeft(orderTimeForLevel(save.level, save.stage)); setCompletionAwarded(false); }} />}
+    {modal && <GameModal modal={modal} save={save} t={t} onClose={resume} onPatch={patchSave} onSettings={openSettings} onGuide={() => setModal('instructions')} onRestart={restartStage} onHome={returnHome} onReset={() => { if (window.confirm(t.resetConfirm)) { localStorage.removeItem('kiosco-boricua-save-v1'); localStorage.removeItem('kiosco-boricua-session-v1'); setSave({ ...DEFAULT, inventory: INITIAL_SUPPLIES.map((s) => ({ ...s })) }); setModal(null); setScreen('home'); } }} onContinue={() => { setModal(null); setOrder(newOrder(save.level)); setPlaced({}); setTimeLeft(orderTimeForLevel(save.level, save.stage)); setCompletionAwarded(false); }} />}
     {portraitMode && <div className="rotate-overlay" data-testid="rotate-overlay" role="alertdialog" aria-modal="true" aria-live="assertive">
       <div className="rotate-notice">
         <span className="rotate-device-icon"><RotateCw size={30} /></span>
@@ -1079,26 +1060,25 @@ function App() {
   </main>;
 }
 
-function SettingsModal({ save, t, onLanguage, onPatch, onClose, onReset }: { save: Save; t: typeof TEXT.es; onLanguage: () => void; onPatch: (patch: Partial<Save>) => void; onClose: () => void; onReset: () => void }) {
+function SettingsModal({ save, t, onPatch, onClose, onReset }: { save: Save; t: typeof TEXT.en; onPatch: (patch: Partial<Save>) => void; onClose: () => void; onReset: () => void }) {
   return <div className="modal-scrim" data-testid="settings-modal"><section className="game-modal settings-modal"><button className="modal-close" onClick={onClose} data-testid="close-settings"><X /></button><div className="modal-sticker"><Settings size={24} /></div><p className="modal-eyebrow">SOUL FOOD</p><h2>{t.settings}</h2>
     <button className="setting-row" onClick={() => onPatch({ sound: !save.sound })} data-testid="sound-toggle"><span>{save.sound ? <Volume2 /> : <VolumeX />}{t.sound}</span><b className={save.sound ? 'switch-on' : ''}>{save.sound ? 'ON' : 'OFF'}</b></button>
     <button className="setting-row" onClick={() => onPatch({ music: !save.music })} data-testid="music-toggle"><span>{save.music ? <Volume2 /> : <VolumeX />}{t.music}</span><b className={save.music ? 'switch-on' : ''}>{save.music ? 'ON' : 'OFF'}</b></button>
-    <button className="setting-row" onClick={onLanguage} data-testid="language-toggle"><span><Flower2 />{t.language}</span><b className="language-value">{save.language === 'es' ? 'ESPAÑOL' : 'ENGLISH'}</b></button>
     <button className="reset-button" onClick={onReset} data-testid="reset-game">{t.reset}</button>
   </section></div>;
 }
-function GameGuide({ language, onClose }: { language: 'es' | 'en'; onClose: () => void }) {
-  const copy = GUIDE_TEXT[language];
+function GameGuide({ onClose }: { onClose: () => void }) {
+  const copy = GUIDE_TEXT;
   const icons = [ShoppingBasket, Layers3, PackageCheck, ArrowLeftRight, Coins];
   return <div className="modal-scrim guide-scrim" data-testid="instructions-modal" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
     <section className="game-modal guide-modal" role="dialog" aria-modal="true" aria-labelledby="guide-title">
-      <button className="modal-close" onClick={onClose} aria-label={language === 'es' ? 'Cerrar instrucciones' : 'Close instructions'} data-testid="close-instructions"><X /></button>
+      <button className="modal-close" onClick={onClose} aria-label="Close instructions" data-testid="close-instructions"><X /></button>
       <div className="modal-sticker"><BookOpen size={24} /></div>
       <p className="modal-eyebrow">SOUL FOOD</p>
       <h2 id="guide-title">{copy.title}</h2>
       <p className="guide-intro">{copy.intro}</p>
       <div className="guide-facts">
-        <span><Layers3 size={17} /><b>{CONFIG.stagesPerLevel}</b><small>{language === 'es' ? 'ETAPAS POR NIVEL' : 'STAGES PER LEVEL'}</small></span>
+        <span><Layers3 size={17} /><b>{CONFIG.stagesPerLevel}</b><small>STAGES PER LEVEL</small></span>
         <span><Timer size={17} /><b>{copy.unlimited}</b><small>{copy.levelLabel.toUpperCase()}</small></span>
       </div>
       <div className="guide-sections">
@@ -1115,9 +1095,9 @@ function GameGuide({ language, onClose }: { language: 'es' | 'en'; onClose: () =
   </div>;
 }
 
-function GameModal({ modal, save, t, onClose, onLanguage, onPatch, onSettings, onGuide, onRestart, onHome, onReset, onContinue }: { modal: 'settings' | 'instructions' | 'pause' | 'stage' | 'level'; save: Save; t: typeof TEXT.es; onClose: () => void; onLanguage: () => void; onPatch: (patch: Partial<Save>) => void; onSettings: () => void; onGuide: () => void; onRestart: () => void; onHome: () => void; onReset: () => void; onContinue: () => void }) {
-  if (modal === 'settings') return <SettingsModal save={save} t={t} onLanguage={onLanguage} onPatch={onPatch} onClose={onClose} onReset={onReset} />;
-  if (modal === 'instructions') return <GameGuide language={save.language} onClose={onClose} />;
+function GameModal({ modal, save, t, onClose, onPatch, onSettings, onGuide, onRestart, onHome, onReset, onContinue }: { modal: 'settings' | 'instructions' | 'pause' | 'stage' | 'level'; save: Save; t: typeof TEXT.en; onClose: () => void; onPatch: (patch: Partial<Save>) => void; onSettings: () => void; onGuide: () => void; onRestart: () => void; onHome: () => void; onReset: () => void; onContinue: () => void }) {
+  if (modal === 'settings') return <SettingsModal save={save} t={t} onPatch={onPatch} onClose={onClose} onReset={onReset} />;
+  if (modal === 'instructions') return <GameGuide onClose={onClose} />;
   const completed = modal === 'stage' || modal === 'level';
   return <div className="modal-scrim" data-testid={`${modal}-modal`}><section className={`game-modal ${completed ? 'celebration-modal' : ''} ${modal === 'level' ? 'level-celebration-modal' : ''} ${modal === 'pause' ? 'pause-modal' : ''}`}>
     {completed && <div className="confetti confetti-a">✦　✿　✦</div>}
@@ -1128,7 +1108,7 @@ function GameModal({ modal, save, t, onClose, onLanguage, onPatch, onSettings, o
         <span className="pause-host-avatar"><img src={character} alt="" /></span>
         <span>SOUL FOOD HOST</span>
       </div> :
-      <p className="modal-eyebrow">¡SABOR A VICTORIA!</p>}
+      <p className="modal-eyebrow">A TASTY VICTORY!</p>}
     <h2>{modal === 'pause' ? t.pauseTitle : modal === 'level' ? t.levelComplete : t.stageComplete}</h2>
      {modal === 'level' && <div className="level-umbrella-stage" data-testid="level-umbrella-animation" aria-hidden="true">
        <span className="umbrella-trackline" />
@@ -1155,8 +1135,8 @@ function GameModal({ modal, save, t, onClose, onLanguage, onPatch, onSettings, o
        alt="Stage progression: Stage 1 has four items, Stage 2 adds sauce, Stage 3 adds a side, and Stage 4 introduces special orders and combinations."
        data-testid="stage-progression-art"
       />}
-    {modal === 'pause' ? <div className="pause-actions"><button className="primary-game-button" onClick={onClose} data-testid="resume-button"><Play size={18} fill="currentColor" />{t.resume}</button><button className="secondary-game-button" onClick={onGuide} data-testid="pause-instructions"><BookOpen size={17} />{GUIDE_TEXT[save.language].title}</button><button className="secondary-game-button" onClick={onSettings} data-testid="pause-settings"><Settings size={17} />{t.settings}</button><button className="secondary-game-button" onClick={onRestart} data-testid="restart-stage"><RotateCw size={17} />{t.restartStage}</button><button className="secondary-game-button" onClick={onHome} data-testid="return-home"><House size={17} />{t.returnHome}</button></div> :
-      <><div className="celebration-stats"><span><b>{save.score.toLocaleString()}</b><small>PTS</small></span><span><b>{save.coins}</b><small>COINS</small></span><span><b>{save.orders}</b><small>{t.served}</small></span></div><p className="unlock-note"><Sparkles size={17} />{modal === 'level' ? `${save.level === 2 ? 'SAUCE' : 'SIDES'} ${save.language === 'es' ? 'desbloqueada' : 'unlocked'}!` : `${t.newStage} ${save.stage}`}</p><button className="primary-game-button" onClick={onContinue} data-testid="continue-button">{modal === 'level' ? (save.language === 'es' ? 'EMPEZAR NIVEL' : 'START NEXT LEVEL') : t.continue}<Play size={18} fill="currentColor" /></button></>}
+    {modal === 'pause' ? <div className="pause-actions"><button className="primary-game-button" onClick={onClose} data-testid="resume-button"><Play size={18} fill="currentColor" />{t.resume}</button><button className="secondary-game-button" onClick={onGuide} data-testid="pause-instructions"><BookOpen size={17} />{GUIDE_TEXT.title}</button><button className="secondary-game-button" onClick={onSettings} data-testid="pause-settings"><Settings size={17} />{t.settings}</button><button className="secondary-game-button" onClick={onRestart} data-testid="restart-stage"><RotateCw size={17} />{t.restartStage}</button><button className="secondary-game-button" onClick={onHome} data-testid="return-home"><House size={17} />{t.returnHome}</button></div> :
+      <><div className="celebration-stats"><span><b>{save.score.toLocaleString()}</b><small>PTS</small></span><span><b>{save.coins}</b><small>COINS</small></span><span><b>{save.orders}</b><small>{t.served}</small></span></div><p className="unlock-note"><Sparkles size={17} />{modal === 'level' ? `${save.level === 2 ? 'SAUCE' : 'SIDES'} unlocked!` : `${t.newStage} ${save.stage}`}</p><button className="primary-game-button" onClick={onContinue} data-testid="continue-button">{modal === 'level' ? 'START NEXT LEVEL' : t.continue}<Play size={18} fill="currentColor" /></button></>}
     <button className="quiet-menu-link" onClick={onReset} data-testid="pause-reset">{t.reset}</button>
   </section></div>;
 }

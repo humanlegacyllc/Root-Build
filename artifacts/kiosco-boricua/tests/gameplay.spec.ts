@@ -19,7 +19,6 @@ const initialSave = {
     { id: 'dairy', es: 'Leche y coco', en: 'Milk & coconut', icon: '◌', qty: 13, max: 24, cost: 9, pack: 8 },
     { id: 'seasoning', es: 'Especias criollas', en: 'Island seasonings', icon: '✧', qty: 10, max: 20, cost: 6, pack: 8 },
   ],
-  language: 'en',
   sound: false,
   music: false,
 };
@@ -425,13 +424,15 @@ test('a saved expired mobile order recovers on Play', async ({ page }) => {
   await expect(page.getByTestId('pause-modal')).toBeVisible();
 });
 
-test('game instructions explain the unlimited level path and stockroom in both languages', async ({ page }) => {
+test('game instructions stay English and legacy Spanish saves no longer select a translation', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 720 });
+  const legacySave = { ...initialSave, language: 'es' };
   await page.addInitScript((save) => {
     localStorage.setItem('kiosco-boricua-save-v1', JSON.stringify(save));
-  }, initialSave);
+  }, legacySave);
 
   await page.goto('/');
+  await expect(page.getByTestId('play-button')).toBeVisible();
   await page.getByTestId('play-button').click();
   await page.getByTestId('pause-button').click();
   await page.getByTestId('pause-instructions').click();
@@ -443,20 +444,17 @@ test('game instructions explain the unlimited level path and stockroom in both l
   await expect(guide).toContainText('Sauces unlock at Level 2, Sides at Level 3, and A la carte at Level 4');
   await expect(guide).toContainText('the customer timer pauses while you shop');
   await expect(guide).toContainText('12 extra coins and 60 points');
+  await expect(guide).not.toContainText('Hay niveles ilimitados.');
   await page.getByTestId('close-instructions').click();
 
   await page.getByTestId('pause-button').click();
   await page.getByTestId('pause-settings').click();
-  await page.getByTestId('language-toggle').click();
+  await expect(page.getByTestId('language-toggle')).toHaveCount(0);
+  await expect(page.getByTestId('settings-modal')).not.toContainText(/Idioma|ESPAÑOL/);
   await page.getByTestId('close-settings').click();
-  await page.getByTestId('pause-button').click();
-  await page.getByTestId('pause-instructions').click();
-  await expect(guide).toContainText('Hay niveles ilimitados.');
-  await expect(guide).toContainText('Son 135 órdenes por nivel.');
-  await expect(guide).toContainText('Ve al Almacén para comprar paquetes con monedas');
-  await page.getByTestId('instructions-done').click();
-  await expect(page.getByTestId('pause-modal')).toBeHidden();
   await expect(page.getByTestId('game-screen')).toBeVisible();
+  const savedLanguage = await page.evaluate(() => JSON.parse(localStorage.getItem('kiosco-boricua-save-v1') || '{}').language);
+  expect(savedLanguage).toBeUndefined();
 });
 
 test('touch orders, timer, and progress survive reloads', async ({ page }) => {
