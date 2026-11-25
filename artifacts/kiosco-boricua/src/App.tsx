@@ -989,7 +989,6 @@ function App() {
     </header>
     {room === 'front' ? <section className="front-scene" aria-label="Front counter">
       <img className="front-background" src={`${ART}soul-food-welcome-counter.png?v=2`} alt="Illustrated diner counter with two cooks on the left and a server on the right." data-testid="front-background" draggable={false} />
-      <img className="front-background front-background-right" src={`${ART}soul-food-welcome-counter.png?v=2`} alt="" aria-hidden="true" draggable={false} />
       <div className="customer-stage">
         <div className={`order-ticket ${celebrating ? 'ticket-happy' : ''}`}>
           <div className="ticket-top"><span className="ticket-pin">✦</span><div><small>{t.ticket}</small><strong>{t.take}</strong></div><span className="ticket-number">№ 0{(save.orders % 9) + 1}</span></div>

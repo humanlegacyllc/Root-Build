@@ -1442,11 +1442,8 @@
 }
 .room-front .front-background {
   position: absolute; z-index: 1; inset: 0; width: 100%; height: 100%;
-  object-fit: cover; object-position: center top; pointer-events: none; user-select: none;
-  /* Reframe each half outward so the characters' faces clear the serving plate. */
-  clip-path: inset(0 38% 0 0); transform: translateX(-12%);
+  object-fit: contain; object-position: center; pointer-events: none; user-select: none;
 }
-.room-front .front-background-right { clip-path: inset(0 0 0 38%); transform: translateX(12%); }
 .room-front .awning, .room-front .scene-garland, .room-front .scene-sign,
 .room-front .counter-host, .room-front .customer-portrait, .room-front .queue-label,
 .room-front .worktop { display: none; }
@@ -1514,9 +1511,7 @@
   }
   .room-front .game-hud .room-switch span { display: none; }
   .room-front .front-scene { inset: 112px 0 0; overflow: hidden; }
-  .room-front .front-background { height: 40%; object-fit: contain; object-position: center top; }
-  .room-front .front-background:not(.front-background-right) { clip-path: inset(0 38% 0 0); }
-  .room-front .front-background-right { clip-path: inset(0 0 0 38%); }
+  .room-front .front-background { height: 100%; object-fit: contain; object-position: center; clip-path: none; }
   .room-front .customer-stage {
     top: 1%; left: 2%; right: 2%; height: 43%; align-items: flex-start;
   }
@@ -1642,8 +1637,7 @@
   .room-front .game-hud .room-switch { top: 1px; right: 5px; min-height: 29px; height: 29px; font-size: 10px; }
   .room-front .room-title { font-size: 18px; }
   .room-front .front-scene { inset: 34px 0 0; }
-  .room-front .front-background { top: -35px; height: calc(100% + 35px); }
-  .room-front .front-background:not(.front-background-right) { transform: translateX(-4%); }
+  .room-front .front-background { top: 0; height: 100%; transform: none; }
   .room-front .customer-stage { top: 4px; left: 34%; right: 20%; height: 102px; }
   .room-front .order-ticket {
     width: 100%; height: auto; min-height: 0; max-height: 102px;
