@@ -968,8 +968,8 @@ function App() {
         className="home-play-button"
         onClick={startGame}
         data-testid="play-button"
-        aria-label="Start game"
-      />
+        aria-label={t.play}
+      ><span className="home-play-label"><Play size={20} fill="currentColor" /><span>{t.play}</span></span></button>
     </div>
   </main>;
 
