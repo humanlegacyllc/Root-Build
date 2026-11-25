@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowLeftRight, Bell, BookOpen, Check, ChevronLeft, Coins, CupSoda, Flower2, House, Layers3, PackageCheck, Pause, Play, RotateCw, Settings, ShoppingBasket, Sparkles, Timer, TriangleAlert, Volume2, VolumeX, Wheat, X } from 'lucide-react';
+import { ArrowLeftRight, Bell, BookOpen, Check, ChevronLeft, Coins, CupSoda, Fish, Flower2, House, Layers3, PackageCheck, Pause, Play, RotateCw, Settings, ShoppingBasket, Sparkles, Timer, TriangleAlert, Volume2, VolumeX, Wheat, X } from 'lucide-react';
 
 type Category = 'starch' | 'fried' | 'drink' | 'dessert' | 'sauce' | 'side' | 'alacarte';
 type Food = { id: string; es: string; en: string; category: Category; icon: 'rice' | 'plantain' | 'meat' | 'juice' | 'coconut' | 'cake' | 'bowl' | 'soup'; supply: string };
@@ -10,30 +10,41 @@ type Save = { score: number; highScore: number; coins: number; orders: number; s
 const ART = '/game-art/';
 const character = `${ART}Main_character_1793160666366.png`;
 const FOOD: Food[] = [
-  { id: 'arroz', es: 'Arroz con Gandules', en: 'Rice with Pigeon Peas', category: 'starch', icon: 'rice', supply: 'rice' },
-  { id: 'mofongo', es: 'Mofongo', en: 'Mofongo', category: 'starch', icon: 'bowl', supply: 'plantain' },
-  { id: 'tostones', es: 'Tostones', en: 'Fried Green Plantains', category: 'starch', icon: 'plantain', supply: 'plantain' },
-  { id: 'maduros', es: 'Maduros', en: 'Sweet Fried Plantains', category: 'starch', icon: 'plantain', supply: 'plantain' },
-  { id: 'arrozblanco', es: 'Arroz Blanco con Habichuelas Coloradas', en: 'White Rice with Red Beans', category: 'starch', icon: 'rice', supply: 'rice' },
-  { id: 'piononos', es: 'Piononos', en: 'Piononos', category: 'starch', icon: 'plantain', supply: 'plantain' },
-  { id: 'rallados', es: 'Rallados de Yuca', en: 'Yuca Fritters', category: 'starch', icon: 'plantain', supply: 'plantain' },
-  { id: 'rellenos', es: 'Rellenos de Papa', en: 'Stuffed Potato Fritters', category: 'starch', icon: 'plantain', supply: 'plantain' },
-  { id: 'alcapurriasyuca', es: 'Alcapurrias de Yuca', en: 'Yuca Alcapurrias', category: 'starch', icon: 'plantain', supply: 'plantain' },
-  { id: 'alcapurriasmasa', es: 'Alcapurrias de Masa', en: 'Plantain Alcapurrias', category: 'starch', icon: 'plantain', supply: 'plantain' },
-  { id: 'aranitas', es: 'Arañitas', en: 'Plantain Fritters', category: 'starch', icon: 'plantain', supply: 'plantain' },
-  { id: 'arrozmaiz', es: 'Arroz Amarillo con Maíz', en: 'Yellow Rice with Corn', category: 'starch', icon: 'rice', supply: 'rice' },
-  { id: 'arroznegras', es: 'Arroz Amarillo con Habichuelas Negras', en: 'Yellow Rice with Black Beans', category: 'starch', icon: 'rice', supply: 'rice' },
-  { id: 'arroztocino', es: 'Arroz con Tocino', en: 'Rice with Salt Pork', category: 'starch', icon: 'rice', supply: 'rice' },
-  { id: 'arrozjunto', es: 'Arroz Junto', en: 'Mixed Rice', category: 'starch', icon: 'rice', supply: 'rice' },
-  { id: 'bacalaitos', es: 'Bacalaitos', en: 'Codfish Fritters', category: 'starch', icon: 'plantain', supply: 'plantain' },
-  { id: 'empanadas', es: 'Empanadas', en: 'Empanadas', category: 'starch', icon: 'plantain', supply: 'plantain' },
-  { id: 'sorullos', es: 'Sorullos de Maíz', en: 'Cornmeal Fritters', category: 'starch', icon: 'plantain', supply: 'plantain' },
-  { id: 'yucaalcaparrado', es: 'Yuca con Alcaparrado', en: 'Yuca with Olives and Capers', category: 'starch', icon: 'plantain', supply: 'plantain' },
-  { id: 'malangachips', es: 'Malanga / Yautía Chips', en: 'Taro Chips', category: 'starch', icon: 'plantain', supply: 'plantain' },
-  { id: 'canoas', es: 'Canoas', en: 'Stuffed Plantain Boats', category: 'starch', icon: 'plantain', supply: 'plantain' },
-  { id: 'pastelesmasa', es: 'Pasteles de Masa', en: 'Plantain Pasteles', category: 'starch', icon: 'plantain', supply: 'plantain' },
-  { id: 'pastelesyuca', es: 'Pasteles de Yuca', en: 'Yuca Pasteles', category: 'starch', icon: 'plantain', supply: 'plantain' },
-  { id: 'pastelillo', es: 'Pastelillo', en: 'Pastelillo', category: 'starch', icon: 'plantain', supply: 'plantain' },
+  { id: 'southern-fried-chicken', es: 'Southern Fried Chicken', en: 'Southern Fried Chicken', category: 'starch', icon: 'meat', supply: 'chicken' },
+  { id: 'smothered-chicken', es: 'Smothered Chicken', en: 'Smothered Chicken', category: 'starch', icon: 'meat', supply: 'chicken' },
+  { id: 'bbq-chicken', es: 'BBQ Chicken', en: 'BBQ Chicken', category: 'starch', icon: 'meat', supply: 'chicken' },
+  { id: 'baked-chicken', es: 'Baked Chicken', en: 'Baked Chicken', category: 'starch', icon: 'meat', supply: 'chicken' },
+  { id: 'fried-chicken-wings', es: 'Fried Chicken Wings', en: 'Fried Chicken Wings', category: 'starch', icon: 'meat', supply: 'chicken' },
+  { id: 'smothered-turkey-wings', es: 'Smothered Turkey Wings', en: 'Smothered Turkey Wings', category: 'starch', icon: 'meat', supply: 'turkey' },
+  { id: 'smoked-turkey-legs', es: 'Smoked Turkey Legs', en: 'Smoked Turkey Legs', category: 'starch', icon: 'meat', supply: 'turkey' },
+  { id: 'fried-pork-chops', es: 'Fried Pork Chops', en: 'Fried Pork Chops', category: 'starch', icon: 'meat', supply: 'pork-meat' },
+  { id: 'smothered-pork-chops', es: 'Smothered Pork Chops', en: 'Smothered Pork Chops', category: 'starch', icon: 'meat', supply: 'pork-meat' },
+  { id: 'bbq-pork-ribs', es: 'BBQ Pork Ribs', en: 'BBQ Pork Ribs', category: 'starch', icon: 'meat', supply: 'pork-meat' },
+  { id: 'bbq-beef-ribs', es: 'BBQ Beef Ribs', en: 'BBQ Beef Ribs', category: 'starch', icon: 'meat', supply: 'beef' },
+  { id: 'pulled-pork', es: 'Pulled Pork', en: 'Pulled Pork', category: 'starch', icon: 'meat', supply: 'pork-meat' },
+  { id: 'southern-baked-ham', es: 'Southern Baked Ham', en: 'Southern Baked Ham', category: 'starch', icon: 'meat', supply: 'pork-meat' },
+  { id: 'braised-oxtails', es: 'Braised Oxtails', en: 'Braised Oxtails', category: 'starch', icon: 'meat', supply: 'beef' },
+  { id: 'beef-pot-roast', es: 'Beef Pot Roast', en: 'Beef Pot Roast', category: 'starch', icon: 'meat', supply: 'beef' },
+  { id: 'southern-meatloaf', es: 'Southern Meatloaf', en: 'Southern Meatloaf', category: 'starch', icon: 'meat', supply: 'beef' },
+  { id: 'smothered-hamburger-steak', es: 'Smothered Hamburger Steak', en: 'Smothered Hamburger Steak', category: 'starch', icon: 'meat', supply: 'beef' },
+  { id: 'country-fried-steak', es: 'Country Fried Steak', en: 'Country Fried Steak', category: 'starch', icon: 'meat', supply: 'beef' },
+  { id: 'chicken-fried-steak', es: 'Chicken Fried Steak', en: 'Chicken Fried Steak', category: 'starch', icon: 'meat', supply: 'beef' },
+  { id: 'liver-and-onions', es: 'Liver and Onions', en: 'Liver and Onions', category: 'starch', icon: 'meat', supply: 'beef' },
+  { id: 'fried-chicken-livers', es: 'Fried Chicken Livers', en: 'Fried Chicken Livers', category: 'starch', icon: 'meat', supply: 'chicken' },
+  { id: 'southern-neck-bones', es: 'Southern Neck Bones', en: 'Southern Neck Bones', category: 'starch', icon: 'meat', supply: 'pork-meat' },
+  { id: 'smoked-ham-hocks', es: 'Smoked Ham Hocks', en: 'Smoked Ham Hocks', category: 'starch', icon: 'meat', supply: 'pork-meat' },
+  { id: 'slow-cooked-pig-feet', es: 'Slow-Cooked Pig Feet', en: 'Slow-Cooked Pig Feet', category: 'starch', icon: 'meat', supply: 'pork-meat' },
+  { id: 'chitterlings', es: 'Chitterlings (Chitlins)', en: 'Chitterlings (Chitlins)', category: 'starch', icon: 'meat', supply: 'pork-meat' },
+  { id: 'fried-catfish', es: 'Fried Catfish', en: 'Fried Catfish', category: 'starch', icon: 'meat', supply: 'seafood' },
+  { id: 'fried-whiting', es: 'Fried Whiting', en: 'Fried Whiting', category: 'starch', icon: 'meat', supply: 'seafood' },
+  { id: 'fried-croaker', es: 'Fried Croaker', en: 'Fried Croaker', category: 'starch', icon: 'meat', supply: 'seafood' },
+  { id: 'fried-tilapia', es: 'Fried Tilapia', en: 'Fried Tilapia', category: 'starch', icon: 'meat', supply: 'seafood' },
+  { id: 'salmon-croquettes', es: 'Salmon Croquettes', en: 'Salmon Croquettes', category: 'starch', icon: 'meat', supply: 'seafood' },
+  { id: 'fried-shrimp', es: 'Fried Shrimp', en: 'Fried Shrimp', category: 'starch', icon: 'meat', supply: 'seafood' },
+  { id: 'grilled-shrimp', es: 'Grilled Shrimp', en: 'Grilled Shrimp', category: 'starch', icon: 'meat', supply: 'seafood' },
+  { id: 'shrimp-creole', es: 'Shrimp Creole', en: 'Shrimp Creole', category: 'starch', icon: 'meat', supply: 'seafood' },
+  { id: 'smothered-catfish', es: 'Smothered Catfish', en: 'Smothered Catfish', category: 'starch', icon: 'meat', supply: 'seafood' },
+  { id: 'southern-fried-chicken-tenders', es: 'Southern Fried Chicken Tenders', en: 'Southern Fried Chicken Tenders', category: 'starch', icon: 'meat', supply: 'chicken' },
   { id: 'bistec', es: 'Bistec Frito', en: 'Fried Steak', category: 'fried', icon: 'meat', supply: 'pork' },
   { id: 'albondigas', es: 'Albóndigas Fritas', en: 'Fried Meatballs', category: 'fried', icon: 'meat', supply: 'pork' },
   { id: 'alitas', es: 'Alitas Fritas', en: 'Fried Chicken Wings', category: 'fried', icon: 'meat', supply: 'pork' },
@@ -139,6 +150,41 @@ const FOOD: Food[] = [
   { id: 'tomatelechuga', es: 'Tomate y Lechuga', en: 'Tomato and Lettuce', category: 'alacarte', icon: 'bowl', supply: 'fruit' },
 ];
 const FOOD_EXTRA_SUPPLIES: Record<string, string[]> = {
+  'southern-fried-chicken': ['oil', 'flour', 'seasoning'],
+  'smothered-chicken': ['onions', 'garlic', 'flour'],
+  'bbq-chicken': ['sugar', 'red-peppers'],
+  'baked-chicken': ['garlic', 'salt', 'pepper'],
+  'fried-chicken-wings': ['oil', 'flour', 'seasoning'],
+  'smothered-turkey-wings': ['onions', 'garlic', 'flour'],
+  'smoked-turkey-legs': ['seasoning', 'salt'],
+  'fried-pork-chops': ['oil', 'flour', 'seasoning'],
+  'smothered-pork-chops': ['onions', 'garlic', 'flour'],
+  'bbq-pork-ribs': ['sugar', 'red-peppers', 'onions'],
+  'bbq-beef-ribs': ['sugar', 'red-peppers', 'onions'],
+  'pulled-pork': ['onions', 'red-peppers'],
+  'southern-baked-ham': ['sugar', 'fruit'],
+  'braised-oxtails': ['onions', 'garlic', 'bell-peppers'],
+  'beef-pot-roast': ['potatoes', 'onions', 'garlic'],
+  'southern-meatloaf': ['flour', 'onions', 'bell-peppers'],
+  'smothered-hamburger-steak': ['onions', 'flour'],
+  'country-fried-steak': ['oil', 'flour'],
+  'chicken-fried-steak': ['oil', 'flour'],
+  'liver-and-onions': ['onions'],
+  'fried-chicken-livers': ['oil', 'flour'],
+  'southern-neck-bones': ['onions', 'garlic'],
+  'smoked-ham-hocks': ['onions', 'garlic'],
+  'slow-cooked-pig-feet': ['onions', 'garlic'],
+  chitterlings: ['onions', 'garlic', 'seasoning'],
+  'fried-catfish': ['oil', 'flour', 'seasoning'],
+  'fried-whiting': ['oil', 'flour', 'seasoning'],
+  'fried-croaker': ['oil', 'flour', 'seasoning'],
+  'fried-tilapia': ['oil', 'flour', 'seasoning'],
+  'salmon-croquettes': ['oil', 'flour', 'onions'],
+  'fried-shrimp': ['oil', 'flour', 'seasoning'],
+  'grilled-shrimp': ['garlic', 'pepper'],
+  'shrimp-creole': ['onions', 'bell-peppers', 'garlic'],
+  'smothered-catfish': ['onions', 'bell-peppers', 'flour'],
+  'southern-fried-chicken-tenders': ['oil', 'flour', 'seasoning'],
   arroz: ['pigeon-peas', 'lard', 'culantro', 'cilantro', 'salt'],
   mofongo: ['garlic', 'salt'],
   tostones: ['oil', 'salt'],
@@ -239,7 +285,7 @@ const FOOD_EXTRA_SUPPLIES: Record<string, string[]> = {
 };
 const PACKAGING_SUPPLIES = ['plates', 'cups', 'utensils', 'napkins'] as const;
 const CATEGORY: Record<Category, { es: string; en: string; color: string }> = {
-  starch: { es: 'Vianda', en: 'Starch', color: 'yellow' }, fried: { es: 'Fritura', en: 'Fried Item', color: 'coral' },
+  starch: { es: 'Proteins', en: 'PROTEINS', color: 'yellow' }, fried: { es: 'Fritura', en: 'Fried Item', color: 'coral' },
   drink: { es: 'Bebida', en: 'Drink', color: 'blue' }, dessert: { es: 'Postre', en: 'Dessert', color: 'pink' },
   sauce: { es: 'Salsas', en: 'Sauces', color: 'green' }, side: { es: 'Acompañantes', en: 'Sides', color: 'orange' },
   alacarte: { es: 'A la carta', en: 'A la carte', color: 'black' },
@@ -264,6 +310,8 @@ const INITIAL_SUPPLIES: Supply[] = [
   { id: 'bell-peppers', es: 'Pimientos morrones', en: 'Bell Peppers', icon: '✿', qty: 10, max: 30, cost: 7, pack: 10 },
   { id: 'beef', es: 'Carne de res', en: 'Beef', icon: '✦', qty: 8, max: 24, cost: 12, pack: 8 },
   { id: 'chicken', es: 'Pollo', en: 'Chicken', icon: '✦', qty: 8, max: 24, cost: 10, pack: 8 },
+  { id: 'turkey', es: 'Turkey', en: 'Turkey', icon: '✦', qty: 8, max: 24, cost: 11, pack: 8 },
+  { id: 'seafood', es: 'Seafood', en: 'Seafood', icon: '✦', qty: 8, max: 24, cost: 12, pack: 8 },
   { id: 'pork-meat', es: 'Cerdo', en: 'Pork', icon: '✦', qty: 8, max: 24, cost: 11, pack: 8 },
   { id: 'yuca', es: 'Yuca', en: 'Yuca', icon: '⌁', qty: 10, max: 30, cost: 8, pack: 10 },
   { id: 'potatoes', es: 'Papas', en: 'Potatoes', icon: '⌁', qty: 10, max: 30, cost: 7, pack: 10 },
@@ -299,7 +347,7 @@ const GUIDE_TEXT = {
   sections: [
     { title: 'Fill each order', body: 'Tap a food, then tap its matching spot on the serving plate. On phones, swipe the food pictures to scroll and tap to select; no dragging is needed. With a mouse, drag anywhere on a food card. Match both the category and the exact dish; the order serves automatically when every spot is filled.' },
     { title: 'Levels and stages', body: 'There are unlimited levels. Each level has 5 stages: serve 10 orders, then 15, 25, 35, and 50. That is 135 orders per level. Goals repeat on later levels, while the timer gets shorter as levels rise (down to 25 seconds).' },
-    { title: 'New menu categories', body: 'Level 1 starts with Starches, Fried Items, Drinks, and Desserts. Sauces unlock at Level 2, Sides at Level 3, and A la carte at Level 4. Every unlocked category stays available in later levels.' },
+    { title: 'New menu categories', body: 'Level 1 starts with Proteins, Fried Items, Drinks, and Desserts. Sauces unlock at Level 2, Sides at Level 3, and A la carte at Level 4. Every unlocked category stays available in later levels.' },
     { title: 'The Back End stockroom', body: 'Every served dish uses its matching ingredient from inventory. Visit the Back End to buy supply packs with coins; the customer timer pauses while you shop, and you return to the same order. Restock when the low-stock warning appears. Buying during its 55-second supply bonus earns 12 extra coins and 60 points.' },
     { title: 'Earn and improve', body: 'Each completed order earns 18 coins and points, with a speed bonus for serving quickly. Spend coins on supplies so the Front End can keep serving. Your progress and inventory are saved in this browser.' },
   ],
@@ -309,10 +357,45 @@ const GUIDE_TEXT = {
   unlimited: 'Unlimited',
 };
 const icons = { rice: Wheat, plantain: Flower2, meat: Sparkles, juice: CupSoda, coconut: CupSoda, cake: Flower2, bowl: ShoppingBasket, soup: ShoppingBasket };
-const supplyIcons: Record<string, typeof Wheat> = { rice: Wheat, plantain: Flower2, pork: Sparkles, fruit: Flower2, dairy: CupSoda, seasoning: Sparkles };
+const supplyIcons: Record<string, typeof Wheat> = { rice: Wheat, plantain: Flower2, pork: Sparkles, fruit: Flower2, dairy: CupSoda, seasoning: Sparkles, turkey: Sparkles, seafood: Fish };
 const SPRITE_FOODS = new Set(['arroz', 'mofongo', 'tostones', 'maduros', 'parcha', 'coco', 'pina', 'malta', 'flan', 'flancoco', 'tembleque', 'arrozdulce']);
 let gameAudio: AudioContext | null = null;
 const FOOD_IMAGES: Partial<Record<string, string>> = {
+  'southern-fried-chicken': `${ART}proteins/southern-fried-chicken.webp`,
+  'smothered-chicken': `${ART}proteins/smothered-chicken.webp`,
+  'bbq-chicken': `${ART}proteins/bbq-chicken.webp`,
+  'baked-chicken': `${ART}proteins/baked-chicken.webp`,
+  'fried-chicken-wings': `${ART}proteins/fried-chicken-wings.webp`,
+  'smothered-turkey-wings': `${ART}proteins/smothered-turkey-wings.webp`,
+  'smoked-turkey-legs': `${ART}proteins/smoked-turkey-legs.webp`,
+  'fried-pork-chops': `${ART}proteins/fried-pork-chops.webp`,
+  'smothered-pork-chops': `${ART}proteins/smothered-pork-chops.webp`,
+  'bbq-pork-ribs': `${ART}proteins/bbq-pork-ribs.webp`,
+  'bbq-beef-ribs': `${ART}proteins/bbq-beef-ribs.webp`,
+  'pulled-pork': `${ART}proteins/pulled-pork.webp`,
+  'southern-baked-ham': `${ART}proteins/southern-baked-ham.webp`,
+  'braised-oxtails': `${ART}proteins/braised-oxtails.webp`,
+  'beef-pot-roast': `${ART}proteins/beef-pot-roast.webp`,
+  'southern-meatloaf': `${ART}proteins/southern-meatloaf.webp`,
+  'smothered-hamburger-steak': `${ART}proteins/smothered-hamburger-steak.webp`,
+  'country-fried-steak': `${ART}proteins/country-fried-steak.webp`,
+  'chicken-fried-steak': `${ART}proteins/chicken-fried-steak.webp`,
+  'liver-and-onions': `${ART}proteins/liver-and-onions.webp`,
+  'fried-chicken-livers': `${ART}proteins/fried-chicken-livers.webp`,
+  'southern-neck-bones': `${ART}proteins/southern-neck-bones.webp`,
+  'smoked-ham-hocks': `${ART}proteins/smoked-ham-hocks.webp`,
+  'slow-cooked-pig-feet': `${ART}proteins/slow-cooked-pig-feet.webp`,
+  chitterlings: `${ART}proteins/chitterlings.webp`,
+  'fried-catfish': `${ART}proteins/fried-catfish.webp`,
+  'fried-whiting': `${ART}proteins/fried-whiting.webp`,
+  'fried-croaker': `${ART}proteins/fried-croaker.webp`,
+  'fried-tilapia': `${ART}proteins/fried-tilapia.webp`,
+  'salmon-croquettes': `${ART}proteins/salmon-croquettes.webp`,
+  'fried-shrimp': `${ART}proteins/fried-shrimp.webp`,
+  'grilled-shrimp': `${ART}proteins/grilled-shrimp.webp`,
+  'shrimp-creole': `${ART}proteins/shrimp-creole.webp`,
+  'smothered-catfish': `${ART}proteins/smothered-catfish.webp`,
+  'southern-fried-chicken-tenders': `${ART}proteins/southern-fried-chicken-tenders.webp`,
   arroz: `${ART}foods/arroz-con-gandules.png`,
   mofongo: `${ART}foods/mofongo.png`,
   tostones: `${ART}foods/tostones.png`,
@@ -501,7 +584,13 @@ type Session = { order?: Slot[]; placed?: Record<number, boolean>; timeLeft?: nu
 function loadSession(): Session {
   try {
     const raw = localStorage.getItem('kiosco-boricua-session-v1');
-    if (raw) return JSON.parse(raw) as Session;
+    if (raw) {
+      const session = JSON.parse(raw) as Session;
+      const hasRemovedFood = session.order?.some((slot) =>
+        !FOOD.some((food) => food.id === slot.foodId && food.category === slot.category),
+      );
+      return hasRemovedFood ? { ...session, order: undefined, placed: {} } : session;
+    }
   } catch { /* start a fresh customer order */ }
   return {};
 }

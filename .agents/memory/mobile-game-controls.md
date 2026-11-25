@@ -21,8 +21,8 @@ Nested menu scrollers must permit horizontal gestures to reach the outer tray wh
 
 **How to apply:** verify actual swipes over cards in both directions. Only expect horizontal movement when the columns actually overflow; at wider sizes all starting categories can fit.
 
-The Starch catalog is intended to have 24 supplied dishes, not an eight-dish level restriction.
+The Level 1 Proteins catalog contains the 35 dishes requested by the user and replaces the former Starch catalog.
 
-**Why:** the user identified eight visible Starch choices instead of the expected 24; the earlier uploaded artwork includes the missing dishes.
+**Why:** the user replaced the former starch list with a 35-item Southern proteins menu.
 
-**How to apply:** preserve all 24 choices from Level 1; category unlock rules must not silently reduce that catalog.
+**How to apply:** keep all 35 protein choices available from Level 1, preserve their full list on mobile, and migrate saved orders that reference removed starch dishes.

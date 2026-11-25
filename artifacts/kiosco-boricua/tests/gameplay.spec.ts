@@ -25,7 +25,7 @@ const initialSave = {
 
 const initialSession = {
   order: [
-    { category: 'starch', foodId: 'arroz' },
+    { category: 'starch', foodId: 'southern-fried-chicken' },
     { category: 'fried', foodId: 'carne' },
     { category: 'drink', foodId: 'parcha' },
     { category: 'dessert', foodId: 'flan' },
@@ -50,7 +50,7 @@ test('Back End adds the expanded supply catalog to existing saves and supports p
   await page.getByTestId('back-end-button').click();
 
   const supplyRows = page.locator('.supply-row');
-  await expect(supplyRows).toHaveCount(42);
+  await expect(supplyRows).toHaveCount(44);
   await expect(page.getByTestId('stock-quantity-rice')).toContainText('18');
   const addedSupplies = [
     ['oil', 'Oil'], ['lard', 'Lard'], ['banana-leaf', 'Banana Leaf'],
@@ -58,7 +58,7 @@ test('Back End adds the expanded supply catalog to existing saves and supports p
     ['red-kidney-beans', 'Red Kidney Beans'], ['pink-beans', 'Pink Beans'],
     ['pigeon-peas', 'Pigeon Peas'], ['green-peas', 'Green Peas'],
     ['red-peppers', 'Red Peppers'], ['bell-peppers', 'Bell Peppers'],
-    ['beef', 'Beef'], ['chicken', 'Chicken'], ['pork-meat', 'Pork'],
+    ['beef', 'Beef'], ['chicken', 'Chicken'], ['turkey', 'Turkey'], ['seafood', 'Seafood'], ['pork-meat', 'Pork'],
     ['yuca', 'Yuca'], ['potatoes', 'Potatoes'], ['flour', 'Flour'],
     ['condensed-milk', 'Condensed Milk'], ['malta', 'Malta'],
     ['kola-champagne', 'Kola Champagne'], ['recao', 'Recao'],
@@ -77,6 +77,33 @@ test('Back End adds the expanded supply catalog to existing saves and supports p
   await expect(page.getByTestId('purchase-total')).toContainText('6');
   await page.getByTestId('purchase-button').click();
   await expect(page.getByTestId('stock-quantity-oil')).toContainText('20');
+});
+
+test('saved orders using removed starch dishes recover into the Proteins menu', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  const legacySession = {
+    ...initialSession,
+    order: [
+      { category: 'starch', foodId: 'arroz' },
+      ...initialSession.order.slice(1),
+    ],
+    placed: { 0: true },
+  };
+  await page.addInitScript(({ save, session }) => {
+    localStorage.setItem('kiosco-boricua-save-v1', JSON.stringify({ ...save, score: 420 }));
+    localStorage.setItem('kiosco-boricua-session-v1', JSON.stringify(session));
+  }, { save: initialSave, session: legacySession });
+
+  await page.goto('/');
+  await page.getByTestId('play-button').click();
+  await expect(page.getByTestId('game-screen')).toBeVisible();
+  await expect(page.getByTestId('score-value')).toHaveText('420');
+  await expect(page.getByTestId('order-slot-0')).toContainText('PROTEINS');
+  await expect.poll(() => page.evaluate(() => JSON.parse(
+    localStorage.getItem('kiosco-boricua-session-v1') ?? '{}',
+  ).order?.[0]?.foodId)).not.toBe('arroz');
+  const savedSession = await page.evaluate(() => JSON.parse(localStorage.getItem('kiosco-boricua-session-v1') ?? '{}'));
+  expect(savedSession.placed).toEqual({});
 });
 
 for (const [level, stage, expectedTime] of [
@@ -120,7 +147,7 @@ test('level completion celebrates with spinning umbrellas and Continue starts th
   await page.goto('/');
   await page.getByTestId('play-button').tap();
 
-  for (const [foodId, slot] of [['arroz', 0], ['carne', 1], ['parcha', 2], ['flan', 3]] as const) {
+  for (const [foodId, slot] of [['southern-fried-chicken', 0], ['carne', 1], ['parcha', 2], ['flan', 3]] as const) {
     const food = page.getByTestId(`food-${foodId}`);
     await food.scrollIntoViewIfNeeded();
     await food.locator('.food-art').tap();
@@ -151,15 +178,15 @@ test('serving dishes consumes their mapped ingredients and disables dishes when 
     ...initialSave,
     inventory: [
       ...initialSave.inventory,
-      { id: 'black-beans', es: 'Habichuelas negras', en: 'Black Beans', icon: '◉', qty: 1, max: 30, cost: 6, pack: 10 },
+      { id: 'chicken', es: 'Chicken', en: 'Chicken', icon: '✦', qty: 1, max: 24, cost: 10, pack: 8 },
     ],
   };
   const session = {
     ...initialSession,
     lowStockCycleActive: true,
     order: [
-      { category: 'starch', foodId: 'arroznegras' },
-      { category: 'fried', foodId: 'pollo' },
+      { category: 'starch', foodId: 'southern-fried-chicken' },
+      { category: 'fried', foodId: 'carne' },
       { category: 'drink', foodId: 'kolachampagne' },
       { category: 'dessert', foodId: 'flan' },
     ],
@@ -172,8 +199,8 @@ test('serving dishes consumes their mapped ingredients and disables dishes when 
   await page.getByTestId('play-button').tap();
 
   for (const [, foodId, slot] of [
-    ['starch', 'arroznegras', 0],
-    ['fried', 'pollo', 1],
+    ['starch', 'southern-fried-chicken', 0],
+    ['fried', 'carne', 1],
     ['drink', 'kolachampagne', 2],
     ['dessert', 'flan', 3],
   ] as const) {
@@ -188,9 +215,8 @@ test('serving dishes consumes their mapped ingredients and disables dishes when 
     const saved = JSON.parse(localStorage.getItem('kiosco-boricua-save-v1') ?? '{}');
     return saved.inventory.find((item: { id: string }) => item.id === id)?.qty;
   }, supplyId);
-  await expect.poll(() => savedQuantity('black-beans')).toBe(0);
-  await expect(page.getByTestId('food-arroznegras')).toHaveAttribute('aria-disabled', 'true');
-  await expect.poll(() => savedQuantity('chicken')).toBe(7);
+  await expect(page.getByTestId('food-southern-fried-chicken')).toHaveAttribute('aria-disabled', 'true');
+  await expect.poll(() => savedQuantity('chicken')).toBe(0);
   await expect.poll(() => savedQuantity('kola-champagne')).toBe(9);
   await expect.poll(() => savedQuantity('condensed-milk')).toBe(7);
   await expect.poll(() => savedQuantity('vanilla-extract')).toBe(7);
@@ -208,7 +234,7 @@ test('selecting an unavailable dish repeats the Back End supply alert', async ({
     sound: true,
     inventory: [
       ...initialSave.inventory,
-      { id: 'black-beans', es: 'Habichuelas negras', en: 'Black Beans', icon: '◉', qty: 0, max: 30, cost: 6, pack: 10 },
+      { id: 'chicken', es: 'Chicken', en: 'Chicken', icon: '✦', qty: 0, max: 24, cost: 10, pack: 8 },
     ],
   };
   const session = { ...initialSession, lowStockCycleActive: true };
@@ -229,7 +255,7 @@ test('selecting an unavailable dish repeats the Back End supply alert', async ({
   ).length);
   await expect.poll(supplyAlertPlays).toBeGreaterThan(0);
 
-  const unavailableDish = page.getByTestId('food-arroznegras');
+  const unavailableDish = page.getByTestId('food-southern-fried-chicken');
   await expect(unavailableDish).toHaveAttribute('aria-disabled', 'true');
   const initialAlertCount = await supplyAlertPlays();
   await unavailableDish.evaluate((element: HTMLButtonElement) => element.click());
@@ -260,7 +286,7 @@ test('correct dish selections play the linked success alert, but incorrect selec
     expect.stringContaining('/game-audio/incorrect-selection.mp3'),
   ]);
 
-  await page.getByTestId('food-arroz').locator('.food-art').click();
+  await page.getByTestId('food-southern-fried-chicken').locator('.food-art').click();
   await page.getByTestId('order-slot-0').click();
   await expect(page.getByTestId('order-slot-0')).toHaveClass(/filled/);
   await expect.poll(() => page.evaluate(() => (window as any).__playedAudio)).toEqual([
@@ -287,7 +313,7 @@ test('phone players get a landscape notice in portrait and can play after rotati
 
   await page.setViewportSize({ width: 844, height: 390 });
   await expect(page.getByTestId('rotate-overlay')).toBeHidden();
-  await expect(page.getByTestId('category-starch').locator('.food-card')).toHaveCount(24);
+  await expect(page.getByTestId('category-starch').locator('.food-card')).toHaveCount(35);
   await expect(timer).not.toHaveText(/00:00/);
   const before = await timer.innerText();
   await expect.poll(() => timer.innerText()).not.toBe(before);
@@ -308,7 +334,7 @@ test('phone players get a landscape notice in portrait and can play after rotati
     await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
   };
   await expect(page.locator('.food-drag-grip')).toHaveCount(0);
-  await page.getByTestId('food-arroz').tap();
+  await page.getByTestId('food-southern-fried-chicken').tap();
   await page.getByTestId('order-slot-0').tap();
   await expect(page.getByTestId('order-slot-0')).toHaveClass(/filled/);
   await expect(page.locator('.drag-ghost')).toHaveCount(0);
@@ -350,7 +376,7 @@ test('landscape phones show scrollable category columns with independent food sc
     await scroller.evaluate(el => { el.scrollTop = 0; });
     const scrollBox = await scroller.boundingBox();
     expect(scrollBox!.height).toBeGreaterThan(65);
-    const card = await page.getByTestId('food-arroz').boundingBox();
+    const card = await page.getByTestId('food-southern-fried-chicken').boundingBox();
     expect(card!.height).toBeLessThan(100);
     const from = { x: card!.x + card!.width / 2, y: Math.min(card!.y + 40, scrollBox!.y + scrollBox!.height - 5) };
     await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [from] });
@@ -484,8 +510,8 @@ test('touch orders, timer, and progress survive reloads', async ({ page }) => {
     .poll(async () => timer.innerText(), { timeout: 3_000 })
     .not.toBe(portraitTime);
 
-  await page.getByTestId('food-arroz').tap();
-  await expect(page.getByTestId('food-arroz')).toHaveClass(/selected/);
+  await page.getByTestId('food-southern-fried-chicken').tap();
+  await expect(page.getByTestId('food-southern-fried-chicken')).toHaveClass(/selected/);
   await page.getByTestId('order-slot-0').tap();
   await expect(page.getByTestId('order-slot-0')).toHaveClass(/filled/);
 
@@ -544,7 +570,7 @@ test('food drag reaches its order slot and clears on pointer cancellation', asyn
 
   await page.goto('/');
   await page.getByTestId('play-button').click();
-  const food = page.getByTestId('food-arroz');
+  const food = page.getByTestId('food-southern-fried-chicken');
   const slot = page.getByTestId('order-slot-0');
   const foodBox = await food.boundingBox();
   const slotBox = await slot.boundingBox();
@@ -580,7 +606,7 @@ test('food drag reaches its order slot and clears on pointer cancellation', asyn
   await page.mouse.up();
 });
 
-test('all 127 foods are scrollable and the category images load', async ({ page }) => {
+test('all 138 foods are scrollable and the category images load', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 720 });
   await page.addInitScript((save) => {
     localStorage.setItem('kiosco-boricua-save-v1', JSON.stringify(save));
@@ -595,9 +621,10 @@ test('all 127 foods are scrollable and the category images load', async ({ page 
     image.complete && image.naturalWidth > 0,
   )).toBe(true);
   await expect(frontBackground).toHaveCSS('object-fit', 'contain');
-  await expect(page.locator('[data-testid="food-menu"] .food-card')).toHaveCount(127);
-  await expect(page.locator('[data-testid="category-starch"] .food-card')).toHaveCount(24);
-  await expect(page.locator('[data-testid="category-starch"] .food-image img')).toHaveCount(24);
+  await expect(page.locator('[data-testid="food-menu"] .food-card')).toHaveCount(138);
+  await expect(page.locator('[data-testid="category-starch"] .food-card')).toHaveCount(35);
+  await expect(page.locator('[data-testid="category-starch"] .food-image img')).toHaveCount(35);
+  await expect(page.locator('[data-testid="category-starch"] h3')).toContainText('PROTEINS');
   await expect(page.locator('[data-testid="category-fried"] .food-card')).toHaveCount(22);
   await expect(page.locator('[data-testid="category-drink"] .food-card')).toHaveCount(24);
   const drinkImages = page.locator('[data-testid="category-drink"] .food-image img');
@@ -670,7 +697,15 @@ test('all 127 foods are scrollable and the category images load', async ({ page 
   const alacarteScroll = page.locator('[data-testid="category-alacarte"] .food-scroll');
   await expect.poll(() => alacarteScroll.evaluate((element) => element.scrollHeight > element.clientHeight)).toBe(true);
 
-  for (const foodId of ['arrozblanco', 'piononos', 'rallados', 'rellenos']) {
+  for (const foodId of [
+    'southern-fried-chicken', 'smothered-chicken', 'bbq-chicken', 'baked-chicken', 'fried-chicken-wings',
+    'smothered-turkey-wings', 'smoked-turkey-legs', 'fried-pork-chops', 'smothered-pork-chops', 'bbq-pork-ribs',
+    'bbq-beef-ribs', 'pulled-pork', 'southern-baked-ham', 'braised-oxtails', 'beef-pot-roast',
+    'southern-meatloaf', 'smothered-hamburger-steak', 'country-fried-steak', 'chicken-fried-steak',
+    'liver-and-onions', 'fried-chicken-livers', 'southern-neck-bones', 'smoked-ham-hocks', 'slow-cooked-pig-feet',
+    'chitterlings', 'fried-catfish', 'fried-whiting', 'fried-croaker', 'fried-tilapia', 'salmon-croquettes',
+    'fried-shrimp', 'grilled-shrimp', 'shrimp-creole', 'smothered-catfish', 'southern-fried-chicken-tenders',
+  ]) {
     const image = page.locator(`[data-testid="food-${foodId}"] .food-image img`);
     await expect.poll(() => image.evaluate((element: HTMLImageElement) => element.complete && element.naturalWidth > 0)).toBe(true);
   }
