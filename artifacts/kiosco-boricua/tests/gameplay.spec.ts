@@ -101,18 +101,28 @@ const dessertFoodLabels = [
 const dessertFoodIds = dessertFoodLabels.map(([id]) => id);
 const drinkFoodIds = drinkFoodLabels.map(([id]) => id);
 
-test('Back End adds the expanded supply catalog to existing saves and supports purchases', async ({ page }) => {
+test('Back End removes obsolete supplies, adds missing stock, and supports purchases', async ({ page }) => {
   await page.setViewportSize({ width: 844, height: 390 });
+  const save = {
+    ...initialSave,
+    inventory: [
+      ...initialSave.inventory,
+      { id: 'malta', es: 'Malta', en: 'Malta', icon: '◌', qty: 10, max: 30, cost: 6, pack: 10 },
+      { id: 'kola-champagne', es: 'Kola Champagne', en: 'Kola Champagne', icon: '◌', qty: 10, max: 30, cost: 6, pack: 10 },
+      { id: 'recao', es: 'Recao', en: 'Recao', icon: '✿', qty: 8, max: 24, cost: 6, pack: 8 },
+      { id: 'parchment-paper', es: 'Papel para hornear', en: 'Parchment Paper', icon: '◌', qty: 10, max: 30, cost: 4, pack: 10 },
+    ],
+  };
   await page.addInitScript(({ save, session }) => {
     localStorage.setItem(SAVE_KEY, JSON.stringify(save));
     localStorage.setItem(SESSION_KEY, JSON.stringify(session));
-  }, { save: initialSave, session: initialSession });
+  }, { save, session: initialSession });
   await page.goto('/');
   await page.getByTestId('play-button').click();
   await page.getByTestId('back-end-button').click();
 
   const supplyRows = page.locator('.supply-row');
-  await expect(supplyRows).toHaveCount(53);
+  await expect(supplyRows).toHaveCount(55);
   await expect(page.getByTestId('stock-quantity-rice')).toContainText('18');
   const addedSupplies = [
     ['oil', 'Oil'], ['lard', 'Lard'], ['banana-leaf', 'Banana Leaf'],
@@ -122,20 +132,24 @@ test('Back End adds the expanded supply catalog to existing saves and supports p
     ['red-peppers', 'Red Peppers'], ['bell-peppers', 'Bell Peppers'],
     ['beef', 'Beef'], ['chicken', 'Chicken'], ['turkey', 'Turkey'], ['seafood', 'Seafood'],
     ['vegetables', 'Fresh vegetables'], ['beans', 'Dry beans'], ['vinegar', 'Vinegar'],
-    ['mustard', 'Mustard'], ['honey', 'Honey'], ['tea', 'Tea Leaves'],
+    ['black-eyed-peas', 'Black-Eyed Peas'], ['field-peas', 'Field Peas'],
+    ['pasta', 'Pasta'], ['eggs', 'Eggs'], ['sweet-potatoes', 'Sweet Potatoes & Yams'],
+    ['pecans', 'Pecans'], ['mustard', 'Mustard'], ['honey', 'Honey'], ['tea', 'Tea Leaves'],
     ['drink-mix', 'Drink Mix'], ['soda', 'Bottled Soda'], ['coffee', 'Coffee'], ['pork-meat', 'Pork'],
     ['yuca', 'Yuca'], ['potatoes', 'Potatoes'], ['flour', 'Flour'],
-    ['condensed-milk', 'Condensed Milk'], ['malta', 'Malta'],
-    ['kola-champagne', 'Kola Champagne'], ['recao', 'Recao'],
+    ['condensed-milk', 'Condensed Milk'],
     ['onions', 'Onions'], ['garlic', 'Garlic'], ['corn', 'Corn'],
     ['culantro', 'Culantro'], ['cilantro', 'Cilantro'],
-    ['parchment-paper', 'Parchment Paper'], ['aluminum-foil', 'Aluminum Foil'],
+    ['aluminum-foil', 'Aluminum Foil'],
     ['plates', 'Plates'], ['cups', 'Cups'], ['utensils', 'Utensils'],
     ['napkins', 'Napkins'], ['vanilla-extract', 'Vanilla Extract'],
     ['sugar', 'Sugar'], ['salt', 'Salt'], ['pepper', 'Pepper'],
   ] as const;
   for (const [id, name] of addedSupplies) {
     await expect(page.getByTestId(`supply-${id}`)).toContainText(name);
+  }
+  for (const obsoleteId of ['malta', 'kola-champagne', 'recao', 'parchment-paper']) {
+    await expect(page.getByTestId(`supply-${obsoleteId}`)).toHaveCount(0);
   }
 
   await page.getByTestId('supply-plus-oil').click();
@@ -164,6 +178,7 @@ test('saved orders using removed dishes recover into the updated menu', async ({
   await page.goto('/');
   await page.getByTestId('play-button').click();
   await expect(page.getByTestId('game-screen')).toBeVisible();
+  await expect(page.locator('[data-testid="food-menu"] .food-card.unavailable')).toHaveCount(0);
   await expect(page.getByTestId('score-value')).toHaveText('420');
   await expect(page.getByTestId('order-slot-0')).toContainText('PROTEINS');
   await expect.poll(() => page.evaluate(() => JSON.parse(
@@ -776,6 +791,7 @@ test('all 151 foods are scrollable and the category images load', async ({ page 
   await page.goto('/');
   await page.getByTestId('play-button').click();
   await expect(page.getByTestId('game-screen')).toBeVisible();
+  await expect(page.locator('[data-testid="food-menu"] .food-card.unavailable')).toHaveCount(0);
   const frontBackground = page.getByTestId('front-background');
   await expect(frontBackground).toBeVisible();
   await expect.poll(() => frontBackground.evaluate((image: HTMLImageElement) =>

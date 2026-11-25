@@ -11,12 +11,12 @@ const ART = '/game-art/';
 const character = `${ART}Main_character_1793160666366.png`;
 type SideDish = { id: string; en: string; supply: string; extras: string[] };
 const SIDE_DISHES: SideDish[] = [
-  { id: 'baked-macaroni-cheese', en: 'Baked Macaroni & Cheese', supply: 'dairy', extras: ['flour', 'salt'] },
+  { id: 'baked-macaroni-cheese', en: 'Baked Macaroni & Cheese', supply: 'pasta', extras: ['dairy', 'flour', 'salt'] },
   { id: 'collard-greens', en: 'Collard Greens', supply: 'vegetables', extras: ['pork-meat', 'onions', 'garlic'] },
   { id: 'mustard-greens', en: 'Mustard Greens', supply: 'vegetables', extras: ['pork-meat', 'onions', 'garlic'] },
   { id: 'turnip-greens', en: 'Turnip Greens', supply: 'vegetables', extras: ['pork-meat', 'onions'] },
-  { id: 'candied-yams', en: 'Candied Yams', supply: 'potatoes', extras: ['sugar', 'dairy', 'seasoning'] },
-  { id: 'black-eyed-peas', en: 'Black-Eyed Peas', supply: 'pigeon-peas', extras: ['pork-meat', 'onions', 'seasoning'] },
+  { id: 'candied-yams', en: 'Candied Yams', supply: 'sweet-potatoes', extras: ['sugar', 'dairy', 'seasoning'] },
+  { id: 'black-eyed-peas', en: 'Black-Eyed Peas', supply: 'black-eyed-peas', extras: ['pork-meat', 'onions', 'seasoning'] },
   { id: 'butter-beans', en: 'Butter Beans', supply: 'beans', extras: ['pork-meat', 'onions', 'seasoning'] },
   { id: 'lima-beans', en: 'Lima Beans', supply: 'beans', extras: ['pork-meat', 'onions', 'seasoning'] },
   { id: 'pinto-beans', en: 'Pinto Beans', supply: 'beans', extras: ['pork-meat', 'onions', 'seasoning'] },
@@ -34,21 +34,21 @@ const SIDE_DISHES: SideDish[] = [
   { id: 'green-beans-smoked-turkey', en: 'Green Beans with Smoked Turkey', supply: 'vegetables', extras: ['turkey', 'onions', 'seasoning'] },
   { id: 'southern-potato-salad', en: 'Southern Potato Salad', supply: 'potatoes', extras: ['dairy', 'onions', 'seasoning'] },
   { id: 'creamy-coleslaw', en: 'Creamy Coleslaw', supply: 'vegetables', extras: ['dairy', 'sugar', 'seasoning'] },
-  { id: 'deviled-eggs', en: 'Deviled Eggs', supply: 'dairy', extras: ['seasoning', 'salt'] },
+  { id: 'deviled-eggs', en: 'Deviled Eggs', supply: 'eggs', extras: ['dairy', 'seasoning', 'salt'] },
   { id: 'mashed-potatoes', en: 'Mashed Potatoes', supply: 'potatoes', extras: ['dairy', 'salt'] },
   { id: 'french-fries', en: 'French Fries', supply: 'potatoes', extras: ['oil', 'salt'] },
-  { id: 'sweet-potato-fries', en: 'Sweet Potato Fries', supply: 'potatoes', extras: ['oil', 'sugar'] },
+  { id: 'sweet-potato-fries', en: 'Sweet Potato Fries', supply: 'sweet-potatoes', extras: ['oil', 'sugar'] },
   { id: 'southern-corn-pudding', en: 'Southern Corn Pudding', supply: 'corn', extras: ['dairy', 'flour', 'sugar'] },
   { id: 'buttered-corn-cob', en: 'Buttered Corn on the Cob', supply: 'corn', extras: ['dairy', 'salt'] },
   { id: 'creamed-corn', en: 'Creamed Corn', supply: 'corn', extras: ['dairy', 'sugar', 'salt'] },
   { id: 'southern-grits', en: 'Southern Grits', supply: 'corn', extras: ['dairy', 'salt'] },
   { id: 'cheese-grits', en: 'Cheese Grits', supply: 'corn', extras: ['dairy', 'salt'] },
-  { id: 'sweet-potato-casserole', en: 'Sweet Potato Casserole', supply: 'potatoes', extras: ['dairy', 'sugar', 'seasoning'] },
+  { id: 'sweet-potato-casserole', en: 'Sweet Potato Casserole', supply: 'sweet-potatoes', extras: ['dairy', 'sugar', 'seasoning'] },
   { id: 'cornbread-dressing', en: 'Cornbread Dressing', supply: 'corn', extras: ['flour', 'onions', 'seasoning'] },
   { id: 'southern-baked-beans', en: 'Southern Baked Beans', supply: 'beans', extras: ['pork-meat', 'sugar', 'onions'] },
   { id: 'succotash', en: 'Succotash', supply: 'beans', extras: ['corn', 'vegetables', 'seasoning'] },
   { id: 'squash-casserole', en: 'Squash Casserole', supply: 'vegetables', extras: ['dairy', 'flour', 'seasoning'] },
-  { id: 'rice-field-peas', en: 'Rice and Field Peas', supply: 'rice', extras: ['pigeon-peas', 'onions', 'seasoning'] },
+  { id: 'rice-field-peas', en: 'Rice and Field Peas', supply: 'rice', extras: ['field-peas', 'onions', 'seasoning'] },
   { id: 'southern-hoe-cakes', en: 'Southern Hoe Cakes', supply: 'corn', extras: ['flour', 'oil', 'salt'] },
   { id: 'chicken-dumplings', en: 'Chicken and Dumplings', supply: 'chicken', extras: ['flour', 'dairy', 'vegetables'] },
 ];
@@ -124,13 +124,13 @@ const drinkFoodExtraSupplies: Record<string, string[]> = Object.fromEntries(
 );
 type DessertDish = { id: string; en: string; supply: string; extras: string[] };
 const DESSERT_DISHES: DessertDish[] = [
-  { id: 'sweet-potato-pie', en: 'Sweet Potato Pie', supply: 'potatoes', extras: ['flour', 'dairy', 'sugar'] },
+  { id: 'sweet-potato-pie', en: 'Sweet Potato Pie', supply: 'sweet-potatoes', extras: ['flour', 'dairy', 'sugar'] },
   { id: 'peach-cobbler', en: 'Peach Cobbler', supply: 'fruit', extras: ['flour', 'dairy', 'sugar'] },
   { id: 'banana-pudding', en: 'Banana Pudding', supply: 'fruit', extras: ['condensed-milk', 'vanilla-extract', 'sugar'] },
   { id: 'red-velvet-cake', en: 'Red Velvet Cake', supply: 'dairy', extras: ['flour', 'sugar', 'vanilla-extract'] },
   { id: 'southern-pound-cake', en: 'Southern Pound Cake', supply: 'dairy', extras: ['flour', 'sugar', 'vanilla-extract'] },
   { id: '7-up-pound-cake', en: '7-Up Pound Cake', supply: 'dairy', extras: ['flour', 'sugar', 'vanilla-extract'] },
-  { id: 'pecan-pie', en: 'Pecan Pie', supply: 'fruit', extras: ['flour', 'sugar', 'dairy'] },
+  { id: 'pecan-pie', en: 'Pecan Pie', supply: 'pecans', extras: ['flour', 'sugar', 'dairy'] },
   { id: 'chess-pie', en: 'Chess Pie', supply: 'dairy', extras: ['flour', 'sugar', 'vanilla-extract'] },
   { id: 'buttermilk-pie', en: 'Buttermilk Pie', supply: 'dairy', extras: ['flour', 'sugar'] },
   { id: 'blackberry-cobbler', en: 'Blackberry Cobbler', supply: 'fruit', extras: ['flour', 'dairy', 'sugar'] },
@@ -331,6 +331,12 @@ const INITIAL_SUPPLIES: Supply[] = [
   { id: 'red-kidney-beans', es: 'Habichuelas coloradas', en: 'Red Kidney Beans', icon: '◉', qty: 10, max: 30, cost: 6, pack: 10 },
   { id: 'pink-beans', es: 'Habichuelas rosadas', en: 'Pink Beans', icon: '◉', qty: 10, max: 30, cost: 6, pack: 10 },
   { id: 'pigeon-peas', es: 'Gandules', en: 'Pigeon Peas', icon: '◉', qty: 10, max: 30, cost: 6, pack: 10 },
+  { id: 'black-eyed-peas', es: 'Black-Eyed Peas', en: 'Black-Eyed Peas', icon: '◉', qty: 10, max: 30, cost: 6, pack: 10 },
+  { id: 'field-peas', es: 'Field Peas', en: 'Field Peas', icon: '◉', qty: 10, max: 30, cost: 6, pack: 10 },
+  { id: 'pasta', es: 'Pasta', en: 'Pasta', icon: '◉', qty: 12, max: 30, cost: 6, pack: 10 },
+  { id: 'eggs', es: 'Eggs', en: 'Eggs', icon: '◌', qty: 12, max: 30, cost: 6, pack: 10 },
+  { id: 'sweet-potatoes', es: 'Sweet Potatoes & Yams', en: 'Sweet Potatoes & Yams', icon: '⌁', qty: 10, max: 30, cost: 7, pack: 10 },
+  { id: 'pecans', es: 'Pecans', en: 'Pecans', icon: '◉', qty: 8, max: 24, cost: 8, pack: 8 },
   { id: 'green-peas', es: 'Guisantes verdes', en: 'Green Peas', icon: '◉', qty: 10, max: 30, cost: 6, pack: 10 },
   { id: 'red-peppers', es: 'Pimientos rojos', en: 'Red Peppers', icon: '✿', qty: 10, max: 30, cost: 7, pack: 10 },
   { id: 'bell-peppers', es: 'Pimientos morrones', en: 'Bell Peppers', icon: '✿', qty: 10, max: 30, cost: 7, pack: 10 },
@@ -352,15 +358,11 @@ const INITIAL_SUPPLIES: Supply[] = [
   { id: 'potatoes', es: 'Papas', en: 'Potatoes', icon: '⌁', qty: 10, max: 30, cost: 7, pack: 10 },
   { id: 'flour', es: 'Harina', en: 'Flour', icon: '◉', qty: 10, max: 30, cost: 5, pack: 10 },
   { id: 'condensed-milk', es: 'Leche condensada', en: 'Condensed Milk', icon: '◌', qty: 8, max: 24, cost: 8, pack: 8 },
-  { id: 'malta', es: 'Malta', en: 'Malta', icon: '◌', qty: 10, max: 30, cost: 6, pack: 10 },
-  { id: 'kola-champagne', es: 'Kola Champagne', en: 'Kola Champagne', icon: '◌', qty: 10, max: 30, cost: 6, pack: 10 },
-  { id: 'recao', es: 'Recao', en: 'Recao', icon: '✿', qty: 8, max: 24, cost: 6, pack: 8 },
   { id: 'onions', es: 'Cebollas', en: 'Onions', icon: '✿', qty: 10, max: 30, cost: 5, pack: 10 },
   { id: 'garlic', es: 'Ajo', en: 'Garlic', icon: '✿', qty: 10, max: 30, cost: 5, pack: 10 },
   { id: 'corn', es: 'Maíz', en: 'Corn', icon: '◉', qty: 10, max: 30, cost: 6, pack: 10 },
   { id: 'culantro', es: 'Culantro', en: 'Culantro', icon: '✿', qty: 8, max: 24, cost: 5, pack: 8 },
   { id: 'cilantro', es: 'Cilantro', en: 'Cilantro', icon: '✿', qty: 8, max: 24, cost: 5, pack: 8 },
-  { id: 'parchment-paper', es: 'Papel para hornear', en: 'Parchment Paper', icon: '◌', qty: 10, max: 30, cost: 4, pack: 10 },
   { id: 'aluminum-foil', es: 'Papel de aluminio', en: 'Aluminum Foil', icon: '◌', qty: 10, max: 30, cost: 5, pack: 10 },
   { id: 'plates', es: 'Platos', en: 'Plates', icon: '◌', qty: 20, max: 60, cost: 5, pack: 20 },
   { id: 'cups', es: 'Vasos', en: 'Cups', icon: '◌', qty: 20, max: 60, cost: 4, pack: 20 },
@@ -371,6 +373,7 @@ const INITIAL_SUPPLIES: Supply[] = [
   { id: 'salt', es: 'Sal', en: 'Salt', icon: '◉', qty: 10, max: 30, cost: 4, pack: 10 },
   { id: 'pepper', es: 'Pimienta', en: 'Pepper', icon: '✧', qty: 10, max: 30, cost: 5, pack: 10 },
 ];
+const RETIRED_SUPPLY_IDS = new Set(['malta', 'kola-champagne', 'recao', 'parchment-paper']);
 const CONFIG = { stageOrders: [10, 15, 25, 35, 50], stagesPerLevel: 5, basePoints: 100, maxSpeedBonus: 100, coinsPerOrder: 18, lowStock: 5, alertSeconds: 55 };
 const DEFAULT: Save = { score: 0, highScore: 0, coins: 120, orders: 0, stage: 1, stageOrders: 0, level: 1, inventory: INITIAL_SUPPLIES, sound: true, music: true };
 const TEXT = {
@@ -392,7 +395,13 @@ const GUIDE_TEXT = {
   unlimited: 'Unlimited',
 };
 const icons = { rice: Wheat, plantain: Flower2, meat: Sparkles, juice: CupSoda, coconut: CupSoda, cake: Flower2, bowl: ShoppingBasket, soup: ShoppingBasket };
-const supplyIcons: Record<string, typeof Wheat> = { rice: Wheat, plantain: Flower2, pork: Sparkles, fruit: Flower2, dairy: CupSoda, seasoning: Sparkles, turkey: Sparkles, seafood: Fish, vegetables: Flower2, beans: Wheat, vinegar: Wheat, mustard: Flower2, honey: Flower2, tea: CupSoda, 'drink-mix': CupSoda, soda: CupSoda, coffee: CupSoda };
+const supplyIcons: Record<string, typeof Wheat> = {
+  rice: Wheat, plantain: Flower2, pork: Sparkles, fruit: Flower2, dairy: CupSoda, seasoning: Sparkles,
+  turkey: Sparkles, seafood: Fish, vegetables: Flower2, beans: Wheat, vinegar: Wheat, mustard: Flower2,
+  honey: Flower2, tea: CupSoda, 'drink-mix': CupSoda, soda: CupSoda, coffee: CupSoda,
+  'black-eyed-peas': Wheat, 'field-peas': Wheat, pasta: Wheat, eggs: ShoppingBasket,
+  'sweet-potatoes': Flower2, pecans: ShoppingBasket,
+};
 const SPRITE_FOODS = new Set(['arroz', 'mofongo', 'tostones', 'maduros']);
 let gameAudio: AudioContext | null = null;
 const FOOD_IMAGES: Partial<Record<string, string>> = {
@@ -557,7 +566,7 @@ function loadSave(): Save {
       const knownIds = new Set(INITIAL_SUPPLIES.map((item) => item.id));
       const inventory = [
         ...INITIAL_SUPPLIES.map((item) => savedById.get(item.id) ?? { ...item }),
-        ...savedInventory.filter((item) => !knownIds.has(item.id)),
+        ...savedInventory.filter((item) => !knownIds.has(item.id) && !RETIRED_SUPPLY_IDS.has(item.id)),
       ];
       return { ...DEFAULT, ...parsed, stageOrders: parsed.stageOrders ?? 0, inventory };
     }
