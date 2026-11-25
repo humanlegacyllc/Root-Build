@@ -90,13 +90,12 @@
   --coral: #ee705c; --sky: #76c8dc; --leaf: #549365; --plum: #8970b9;
   --outline: #574b31; --shadow: 0 6px 0 rgba(64, 50, 26, .16), 0 12px 28px rgba(60, 57, 34, .13);
 }
-.home-screen { position: relative; display: grid; place-items: center; width: 100%; height: 100vh; height: 100dvh; min-height: 100svh; overflow: hidden; isolation: isolate; background: #167fbb; }
-.home-screen::before { content: ''; position: absolute; z-index: -1; inset: -18px; background: url('/game-art/Game_Splash_Page_1794357623492.webp') center / cover no-repeat; filter: blur(18px); opacity: .62; transform: scale(1.04); }
+.home-screen { position: relative; display: grid; place-items: center; width: 100%; height: 100vh; height: 100dvh; min-height: 100svh; overflow: hidden; isolation: isolate; background: #27160f; }
+.home-screen::before { content: ''; position: absolute; z-index: -1; inset: -18px; background: url('/soul-food-home.png') center / cover no-repeat; filter: blur(18px) brightness(.55); opacity: .72; transform: scale(1.04); }
 .home-art-frame { position: relative; z-index: 0; width: min(100vw, 177.78dvh); height: min(100dvh, 56.25vw); aspect-ratio: 16 / 9; }
 .home-artwork { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: contain; object-position: center; user-select: none; -webkit-user-drag: none; }
-.play-button { position: absolute; z-index: 2; left: 50%; bottom: 1.8%; width: 26%; height: 14%; min-height: 22px; padding: 0; border: 0; border-radius: 999px; background: transparent; transform: translateX(-50%); cursor: pointer; }
-.play-button:active { transform: translateX(-50%) scale(.97); }
-.play-button:focus-visible { outline: 3px solid #fff7d6; outline-offset: 4px; }
+.home-play-button { position: absolute; z-index: 2; inset: 0; width: 100%; height: 100%; padding: 0; border: 0; background: transparent; cursor: pointer; }
+.home-play-button:focus-visible { outline: 4px solid #fff7d6; outline-offset: -8px; }
 .settings-pill { position: absolute; z-index: 4; top: max(12px, env(safe-area-inset-top)); right: max(12px, env(safe-area-inset-right)); width: 38px; height: 38px; display: grid; place-items: center; padding: 0; border: 1px solid #fff7d588; border-radius: 50%; background: #174f43a6; color: #fff8df; box-shadow: 0 2px 8px #173b3670; }
 .settings-pill:hover { background: #174f43e8; }
 

@@ -960,32 +960,17 @@ function App() {
     <div className="home-art-frame">
       <img
         className="home-artwork"
-        src={`${ART}Game_Splash_Page_1794357623492.webp`}
-        alt="Kiosco Boricua splash screen with the kiosk owner, Puerto Rican food, flag, and Play button."
+        src="/soul-food-home.png"
+        alt="Illustrated soul food diner with two cooks and a smiling server."
         draggable={false}
       />
       <button
-        className="play-button"
+        className="home-play-button"
         onClick={startGame}
         data-testid="play-button"
-        aria-label={t.play}
+        aria-label="Start game"
       />
     </div>
-    <button
-      onClick={() => setModal('instructions')}
-      className="home-help-pill"
-      data-testid="home-instructions"
-      aria-label={GUIDE_TEXT[save.language].title}
-    ><BookOpen size={17} /><span>{GUIDE_TEXT[save.language].title}</span></button>
-    <button
-      onClick={openSettings}
-      className="settings-pill"
-      data-testid="home-settings"
-      aria-label={t.settings}
-      title={t.settings}
-    ><Settings size={18} /></button>
-    {modal === 'settings' && <SettingsModal save={save} t={t} onLanguage={selectLanguage} onPatch={patchSave} onClose={() => setModal(null)} onReset={() => { if (window.confirm(t.resetConfirm)) { localStorage.removeItem('kiosco-boricua-save-v1'); localStorage.removeItem('kiosco-boricua-session-v1'); setSave({ ...DEFAULT, inventory: INITIAL_SUPPLIES.map((s) => ({ ...s })) }); setModal(null); } }} />}
-    {modal === 'instructions' && <GameGuide language={save.language} onClose={() => setModal(null)} />}
   </main>;
 
   return <main className={`game-screen ${room === 'back' ? 'room-back' : 'room-front'}`} data-testid="game-screen">
