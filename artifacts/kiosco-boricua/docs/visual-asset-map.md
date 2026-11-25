@@ -1,4 +1,4 @@
-# Kiosco Boricua visual asset map
+# Soul Food visual asset map
 
 All supplied visual references were inspected. The sketches define placement and
 the finished graphics define the intended art direction. Use the original assets

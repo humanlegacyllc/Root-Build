@@ -295,7 +295,7 @@ test('phone players get a landscape notice in portrait and can play after rotati
   await expect(page.locator('.game-hud')).toHaveCSS('opacity', '1');
   await page.getByTestId('pause-button').tap();
   await expect(page.getByTestId('pause-modal')).toBeVisible();
-  await expect(page.getByTestId('pause-host')).toContainText('KIOSCO BORICUA HOST');
+  await expect(page.getByTestId('pause-host')).toContainText('SOUL FOOD HOST');
   await expect(page.getByTestId('pause-host').locator('img')).toBeVisible();
   await page.getByTestId('resume-button').tap();
 
@@ -432,7 +432,9 @@ test('game instructions explain the unlimited level path and stockroom in both l
   }, initialSave);
 
   await page.goto('/');
-  await page.getByTestId('home-instructions').click();
+  await page.getByTestId('play-button').click();
+  await page.getByTestId('pause-button').click();
+  await page.getByTestId('pause-instructions').click();
   const guide = page.getByTestId('instructions-modal');
   await expect(guide).toBeVisible();
   await expect(guide).toContainText('There are unlimited levels.');
@@ -443,20 +445,16 @@ test('game instructions explain the unlimited level path and stockroom in both l
   await expect(guide).toContainText('12 extra coins and 60 points');
   await page.getByTestId('close-instructions').click();
 
-  await page.getByTestId('home-settings').click();
+  await page.getByTestId('pause-button').click();
+  await page.getByTestId('pause-settings').click();
   await page.getByTestId('language-toggle').click();
   await page.getByTestId('close-settings').click();
-  await page.getByTestId('home-instructions').click();
+  await page.getByTestId('pause-button').click();
+  await page.getByTestId('pause-instructions').click();
   await expect(guide).toContainText('Hay niveles ilimitados.');
   await expect(guide).toContainText('Son 135 órdenes por nivel.');
   await expect(guide).toContainText('Ve al Almacén para comprar paquetes con monedas');
   await page.getByTestId('instructions-done').click();
-
-  await page.getByTestId('play-button').click();
-  await page.getByTestId('pause-button').click();
-  await page.getByTestId('pause-instructions').click();
-  await expect(guide).toBeVisible();
-  await page.getByTestId('close-instructions').click();
   await expect(page.getByTestId('pause-modal')).toBeHidden();
   await expect(page.getByTestId('game-screen')).toBeVisible();
 });
@@ -598,7 +596,7 @@ test('all 127 foods are scrollable and the category images load', async ({ page 
   await expect.poll(() => frontBackground.evaluate((image: HTMLImageElement) =>
     image.complete && image.naturalWidth > 0,
   )).toBe(true);
-  await expect(frontBackground).toHaveCSS('object-fit', 'cover');
+  await expect(frontBackground).toHaveCSS('object-fit', 'contain');
   await expect(page.locator('[data-testid="food-menu"] .food-card')).toHaveCount(127);
   await expect(page.locator('[data-testid="category-starch"] .food-card')).toHaveCount(24);
   await expect(page.locator('[data-testid="category-starch"] .food-image img')).toHaveCount(24);
