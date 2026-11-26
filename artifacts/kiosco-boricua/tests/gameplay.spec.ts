@@ -924,6 +924,34 @@ test('all 151 foods are scrollable and the category images load', async ({ page 
   }
 });
 
+test('Front End points and coins stay centered across screen sizes', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await page.addInitScript((save) => {
+    localStorage.setItem(SAVE_KEY, JSON.stringify(save));
+  }, initialSave);
+  await page.goto('/');
+  await page.getByTestId('play-button').click();
+
+  const currencyMetrics = page.locator('.currency-metrics');
+  const expectCentered = async () => {
+    const offset = await currencyMetrics.evaluate((element) => {
+      const bounds = element.getBoundingClientRect();
+      return Math.abs(bounds.left + bounds.width / 2 - window.innerWidth / 2);
+    });
+    expect(offset).toBeLessThan(1);
+  };
+
+  await expectCentered();
+  await page.setViewportSize({ width: 844, height: 390 });
+  await expectCentered();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expectCentered();
+  await page.setViewportSize({ width: 844, height: 390 });
+  await page.getByTestId('back-end-button').click();
+  await expect(currencyMetrics).toBeVisible();
+  await expectCentered();
+});
+
 test('a missed front-end order plays the supplied alert once', async ({ page }) => {
   await page.setViewportSize({ width: 844, height: 390 });
   await page.addInitScript(({ save, session }) => {

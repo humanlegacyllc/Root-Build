@@ -1051,8 +1051,10 @@ function App() {
       <div className="room-heading"><span className="room-title" data-testid="room-title">{room === 'front' ? t.front : t.back}</span><span>{room === 'front' ? t.frontSub : t.backSub}</span></div>
       <div className="hud-metrics">
         {room === 'front' && <div className={`timer-chip ${timeLeft < 10 ? 'urgent' : ''}`} data-testid="order-timer"><span className="timer-clock">◷</span><strong>{formatOrderTime(timeLeft)}</strong></div>}
-        <div className="metric-chip score-chip"><span>★</span><small>PTS</small><strong data-testid="score-value">{save.score.toLocaleString()}</strong></div>
-        <div className="metric-chip coin-chip"><Coins size={18} /><small>{t.coins}</small><strong data-testid="coin-value">{save.coins}</strong></div>
+        <div className="currency-metrics">
+          <div className="metric-chip score-chip"><span>★</span><small>PTS</small><strong data-testid="score-value">{save.score.toLocaleString()}</strong></div>
+          <div className="metric-chip coin-chip"><Coins size={18} /><small>{t.coins}</small><strong data-testid="coin-value">{save.coins}</strong></div>
+        </div>
         {room === 'front' && <div className="level-chip"><span>LV</span><strong data-testid="level-value">{save.level}</strong></div>}
         <button className="pause-button" onClick={togglePause} aria-label={t.pause} data-testid="pause-button"><Pause size={20} fill="currentColor" /></button>
       </div>

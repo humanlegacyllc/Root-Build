@@ -439,6 +439,10 @@
   text-shadow: 2px 2px #583016;
 }
 .room-front .hud-metrics { display: contents; }
+.room-front .currency-metrics {
+  position: absolute; z-index: 2; left: 50%; bottom: 7px;
+  display: flex; align-items: center; gap: 8px; transform: translateX(-50%);
+}
 .room-front .timer-chip,
 .room-front .metric-chip,
 .room-front .level-chip,
@@ -453,8 +457,9 @@
   box-shadow: 0 3px 0 #102333;
 }
 .room-front .timer-chip { left: 2%; min-width: clamp(88px, 11vw, 130px); justify-content: center; }
-.room-front .score-chip { left: 50%; min-width: clamp(88px, 11vw, 130px); transform: translateX(-50%); }
-.room-front .coin-chip { left: calc(50% + clamp(58px, 7vw, 85px)); min-width: clamp(75px, 9vw, 108px); }
+.room-front .currency-metrics .metric-chip { position: relative; inset: auto; transform: none; flex: 0 0 auto; }
+.room-front .currency-metrics .score-chip { min-width: clamp(88px, 11vw, 130px); }
+.room-front .currency-metrics .coin-chip { min-width: clamp(75px, 9vw, 108px); }
 .room-front .metric-chip small { color: #d9e3d3; }
 .room-front .metric-chip strong { color: #fff7df; }
 .room-front .level-chip {
@@ -815,6 +820,10 @@
 }
 .room-back .hud-metrics { display: contents; }
 .room-back .score-chip { display: none; }
+.room-back .currency-metrics {
+  position: absolute; z-index: 2; left: 50%; bottom: 8px;
+  display: flex; align-items: center; gap: 8px; transform: translateX(-50%);
+}
 .room-back .coin-chip,
 .room-back .pause-button {
   position: absolute;
@@ -826,8 +835,8 @@
   color: #fff7e1;
   box-shadow: 0 3px 0 #102333;
 }
-.room-back .coin-chip {
-  right: clamp(58px, 7vw, 82px);
+.room-back .currency-metrics .coin-chip {
+  position: relative; inset: auto; transform: none; flex: 0 0 auto;
   min-width: clamp(84px, 10vw, 120px);
 }
 .room-back .metric-chip small { color: #d9e3d3; }
@@ -1507,8 +1516,9 @@
   .room-front .room-title { font-size: 18px; }
   .room-front .hud-back { left: 2%; font-size: 7px; }
   .room-front .timer-chip { left: 2%; min-width: 73px; }
-  .room-front .score-chip { left: 23%; min-width: 60px; transform: none; }
-  .room-front .coin-chip { left: 42%; min-width: 74px; }
+  .room-front .currency-metrics { gap: 6px; }
+  .room-front .currency-metrics .score-chip { width: 60px; min-width: 60px; }
+  .room-front .currency-metrics .coin-chip { width: 74px; min-width: 74px; }
   .room-front .level-chip { right: 15%; width: 46px; }
   .room-front .pause-button { right: 2%; width: 37px; }
   .room-front .game-hud .room-switch {
@@ -1637,7 +1647,26 @@
     position: static; inset: auto; transform: none; flex: 0 0 34px;
     width: 88px; min-width: 0; height: 34px; padding: 2px 5px;
   }
-  .room-front .hud-metrics .pause-button { min-height: 36px; }
+  .room-front .hud-metrics .currency-metrics {
+    position: fixed; left: 50%; top: 40px; bottom: auto; transform: translateX(-50%);
+    width: auto; min-width: 0; height: auto; padding: 0; gap: 6px;
+  }
+  .room-front .hud-metrics .currency-metrics .metric-chip {
+    position: relative; inset: auto; transform: none; flex: 0 0 88px;
+    width: 88px; min-width: 0; height: 34px; padding: 2px 5px;
+  }
+  .room-front .hud-metrics .timer-chip {
+    position: absolute; left: max(6px, env(safe-area-inset-left)); top: 40px; bottom: auto;
+    width: 88px; min-width: 88px; height: 34px; padding: 2px 5px;
+  }
+  .room-front .hud-metrics .level-chip {
+    position: absolute; left: auto; right: 50px; top: 40px; bottom: auto;
+    width: 44px; min-width: 44px; height: 34px; padding: 2px 5px;
+  }
+  .room-front .hud-metrics .pause-button {
+    position: absolute; left: auto; right: 6px; top: 40px; bottom: auto;
+    width: 36px; min-width: 36px; height: 34px; min-height: 34px; padding: 0;
+  }
   .room-front .hud-metrics strong { font-size: 15px; }
   .room-front .hud-metrics small { font-size: 8px; }
   .room-front .game-hud .room-switch { top: 1px; right: 5px; min-height: 29px; height: 29px; font-size: 10px; }
