@@ -1689,7 +1689,7 @@
   .room-front .order-slot .food-art.small { width: 30px; height: 28px; }
   .room-front .ticket-bottom { padding-top: 2px; font-size: 7px; }
   .room-front .front-menu {
-    left: 104px; right: max(10px, env(safe-area-inset-right)); top: 110px; bottom: 8px; height: auto;
+    left: 0; right: 0; top: 110px; bottom: 8px; height: auto;
     display: grid; grid-template-columns: minmax(0, 1fr);
     grid-template-rows: 39px minmax(0, 1fr); gap: 4px; min-height: 0;
   }
@@ -1818,9 +1818,11 @@
     scrollbar-width: thin;
     scrollbar-color: #fff0b877 #74431430;
     touch-action: pan-x pan-y;
-    justify-content: safe center;
+    justify-content: flex-start;
     padding: 0 2px 5px;
   }
+  .room-front .front-menu > .food-column:first-of-type { margin-inline-start: auto; }
+  .room-front .front-menu > .food-column:last-of-type { margin-inline-end: auto; }
   .room-front .mobile-category-tabs { display: none; }
   .room-front .hud-metrics,
   .room-back .hud-metrics {
@@ -1856,13 +1858,17 @@
   .room-front .food-column,
   .room-front .food-column.active-category {
     display: flex;
-    flex: 0 0 clamp(126px, 17vw, 146px);
-    width: clamp(126px, 17vw, 146px);
+    flex: 0 0 clamp(118px, 17vw, 146px);
+    width: clamp(118px, 17vw, 146px);
     min-width: 0;
     min-height: 0;
     height: 100%;
     overflow: hidden;
     padding: 0 3px 3px;
+  }
+  .room-front .front-menu[data-column-count="5"] > .food-column {
+    flex-basis: clamp(118px, 14vw, 138px);
+    width: clamp(118px, 14vw, 138px);
   }
   .room-front .food-column h3 {
     flex: 0 0 25px;
@@ -1918,5 +1924,19 @@
     height: 46px;
     flex-basis: 46px;
     border-radius: 9px;
+  }
+}
+
+@media (orientation: landscape) and (max-height: 600px) and (max-width: 817px),
+       (orientation: landscape) and (max-height: 600px) and (pointer: coarse) and (max-width: 817px) {
+  .room-front .front-menu[data-column-count="5"] {
+    left: 104px; right: max(10px, env(safe-area-inset-right));
+  }
+}
+
+@media (orientation: landscape) and (max-height: 600px) and (max-width: 693px),
+       (orientation: landscape) and (max-height: 600px) and (pointer: coarse) and (max-width: 693px) {
+  .room-front .front-menu[data-column-count="4"] {
+    left: 104px; right: max(10px, env(safe-area-inset-right));
   }
 }

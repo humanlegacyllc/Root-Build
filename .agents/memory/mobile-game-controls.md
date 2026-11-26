@@ -9,9 +9,9 @@ The game is landscape-only on every device. When gameplay is open in portrait, b
 
 **How to apply:** keep native swiping available over all food artwork in landscape. Use tap-food/tap-slot on touch devices, without a Drag button; preserve mouse dragging. Verify portrait is blocked, timers stop there, and rotating to landscape resumes play.
 
-Landscape phones keep compact, side-by-side category columns in a horizontally scrollable tray, not category-selection buttons. Keep the Front End HUD, currency, and order ticket on the left-side play rail. Center the food columns in the available tray when they fit; use a safe start position when the columns overflow so horizontal scrolling stays accessible. Keep each column vertically scrollable and preserve the Back End supply panel on the right to keep its character visible.
+Landscape phones keep compact, side-by-side category columns in a horizontally scrollable tray, not category-selection buttons. Keep the Front End HUD, currency, and order ticket on the left-side play rail. Center food columns against the viewport when they fit without covering the rail; on narrow screens with more categories, start the scrollable tray after the rail. Keep each column vertically scrollable and preserve the Back End supply panel on the right to keep its character visible.
 
-**Why:** the user reported landscape scrolling failures across screen sizes, then supplied column comparisons showing enough room for multiple categories. The user asked for Kiosco Boricua's mobile behavior, with controls left and food columns centered.
+**Why:** the user reported that tray-centered columns still looked off-center on real phones. The user asked for the food columns centered while retaining the left-side controls and horizontal scrolling.
 
 **How to apply:** include wide phones, not just widths below 900px, and constrain the food scroller inside a shrinking layout so native swipes reach every item. Use condensed, zero-letter-spacing titles beneath the art, aiming for 18-character lines and no more than two character-widths of side padding.
 

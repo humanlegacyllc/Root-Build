@@ -277,6 +277,40 @@ test('Level 3 adds Desserts as the fifth column', async ({ page }) => {
   await expect(page.locator('[data-testid="category-dessert"] .food-card')).toHaveCount(20);
 });
 
+test('mobile five-column menu centers when it fits and scrolls safely when narrow', async ({ page }) => {
+  await page.setViewportSize({ width: 844, height: 390 });
+  await page.addInitScript((save) => {
+    localStorage.setItem('kiosco-boricua-save-v1', JSON.stringify({ ...save, level: 3 }));
+  }, initialSave);
+  await page.goto('/');
+  await page.getByTestId('play-button').tap();
+
+  const menu = page.getByTestId('food-menu');
+  await expect(menu).toHaveAttribute('data-column-count', '5');
+  const centered = await menu.evaluate((el) => {
+    const columns = Array.from(el.querySelectorAll<HTMLElement>('.food-column'));
+    const first = columns[0].getBoundingClientRect();
+    const last = columns.at(-1)!.getBoundingClientRect();
+    return {
+      groupCenter: (first.left + last.right) / 2,
+      firstColumnLeft: first.left,
+    };
+  });
+  expect(Math.abs(centered.groupCenter - 422)).toBeLessThanOrEqual(4);
+  expect(centered.firstColumnLeft).toBeGreaterThanOrEqual(95);
+
+  await page.setViewportSize({ width: 667, height: 375 });
+  const narrow = await menu.evaluate((el) => ({
+    clientWidth: el.clientWidth,
+    scrollWidth: el.scrollWidth,
+    firstColumnLeft: el.querySelector<HTMLElement>('.food-column')!.getBoundingClientRect().left,
+  }));
+  expect(narrow.scrollWidth).toBeGreaterThan(narrow.clientWidth);
+  expect(narrow.firstColumnLeft).toBeGreaterThanOrEqual(100);
+  await menu.evaluate((el) => { el.scrollLeft = el.scrollWidth; });
+  await expect(page.getByTestId('category-dessert')).toBeInViewport();
+});
+
 for (const [level, stage, expectedTime] of [
   [1, 1, '01:00'],
   [1, 2, '00:55'],
@@ -611,10 +645,11 @@ test('landscape phones show scrollable category columns with independent food sc
     }, menu);
     if (menuScroll.scrollWidth <= menuScroll.clientWidth + 1) {
       const columnGroupCenter = (visibleColumnBounds[0].left + visibleColumnBounds.at(-1)!.right) / 2;
-      expect(Math.abs(columnGroupCenter - (menu!.x + menu!.width / 2))).toBeLessThanOrEqual(4);
+      expect(Math.abs(columnGroupCenter - width / 2)).toBeLessThanOrEqual(4);
     } else {
       expect(Math.abs(visibleColumnBounds[0].left - menu!.x)).toBeLessThanOrEqual(4);
     }
+    expect(visibleColumnBounds[0].left).toBeGreaterThanOrEqual(95);
     const maxScroll = menuScroll.scrollWidth - menuScroll.clientWidth;
     const horizontalStart = { x: menu!.x + menu!.width - 30, y: scrollBox!.y + 40 };
     await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [horizontalStart] });

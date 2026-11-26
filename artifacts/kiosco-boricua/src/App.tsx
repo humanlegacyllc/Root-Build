@@ -1247,7 +1247,7 @@ function App() {
           <div className="ticket-bottom"><span>{t.choose}</span><span className="ticket-progress">{Object.values(placed).filter(Boolean).length}/{order.length}</span></div>
         </div>
       </div>
-      <div className="front-menu" data-testid="food-menu">
+      <div className="front-menu" data-column-count={categories.length} data-testid="food-menu">
         <nav className="mobile-category-tabs" aria-label="Food categories" role="tablist">
           {categories.map((category) => <button key={category} type="button" role="tab" aria-selected={selectedCategory === category} className={`mobile-category-tab ${CATEGORY[category].color} ${selectedCategory === category ? 'active' : ''}`} onPointerUp={(event) => { if (event.pointerType !== 'mouse') setSelectedCategory(category); }} onClick={() => setSelectedCategory(category)} data-testid={`category-tab-${category}`}>{CATEGORY[category].en}</button>)}
         </nav>
