@@ -315,7 +315,10 @@ test('level completion celebrates with spinning umbrellas and Continue starts th
     const food = page.getByTestId(`food-${foodId}`);
     await food.scrollIntoViewIfNeeded();
     await food.locator('.food-art').tap();
-    await page.getByTestId(`order-slot-${slot}`).tap();
+    await expect(food).toHaveClass(/selected/);
+    const orderSlot = page.getByTestId(`order-slot-${slot}`);
+    await orderSlot.tap();
+    await expect(orderSlot).toHaveClass(/filled/);
   }
 
   const modal = page.getByTestId('level-modal');
@@ -613,9 +616,30 @@ test('landscape phones show scrollable category columns with independent food sc
     const plate = await page.locator('.order-ticket').boundingBox();
     const banner = await page.locator('.room-heading').boundingBox();
     expect(plate!.y).toBeGreaterThan(banner!.y + banner!.height);
+    expect(plate!.y - (banner!.y + banner!.height)).toBeLessThanOrEqual(8);
     expect(menu!.y).toBeGreaterThan(plate!.y + plate!.height);
     if (width === 844) await page.screenshot({ path: '/tmp/kiosco-landscape-compact.png' });
   }
+});
+
+test('order plate meets the banner and the Level bar clears taller food columns', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.addInitScript((save) => {
+    localStorage.setItem('kiosco-boricua-save-v1', JSON.stringify(save));
+  }, initialSave);
+  await page.goto('/');
+  await page.getByTestId('play-button').click();
+
+  const scene = await page.locator('.front-scene').boundingBox();
+  const banner = await page.locator('.room-heading').boundingBox();
+  const plate = await page.locator('.order-ticket').boundingBox();
+  const levelBar = await page.locator('.progress-tab').boundingBox();
+  const columns = await page.getByTestId('food-menu').boundingBox();
+  expect(Math.abs(plate!.y - scene!.y)).toBeLessThan(1);
+  expect(plate!.y).toBeGreaterThanOrEqual(banner!.y + banner!.height);
+  expect(levelBar!.y + levelBar!.height).toBeLessThanOrEqual(columns!.y);
+  expect(columns!.height).toBeGreaterThan(280);
+  await page.screenshot({ path: '/tmp/kiosco-order-plate-desktop.png' });
 });
 
 test('a saved expired mobile order recovers on Play', async ({ page }) => {

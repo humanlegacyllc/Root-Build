@@ -574,7 +574,7 @@
   left: clamp(8px, 1.3vw, 18px);
   right: clamp(8px, 1.3vw, 18px);
   bottom: 5.5%;
-  height: 41%;
+  height: 45%;
   gap: clamp(6px, 1vw, 13px);
 }
 .room-front .food-column {
@@ -753,7 +753,7 @@
   .purchase-control button { width: 20px; height: 19px; }
 }
 @media (min-width: 1100px) {
-  .front-menu { left: 8%; right: 8%; height: 32%; }
+  .front-menu { left: 8%; right: 8%; height: 42%; }
   .customer-stage { left: 27%; right: 8%; }
   .counter-host { left: 5%; }
 }
@@ -1154,7 +1154,7 @@
   filter: saturate(.9) brightness(.8);
 }
 .room-back .back-scene { inset: clamp(94px, 15vh, 120px) 0 0; }
-.room-front .front-scene { inset: clamp(94px, 15vh, 120px) 0 0; }
+.room-front .front-scene { inset: clamp(78px, 14vh, 112px) 0 0; }
 /* Identical timber banner for both rooms */
 .room-front .room-heading, .room-back .room-heading {
   visibility: visible; z-index: 2;
@@ -1304,7 +1304,7 @@
 .slot-check { width: 18px; height: 18px; box-shadow: 0 2px 0 #0003; }
 /* Level / stage bar: glossy blue shell matching category columns */
 .room-front .progress-tab {
-  top: auto; bottom: calc(46.5% + 8px); z-index: 7; padding: 3px 10px 5px; border: 2px solid #0a3770; border-radius: 14px;
+  top: auto; bottom: calc(50% + 8px); z-index: 7; padding: 3px 10px 5px; border: 2px solid #0a3770; border-radius: 14px;
   background: linear-gradient(180deg, #6cc4ff 0%, #1f8ae8 22%, #1f8ae8 68%, #1263b8 100%);
   box-shadow: inset 0 0 0 2px #ffffff40, inset 0 2px #ffffff80, 0 4px 0 #0a3770, 0 8px 12px #2a1a0e55;
 }
@@ -1462,13 +1462,13 @@
 .room-front .awning, .room-front .scene-garland, .room-front .scene-sign,
 .room-front .counter-host, .room-front .customer-portrait, .room-front .queue-label,
 .room-front .worktop { display: none; }
-.room-front .customer-stage { top: 2.5%; height: 42%; left: 16%; right: 16%; }
+.room-front .customer-stage { top: 0; height: 42%; left: 16%; right: 16%; align-items: flex-start; }
 @media (max-height: 560px) and (orientation: landscape) {
   .room-front .game-hud, .room-back .game-hud { height: 94px; }
   .room-front .front-scene, .room-back .back-scene { inset: 94px 0 0; top: 94px; }
   .room-front .front-menu { height: 34%; }
   .room-front .food-card .food-art.large { max-width: 34px; }
-  .room-front .customer-stage { top: 1.5%; height: 48%; left: 14%; right: 14%; }
+  .room-front .customer-stage { top: 0; height: 48%; left: 14%; right: 14%; }
   .room-front .order-ticket { padding: 4px 2% 12px; }
   .room-front .ticket-top { display: none; }
   .room-front .ticket-top small, .room-front .ticket-number, .room-front .ticket-pin { display: none; }
@@ -1529,11 +1529,11 @@
   .room-front .front-scene { inset: 112px 0 0; overflow: hidden; }
   .room-front .front-background { height: 100%; object-fit: contain; object-position: center; clip-path: none; }
   .room-front .customer-stage {
-    top: 1%; left: 2%; right: 2%; height: 43%; align-items: flex-start;
+    top: 0; left: 2%; right: 2%; height: 43%; align-items: flex-start;
   }
   .room-front .order-ticket {
     width: 96%; height: auto; min-height: 0; max-height: 190px;
-    margin-top: clamp(94px, 15vh, 132px); padding: 5px 7px 4px;
+    margin-top: 0; padding: 5px 7px 4px;
     border-width: 2px; border-radius: 17px 17px 17px 5px;
   }
   .room-front .ticket-top { gap: 5px; padding-bottom: 4px; }
@@ -1548,7 +1548,7 @@
   .room-front .order-slot .food-art.small { width: 30px; height: 27px; }
   .room-front .ticket-bottom { padding-top: 3px; font-size: 8px; }
   .room-front .front-menu {
-    position: absolute; z-index: 9; left: 3%; right: 3%; top: 51%; bottom: 2%;
+    position: absolute; z-index: 9; left: 3%; right: 3%; top: 45%; bottom: 2%;
     height: auto; display: grid; grid-template-columns: minmax(0, 1fr);
     grid-template-rows: auto minmax(0, 1fr); gap: 7px;
   }
@@ -1594,7 +1594,7 @@
     border-radius: 12px;
   }
   .room-front .food-card small { font-size: 9px; }
-  .room-front .progress-tab { top: 46%; bottom: auto; width: min(82%, 360px); z-index: 8; }
+  .room-front .progress-tab { top: 38%; bottom: auto; width: min(82%, 360px); z-index: 8; }
   .room-front .room-switch { right: 2%; bottom: 1%; }
   .room-front .mini-settings { left: auto; right: 2%; top: 2%; }
   .room-front .supply-alert-panel { top: 2%; right: 2%; width: min(180px, 42vw); }
@@ -1610,7 +1610,7 @@
   .room-front .customer-stage { height: 45%; }
   .room-front .order-ticket {
     height: auto; min-height: 0; max-height: 155px;
-    margin-top: 82px; padding: 4px 5px 3px;
+    margin-top: 0; padding: 4px 5px 3px;
   }
   .room-front .ticket-top { padding-bottom: 3px; }
   .room-front .ticket-top strong { font-size: 11px; }
@@ -1620,7 +1620,7 @@
   .room-front .slot-food-name { font-size: 8px; }
   .room-front .order-slot .food-art.small { width: 23px; height: 21px; }
   .room-front .ticket-bottom { padding-top: 2px; font-size: 7px; }
-  .room-front .front-menu { top: 46%; bottom: 1%; gap: 4px; }
+  .room-front .front-menu { top: 42%; bottom: 1%; gap: 4px; }
   .room-front .mobile-category-tabs { padding-bottom: 5px; }
   .room-front .mobile-category-tab { min-height: 38px; padding-inline: 11px; font-size: 12px; }
   .room-front .food-column h3 { min-height: 34px; font-size: 14px; }
