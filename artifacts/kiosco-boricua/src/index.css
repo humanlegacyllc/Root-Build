@@ -331,7 +331,7 @@
   .modal-scrim:has(.level-celebration-modal) { padding: 8px; }
   .game-modal.level-celebration-modal { padding: 8px 20px 7px; }
   .level-celebration-modal .modal-host { width: 34px; height: 35px; margin-bottom: 0; }
-  .level-celebration-modal .modal-host img { height: 145%; }
+  .level-celebration-modal .modal-host img { height: 100%; object-fit: cover; object-position: left center; }
   .level-celebration-modal .modal-eyebrow { margin: 1px 0 0; font-size: 8px; }
   .level-celebration-modal h2 { margin: 0 0 3px; font-size: 24px; }
   .level-umbrella-stage { height: 62px; margin: 0 auto 4px; border-radius: 10px; }
@@ -359,10 +359,10 @@
 .setting-row span { display: flex; gap: 9px; align-items: center; }.setting-row svg { width: 18px; color: #629060; }.setting-row b { border-radius: 12px; padding: 4px 9px; color: #827966; background: #ebe5d2; font-size: 9px; }.setting-row b.switch-on { color: #fff; background: #5a9c65; }
 .reset-button { margin-top: 14px; border: 0; background: transparent; color: #a9584a; font-size: 11px; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
 .modal-host { width: 85px; height: 86px; overflow: hidden; margin: 0 auto -5px; border-radius: 48% 48% 20% 20%; background: #c8e2b6; }
-.modal-host img { width: 100%; height: 150%; object-fit: contain; object-position: top center; }
+.modal-host img { width: 100%; height: 100%; object-fit: cover; object-position: left center; }
 .pause-host-badge { width: fit-content; max-width: calc(100% - 40px); display: flex; align-items: center; justify-content: center; gap: 9px; margin: 1px auto 11px; padding: 5px 15px 5px 5px; border: 3px solid #3d1c08; border-radius: 999px; background: linear-gradient(180deg, #ffdf69, #ed9e27 58%, #c96b16); color: #fff9e8; box-shadow: inset 0 2px 0 #fff9c9, 0 3px 0 #71370e; font: 900 11px/1 'Baloo 2', sans-serif; letter-spacing: .08em; text-shadow: 0 1px 2px #66330c; }
 .pause-host-avatar { width: 43px; height: 43px; flex: 0 0 43px; overflow: hidden; border: 3px solid #fff2bf; border-radius: 50%; background: #65b6d0; box-shadow: 0 1px 0 #8d4b13, inset 0 1px 3px #3b290b66; }
-.pause-host-avatar img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 22%; transform: scale(1.55); }
+.pause-host-avatar img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: left center; }
 .game-modal.pause-modal h2 { margin-top: 2px; }
 .pause-actions { display: flex; flex-direction: column; gap: 9px; }
 .primary-game-button, .secondary-game-button { width: 100%; min-height: 47px; display: flex; align-items: center; justify-content: center; gap: 8px; border-radius: 13px; font: 800 15px 'Baloo 2', sans-serif; }

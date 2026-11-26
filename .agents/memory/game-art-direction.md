@@ -17,6 +17,8 @@ Prioritize readable order items over keeping the plate narrow: enlarge the plate
 
 Do not block either character's face with the order plate or other game elements.
 
-**Why:** the user requested these visual conventions and corrected the earlier removal of the Back End's top banner.
+For the host portrait, use the supplied Soul Food Supply Room crew artwork, cropped to emphasize the characters on the left side.
+
+**Why:** the user requested these visual conventions, the left-side host portrait, and restoration of the Back End's top banner.
 
 **How to apply:** retain these conventions when adjusting the HUD, stockroom background, food menu, buttons, and other game graphics. Check both desktop and landscape-phone layouts.

@@ -543,7 +543,10 @@ test('phone players get a landscape notice in portrait and can play after rotati
   await page.getByTestId('pause-button').tap();
   await expect(page.getByTestId('pause-modal')).toBeVisible();
   await expect(page.getByTestId('pause-host')).toContainText('SOUL FOOD HOST');
-  await expect(page.getByTestId('pause-host').locator('img')).toBeVisible();
+  const hostImage = page.getByTestId('pause-host').locator('img');
+  await expect(hostImage).toBeVisible();
+  await expect(hostImage).toHaveAttribute('src', /soul-food-hosts\.png/);
+  await page.screenshot({ path: '/tmp/soul-food-host-preview.png' });
   await page.getByTestId('resume-button').tap();
 
   const cdp = await page.context().newCDPSession(page);

@@ -9,7 +9,7 @@ type Supply = { id: string; es: string; en: string; icon: string; qty: number; m
 type Save = { score: number; highScore: number; coins: number; orders: number; stage: number; stageOrders: number; level: number; inventory: Supply[]; sound: boolean; music: boolean };
 
 const ART = '/game-art/';
-const character = `${ART}Main_character_1793160666366.png`;
+const character = `${ART}soul-food-hosts.png`;
 type SideDish = { id: string; en: string; supply: string; extras: string[] };
 const SIDE_DISHES: SideDish[] = [
   { id: 'baked-macaroni-cheese', en: 'Baked Macaroni & Cheese', supply: 'pasta', extras: ['dairy', 'flour', 'salt'] },
@@ -1361,7 +1361,7 @@ function GameModal({ modal, save, t, onClose, onPatch, onSettings, onGuide, onRe
   return <div className="modal-scrim" data-testid={`${modal}-modal`}><section className={`game-modal ${completed ? 'celebration-modal' : ''} ${modal === 'level' ? 'level-celebration-modal' : ''} ${modal === 'pause' ? 'pause-modal' : ''}`}>
     {completed && <div className="confetti confetti-a">✦　✿　✦</div>}
     <button className="modal-close" onClick={onClose} aria-label="Close" data-testid="modal-close"><X /></button>
-    {completed && <div className="modal-host"><img src={character} alt="Soul Food host" /></div>}
+    {completed && <div className="modal-host"><img src={character} alt="Soul Food hosts" /></div>}
     {modal === 'pause' ?
       <div className="pause-host-badge" data-testid="pause-host">
         <span className="pause-host-avatar"><img src={character} alt="" /></span>
