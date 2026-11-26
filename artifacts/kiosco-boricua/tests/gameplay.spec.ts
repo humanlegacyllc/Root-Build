@@ -101,10 +101,11 @@ const dessertFoodLabels = [
 const dessertFoodIds = dessertFoodLabels.map(([id]) => id);
 const drinkFoodIds = drinkFoodLabels.map(([id]) => id);
 
-test('Back End removes obsolete supplies, adds missing stock, and supports purchases', async ({ page }) => {
+test('Back End rotates the supplied catalog by stage and supports purchases', async ({ page }) => {
   await page.setViewportSize({ width: 844, height: 390 });
   const save = {
     ...initialSave,
+    sound: true,
     inventory: [
       ...initialSave.inventory,
       { id: 'malta', es: 'Malta', en: 'Malta', icon: '◌', qty: 10, max: 30, cost: 6, pack: 10 },
@@ -114,8 +115,8 @@ test('Back End removes obsolete supplies, adds missing stock, and supports purch
     ],
   };
   await page.addInitScript(({ save, session }) => {
-    localStorage.setItem(SAVE_KEY, JSON.stringify(save));
-    localStorage.setItem(SESSION_KEY, JSON.stringify(session));
+    localStorage.setItem('kiosco-boricua-save-v1', JSON.stringify(save));
+    localStorage.setItem('kiosco-boricua-session-v1', JSON.stringify(session));
   }, { save, session: initialSession });
   await page.goto('/');
   await page.getByTestId('play-button').click();
@@ -131,42 +132,48 @@ test('Back End removes obsolete supplies, adds missing stock, and supports purch
 
   const supplyRows = page.locator('.supply-row');
   await expect(supplyRows).toHaveCount(55);
-  await expect(page.getByTestId('stock-quantity-rice')).toContainText('18');
-  const addedSupplies = [
-    ['oil', 'Oil'], ['lard', 'Lard'], ['banana-leaf', 'Banana Leaf'],
-    ['black-beans', 'Black Beans'], ['white-beans', 'White Beans'],
-    ['red-kidney-beans', 'Red Kidney Beans'], ['pink-beans', 'Pink Beans'],
-    ['pigeon-peas', 'Pigeon Peas'], ['green-peas', 'Green Peas'],
-    ['red-peppers', 'Red Peppers'], ['bell-peppers', 'Bell Peppers'],
-    ['beef', 'Beef'], ['chicken', 'Chicken'], ['turkey', 'Turkey'], ['seafood', 'Seafood'],
-    ['vegetables', 'Fresh vegetables'], ['beans', 'Dry beans'], ['vinegar', 'Vinegar'],
-    ['black-eyed-peas', 'Black-Eyed Peas'], ['field-peas', 'Field Peas'],
-    ['pasta', 'Pasta'], ['eggs', 'Eggs'], ['sweet-potatoes', 'Sweet Potatoes & Yams'],
-    ['pecans', 'Pecans'], ['mustard', 'Mustard'], ['honey', 'Honey'], ['tea', 'Tea Leaves'],
-    ['drink-mix', 'Drink Mix'], ['soda', 'Bottled Soda'], ['coffee', 'Coffee'], ['pork-meat', 'Pork'],
-    ['yuca', 'Yuca'], ['potatoes', 'Potatoes'], ['flour', 'Flour'],
-    ['condensed-milk', 'Condensed Milk'],
-    ['onions', 'Onions'], ['garlic', 'Garlic'], ['corn', 'Corn'],
-    ['culantro', 'Culantro'], ['cilantro', 'Cilantro'],
-    ['aluminum-foil', 'Aluminum Foil'],
-    ['plates', 'Plates'], ['cups', 'Cups'], ['utensils', 'Utensils'],
-    ['napkins', 'Napkins'], ['vanilla-extract', 'Vanilla Extract'],
-    ['sugar', 'Sugar'], ['salt', 'Salt'], ['pepper', 'Pepper'],
-  ] as const;
-  for (const [id, name] of addedSupplies) {
-    await expect(page.getByTestId(`supply-${id}`)).toContainText(name);
+  const riceStock = await page.evaluate(() => JSON.parse(localStorage.getItem('kiosco-boricua-save-v1') ?? '{}').inventory.find(
+    (item: { id: string }) => item.id === 'long-grain-white-rice',
+  ).qty);
+  expect(riceStock).toBe(18);
+  for (const id of ['whole-chicken', 'white-potatoes', 'vegetable-cooking-oil', 'black-tea-bags', 'granulated-sugar']) {
+    await expect(page.getByTestId(`supply-${id}`)).toBeVisible();
+  }
+  const catalog = await page.evaluate(() => JSON.parse(localStorage.getItem('kiosco-boricua-save-v1') ?? '{}').inventory);
+  expect(catalog).toHaveLength(157);
+  for (const name of ['Chicken Wings', 'Fresh Collard Greens', 'Brown Gravy Mix', 'Vanilla Wafers', 'Black Tea Bags', 'Peanut Frying Oil']) {
+    expect(catalog.some((item: { en: string }) => item.en === name)).toBe(true);
   }
   for (const obsoleteId of ['malta', 'kola-champagne', 'recao', 'parchment-paper']) {
     await expect(page.getByTestId(`supply-${obsoleteId}`)).toHaveCount(0);
   }
+  const firstStageIds = await supplyRows.evaluateAll((rows) => rows.map((row) => row.getAttribute('data-testid')));
 
-  await page.getByTestId('supply-plus-oil').click();
-  await expect(page.getByTestId('purchase-total')).toContainText('6');
+  await page.getByTestId('supply-plus-vegetable-cooking-oil').click();
+  await expect(page.getByTestId('purchase-total')).toContainText('5');
   await page.getByTestId('purchase-button').click();
-  await expect(page.getByTestId('stock-quantity-oil')).toContainText('20');
+  await expect(page.getByTestId('stock-quantity-vegetable-cooking-oil')).toContainText('28');
   await expect.poll(() => page.evaluate(() => (window as any).__audioPlays.filter(
     (src: string) => src.endsWith('/game-audio/supply-purchase-success.mp3'),
   ))).toHaveLength(1);
+
+  await page.addInitScript(() => {
+    const saved = JSON.parse(localStorage.getItem('kiosco-boricua-save-v1') ?? '{}');
+    saved.stage = 2;
+    localStorage.setItem('kiosco-boricua-save-v1', JSON.stringify(saved));
+    const session = JSON.parse(localStorage.getItem('kiosco-boricua-session-v1') ?? '{}');
+    session.room = 'front';
+    localStorage.setItem('kiosco-boricua-session-v1', JSON.stringify(session));
+  });
+  await page.reload();
+  await page.getByTestId('play-button').click();
+  await page.getByTestId('back-end-button').click();
+  await expect(supplyRows).toHaveCount(55);
+  const secondStageIds = await supplyRows.evaluateAll((rows) => rows.map((row) => row.getAttribute('data-testid')));
+  expect(secondStageIds).not.toEqual(firstStageIds);
+  for (const id of ['whole-chicken', 'white-potatoes', 'vegetable-cooking-oil', 'black-tea-bags', 'granulated-sugar']) {
+    await expect(page.getByTestId(`supply-${id}`)).toBeVisible();
+  }
 });
 
 test('saved orders using removed dishes recover into the updated menu', async ({ page }) => {
@@ -388,17 +395,13 @@ test('serving dishes consumes their mapped ingredients and disables dishes when 
     return saved.inventory.find((item: { id: string }) => item.id === id)?.qty;
   }, supplyId);
   await expect(page.getByTestId('food-southern-fried-chicken')).toHaveAttribute('aria-disabled', 'true');
-  await expect.poll(() => savedQuantity('chicken')).toBe(0);
-  await expect.poll(() => savedQuantity('potatoes')).toBe(0);
-  await expect.poll(() => savedQuantity('beef')).toBe(0);
-  await expect.poll(() => savedQuantity('soda')).toBe(11);
-  await expect.poll(() => savedQuantity('condensed-milk')).toBe(7);
-  await expect.poll(() => savedQuantity('vanilla-extract')).toBe(7);
-  await expect.poll(() => savedQuantity('sugar')).toBe(9);
-  await expect.poll(() => savedQuantity('plates')).toBe(19);
-  await expect.poll(() => savedQuantity('cups')).toBe(19);
-  await expect.poll(() => savedQuantity('utensils')).toBe(19);
-  await expect.poll(() => savedQuantity('napkins')).toBe(19);
+  await expect.poll(() => savedQuantity('whole-chicken')).toBe(0);
+  await expect.poll(() => savedQuantity('white-potatoes')).toBe(0);
+  await expect.poll(() => savedQuantity('beef-broth')).toBe(13);
+  await expect.poll(() => savedQuantity('orange-soda')).toBe(15);
+  await expect.poll(() => savedQuantity('sweetened-condensed-milk')).toBe(15);
+  await expect.poll(() => savedQuantity('vanilla-extract')).toBe(15);
+  await expect.poll(() => savedQuantity('granulated-sugar')).toBe(15);
 });
 
 test('selecting an unavailable dish repeats the Back End supply alert', async ({ page }) => {

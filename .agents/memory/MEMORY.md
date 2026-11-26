@@ -3,3 +3,4 @@
 - [Dependency update safety](dependency-update-safety.md) — pnpm updates can rewrite workspace YAML and strip comments; preserve the release-age protection and its rationale.
 - [Mobile game controls](mobile-game-controls.md) — require landscape play, preserve touch scrolling, and keep Level 1–3 menu columns in the clarified order.
 - [Freemium game progression](freemium-game-progression.md) — keep three Level 1 stages playable before the $3.99 unlock; Level 2 adds Sauces and Level 3 Desserts.
+- [Stockroom supply rotation](stockroom-supply-rotation.md) — keep the Back End to at most 55 visible ingredient rows per stage and include current-order needs.
