@@ -585,8 +585,6 @@ test('landscape phones show scrollable category columns with independent food sc
 
     const menuLocator = page.getByTestId('food-menu');
     const menu = await menuLocator.boundingBox();
-    const firstColumn = await page.getByTestId('category-starch').boundingBox();
-    expect(Math.abs(firstColumn!.x - menu!.x)).toBeLessThanOrEqual(4);
     const visibleColumns = await page.locator('.food-column').evaluateAll((columns, menuRect) => {
       const bounds = menuRect as { x: number; y: number; width: number; height: number };
       return columns.filter(column => {
@@ -602,6 +600,21 @@ test('landscape phones show scrollable category columns with independent food sc
       scrollWidth: el.scrollWidth,
       scrollLeft: el.scrollLeft,
     }));
+    const visibleColumnBounds = await page.locator('.food-column').evaluateAll((columns, menuRect) => {
+      const bounds = menuRect as { x: number; y: number; width: number; height: number };
+      return columns
+        .map(column => {
+          const rect = column.getBoundingClientRect();
+          return { left: rect.left, right: rect.right, width: rect.width };
+        })
+        .filter(rect => rect.width > 0 && rect.right > bounds.x && rect.left < bounds.x + bounds.width);
+    }, menu);
+    if (menuScroll.scrollWidth <= menuScroll.clientWidth + 1) {
+      const columnGroupCenter = (visibleColumnBounds[0].left + visibleColumnBounds.at(-1)!.right) / 2;
+      expect(Math.abs(columnGroupCenter - (menu!.x + menu!.width / 2))).toBeLessThanOrEqual(4);
+    } else {
+      expect(Math.abs(visibleColumnBounds[0].left - menu!.x)).toBeLessThanOrEqual(4);
+    }
     const maxScroll = menuScroll.scrollWidth - menuScroll.clientWidth;
     const horizontalStart = { x: menu!.x + menu!.width - 30, y: scrollBox!.y + 40 };
     await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [horizontalStart] });
