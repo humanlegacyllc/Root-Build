@@ -120,6 +120,14 @@ test('Back End removes obsolete supplies, adds missing stock, and supports purch
   await page.goto('/');
   await page.getByTestId('play-button').click();
   await page.getByTestId('back-end-button').click();
+  await page.evaluate(() => {
+    (window as any).__audioPlays = [];
+    HTMLMediaElement.prototype.play = function () {
+      (window as any).__audioPlays.push(this.src);
+      return Promise.resolve();
+    };
+    HTMLMediaElement.prototype.pause = function () {};
+  });
 
   const supplyRows = page.locator('.supply-row');
   await expect(supplyRows).toHaveCount(55);
@@ -156,6 +164,9 @@ test('Back End removes obsolete supplies, adds missing stock, and supports purch
   await expect(page.getByTestId('purchase-total')).toContainText('6');
   await page.getByTestId('purchase-button').click();
   await expect(page.getByTestId('stock-quantity-oil')).toContainText('20');
+  await expect.poll(() => page.evaluate(() => (window as any).__audioPlays.filter(
+    (src: string) => src.endsWith('/game-audio/supply-purchase-success.mp3'),
+  ))).toHaveLength(1);
 });
 
 test('saved orders using removed dishes recover into the updated menu', async ({ page }) => {
