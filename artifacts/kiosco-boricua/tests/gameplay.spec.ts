@@ -585,6 +585,8 @@ test('landscape phones show scrollable category columns with independent food sc
 
     const menuLocator = page.getByTestId('food-menu');
     const menu = await menuLocator.boundingBox();
+    const firstColumn = await page.getByTestId('category-starch').boundingBox();
+    expect(Math.abs(firstColumn!.x - menu!.x)).toBeLessThanOrEqual(4);
     const visibleColumns = await page.locator('.food-column').evaluateAll((columns, menuRect) => {
       const bounds = menuRect as { x: number; y: number; width: number; height: number };
       return columns.filter(column => {
@@ -618,6 +620,7 @@ test('landscape phones show scrollable category columns with independent food sc
     expect(rail!.x + rail!.width).toBeLessThanOrEqual(100);
     const plate = await page.locator('.order-ticket').boundingBox();
     const banner = await page.locator('.room-heading').boundingBox();
+    expect(plate!.x).toBeLessThan(width * .2);
     expect(plate!.y).toBeGreaterThan(banner!.y + banner!.height);
     expect(plate!.y - (banner!.y + banner!.height)).toBeLessThanOrEqual(8);
     expect(menu!.y).toBeGreaterThan(plate!.y + plate!.height);
@@ -951,7 +954,7 @@ test('all 151 foods are scrollable and the category images load', async ({ page 
   }
 });
 
-test('Front End points and coins stay centered across screen sizes', async ({ page }) => {
+test('mobile game controls align left while desktop currency stays centered', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 720 });
   await page.addInitScript((save) => {
     localStorage.setItem(SAVE_KEY, JSON.stringify(save));
@@ -970,13 +973,19 @@ test('Front End points and coins stay centered across screen sizes', async ({ pa
 
   await expectCentered();
   await page.setViewportSize({ width: 844, height: 390 });
-  await expectCentered();
+  const expectLeft = async () => {
+    const left = await currencyMetrics.evaluate((element) => element.getBoundingClientRect().left);
+    expect(left).toBeGreaterThanOrEqual(0);
+    expect(left).toBeLessThanOrEqual(10);
+  };
+  await expectLeft();
   await page.setViewportSize({ width: 390, height: 844 });
-  await expectCentered();
+  await expect(page.getByTestId('rotate-overlay')).toBeVisible();
   await page.setViewportSize({ width: 844, height: 390 });
+  await expectLeft();
   await page.getByTestId('back-end-button').click();
   await expect(currencyMetrics).toBeVisible();
-  await expectCentered();
+  await expectLeft();
 });
 
 test('a missed front-end order plays the supplied alert once', async ({ page }) => {

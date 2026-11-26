@@ -1648,11 +1648,11 @@
     width: 88px; min-width: 0; height: 34px; padding: 2px 5px;
   }
   .room-front .hud-metrics .currency-metrics {
-    position: fixed; left: 50%; top: 40px; bottom: auto; transform: translateX(-50%);
-    width: auto; min-width: 0; height: auto; padding: 0; gap: 6px;
+    position: fixed; left: max(6px, env(safe-area-inset-left)); top: 80px; bottom: auto; transform: none;
+    width: 88px; min-width: 0; height: auto; padding: 0; gap: 6px; flex-direction: column;
   }
   .room-front .hud-metrics .currency-metrics .metric-chip {
-    position: relative; inset: auto; transform: none; flex: 0 0 88px;
+    position: relative; inset: auto; transform: none; flex: 0 0 34px;
     width: 88px; min-width: 0; height: 34px; padding: 2px 5px;
   }
   .room-front .hud-metrics .timer-chip {
@@ -1673,7 +1673,10 @@
   .room-front .room-title { font-size: 18px; }
   .room-front .front-scene { inset: 34px 0 0; }
   .room-front .front-background { top: 0; height: 100%; transform: none; }
-  .room-front .customer-stage { top: 4px; left: 34%; right: 20%; height: 102px; }
+  .room-front .customer-stage {
+    top: 4px; left: max(104px, calc(env(safe-area-inset-left) + 104px));
+    right: max(20px, 16vw); height: 102px; justify-content: flex-start;
+  }
   .room-front .order-ticket {
     width: 100%; height: auto; min-height: 0; max-height: 102px;
     margin-top: 0; padding: 5px 7px 12px;
@@ -1815,10 +1818,41 @@
     scrollbar-width: thin;
     scrollbar-color: #fff0b877 #74431430;
     touch-action: pan-x pan-y;
-    justify-content: safe center;
+    justify-content: flex-start;
     padding: 0 2px 5px;
   }
   .room-front .mobile-category-tabs { display: none; }
+  .room-front .hud-metrics,
+  .room-back .hud-metrics {
+    position: fixed; z-index: 21; left: max(6px, env(safe-area-inset-left)); top: 40px; right: auto; bottom: auto;
+    width: 88px; height: auto; display: flex; flex-direction: column; align-items: stretch; gap: 6px;
+  }
+  .room-front .hud-metrics > *,
+  .room-back .hud-metrics > * {
+    position: relative; inset: auto; transform: none; flex: 0 0 34px;
+    width: 88px; min-width: 0; height: 34px; min-height: 34px; padding: 2px 5px;
+  }
+  .room-front .hud-metrics .currency-metrics,
+  .room-back .hud-metrics .currency-metrics {
+    position: relative; inset: auto; transform: none; flex: 0 0 auto;
+    width: 88px; min-width: 0; height: auto; padding: 0; gap: 6px; flex-direction: column;
+  }
+  .room-front .hud-metrics .currency-metrics .metric-chip,
+  .room-back .hud-metrics .currency-metrics .coin-chip {
+    position: relative; inset: auto; transform: none; flex: 0 0 34px;
+    width: 88px; min-width: 0; height: 34px; padding: 2px 5px;
+  }
+  .room-front .hud-metrics .timer-chip,
+  .room-front .hud-metrics .level-chip,
+  .room-front .hud-metrics .pause-button,
+  .room-back .hud-metrics .pause-button {
+    position: relative; inset: auto; transform: none; flex: 0 0 34px;
+    width: 88px; min-width: 0; height: 34px; min-height: 34px; padding: 2px 5px;
+  }
+  .room-front .hud-metrics .timer-chip { justify-content: center; }
+  .room-front .hud-metrics .level-chip { display: flex; align-items: center; justify-content: center; }
+  .room-front .hud-metrics .pause-button,
+  .room-back .hud-metrics .pause-button { display: grid; place-items: center; }
   .room-front .food-column,
   .room-front .food-column.active-category {
     display: flex;
