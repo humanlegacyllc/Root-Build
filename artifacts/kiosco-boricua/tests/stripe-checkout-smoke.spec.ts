@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 import { expect, test, type Browser, type Frame, type Page } from "@playwright/test";
 import type Stripe from "stripe";
-import { db, gameEntitlementsTable } from "@workspace/db";
+import { db, gameAccountsTable, gameEntitlementsTable } from "@workspace/db";
 import { createTestAccount, deleteTestAccount, signInTestUser } from "./test-account";
 import { getStripeWebhookSecret, getUncachableStripeClient } from "../../api-server/src/stripeClient";
 
@@ -15,6 +15,8 @@ test("a paid hosted test checkout unlocks the same account on a second device", 
 
   const userId = await createTestAccount(page, false);
   let secondDevice: { context: Awaited<ReturnType<Browser["newContext"]>>; page: Page } | undefined;
+  let otherAccountId: string | undefined;
+  let otherDevice: { context: Awaited<ReturnType<Browser["newContext"]>>; page: Page } | undefined;
   try {
     await page.getByTestId("settings-button").click();
     await page.getByTestId("settings-unlock-button").click();
@@ -158,6 +160,92 @@ test("a paid hosted test checkout unlocks the same account on a second device", 
         sessionRows[0]?.userId === userId;
     }, { timeout: 90_000, intervals: [500, 1_000, 2_000] }).toBe(true);
 
+    // Recovery must reject a paid session created for a different account and
+    // leave both the owner’s entitlement and the signed-in account unchanged.
+    const otherContext = await browser.newContext({
+      viewport: { width: 844, height: 390 },
+      isMobile: true,
+      hasTouch: true,
+    });
+    otherDevice = { context: otherContext, page: await otherContext.newPage() };
+    otherAccountId = await createTestAccount(otherDevice.page, false);
+    const entitlementSnapshot = async (accountId: string) => {
+      const rows = await db.select({
+        userId: gameEntitlementsTable.userId,
+        checkoutSessionId: gameEntitlementsTable.checkoutSessionId,
+        paymentIntentId: gameEntitlementsTable.paymentIntentId,
+        stripeCustomerId: gameEntitlementsTable.stripeCustomerId,
+        revokedAt: gameEntitlementsTable.revokedAt,
+        revocationReason: gameEntitlementsTable.revocationReason,
+      }).from(gameEntitlementsTable)
+        .where(eq(gameEntitlementsTable.userId, accountId))
+        .limit(1);
+      return rows[0] ?? null;
+    };
+
+    const ownerEntitlementBefore = await entitlementSnapshot(userId);
+    const otherEntitlementBefore = await entitlementSnapshot(otherAccountId);
+    expect(ownerEntitlementBefore?.checkoutSessionId).toBe(paidSession.id);
+    expect(otherEntitlementBefore).toBeNull();
+    const foreignRecovery = await otherDevice.page.evaluate(async (sessionId) => {
+      const response = await fetch("/api/game/checkout/recover", {
+        method: "POST",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ sessionId }),
+      });
+      return { status: response.status, body: await response.json() };
+    }, paidSession.id);
+    expect(foreignRecovery.status).toBe(404);
+    expect(foreignRecovery.body).toMatchObject({
+      error: "This payment could not be verified for this account.",
+    });
+    expect(await entitlementSnapshot(userId)).toEqual(ownerEntitlementBefore);
+    expect(await entitlementSnapshot(otherAccountId)).toBeNull();
+
+    // Start a correctly attributed Checkout for the second account, but do not
+    // complete payment. The authenticated return must keep access locked.
+    const checkoutStart = await otherDevice.page.evaluate(async () => {
+      const response = await fetch("/api/game/checkout", {
+        method: "POST",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({}),
+      });
+      return { status: response.status, body: await response.json() };
+    });
+    expect(checkoutStart.status).toBe(200);
+    expect(checkoutStart.body.url).toMatch(/^https:\/\/checkout\.stripe\.com\//);
+    const [otherAccount] = await db.select({
+      stripeCustomerId: gameAccountsTable.stripeCustomerId,
+    }).from(gameAccountsTable)
+      .where(eq(gameAccountsTable.userId, otherAccountId))
+      .limit(1);
+    expect(otherAccount?.stripeCustomerId).toBeTruthy();
+    const pendingSessions = await stripe.checkout.sessions.list({
+      customer: otherAccount!.stripeCustomerId!,
+      limit: 10,
+    });
+    const pendingSession = pendingSessions.data.find((session) =>
+      session.metadata?.userId === otherAccountId &&
+      session.status === "open" &&
+      session.payment_status === "unpaid",
+    );
+    expect(pendingSession, "the unpaid Checkout Session should remain open").toBeTruthy();
+    const pendingRecovery = await otherDevice.page.evaluate(async (sessionId) => {
+      const response = await fetch("/api/game/checkout/recover", {
+        method: "POST",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ sessionId }),
+      });
+      return { status: response.status, body: await response.json() };
+    }, pendingSession!.id);
+    expect(pendingRecovery.status).toBe(202);
+    expect(pendingRecovery.body).toMatchObject({ unlocked: false, recovered: false });
+    expect(await entitlementSnapshot(otherAccountId)).toBeNull();
+    expect(await entitlementSnapshot(userId)).toEqual(ownerEntitlementBefore);
+
     const firstDeviceAccess = await page.evaluate(async () => {
       const response = await fetch("/api/game/access", { credentials: "include" });
       return response.json();
@@ -181,6 +269,8 @@ test("a paid hosted test checkout unlocks the same account on a second device", 
     expect(secondDeviceAccess.registeredDevices).toHaveLength(2);
   } finally {
     if (secondDevice) await secondDevice.context.close();
+    if (otherDevice) await otherDevice.context.close();
+    if (otherAccountId) await deleteTestAccount(otherAccountId);
     await deleteTestAccount(userId);
   }
 });
