@@ -47,6 +47,17 @@ async function finishOneOrder(page: Page) {
   }
 }
 
+async function finishCurrentOrder(page: Page) {
+  for (let slot = 0; slot < 3; slot += 1) {
+    const orderSlot = page.getByTestId(`order-slot-${slot}`);
+    const foodName = await orderSlot.locator(".slot-food-name").innerText();
+    const foodCard = page.locator('[data-testid="food-menu"] .food-card').filter({ hasText: foodName }).first();
+    await foodCard.scrollIntoViewIfNeeded();
+    await foodCard.locator(".food-art").tap();
+    await orderSlot.tap();
+  }
+}
+
 async function signInAnotherDevice(browser: Browser, userId: string, initialSession?: Record<string, unknown>) {
   const context = await browser.newContext({
     viewport: { width: 844, height: 390 },
@@ -574,6 +585,193 @@ test("two active devices retry stale saves and keep the merged score and invento
       tea: savedAfterRetry.save.inventory.find((item: { id: string }) => item.id === "black-tea-bags").qty,
     });
   } finally {
+    if (secondDevice) await secondDevice.context.close();
+    await deleteTestAccount(userId);
+  }
+});
+
+test("two active devices keep the farther stage progress after overlapping saves", async ({ page, browser }) => {
+  test.setTimeout(90_000);
+  await page.setViewportSize({ width: 844, height: 390 });
+  const initialSave = {
+    score: 500,
+    highScore: 500,
+    coins: 120,
+    orders: 8,
+    stage: 1,
+    stageOrders: 8,
+    level: 1,
+    inventory: [],
+    sound: true,
+    music: true,
+  };
+  await page.addInitScript(({ save, session }) => {
+    localStorage.setItem("kiosco-boricua-save-v1", JSON.stringify(save));
+    localStorage.setItem("kiosco-boricua-session-v1", JSON.stringify(session));
+  }, { save: initialSave, session: stageOneOrder });
+
+  const userId = await createTestAccount(page, true);
+  let secondDevice: Awaited<ReturnType<typeof signInAnotherDevice>> | undefined;
+  let releaseWrites!: () => void;
+  const heldWrites: Array<{
+    device: string;
+    revision: number;
+    progression: { level: number; stage: number; stageOrders: number };
+  }> = [];
+  const responses: Array<{
+    device: string;
+    status: number;
+    revision: number;
+    progression: { level: number; stage: number; stageOrders: number };
+  }> = [];
+  try {
+    await expectAccountSaveSynced(page);
+    const initialEnvelope = await page.evaluate(async () => {
+      const response = await fetch("/api/game/save", { credentials: "include" });
+      return response.json();
+    });
+    expect(initialEnvelope).toMatchObject({
+      save: { level: 1, stage: 1, stageOrders: 8 },
+      revision: 1,
+    });
+
+    secondDevice = await signInAnotherDevice(browser, userId, stageOneOrder);
+    await expectAccountSaveSynced(secondDevice.page);
+    const secondEnvelope = await secondDevice.page.evaluate(async () => {
+      const response = await fetch("/api/game/save", { credentials: "include" });
+      return response.json();
+    });
+    expect(secondEnvelope).toMatchObject({
+      save: { level: 1, stage: 1, stageOrders: 8 },
+      revision: initialEnvelope.revision,
+    });
+    const [firstConcurrentBase, secondConcurrentBase] = await Promise.all([
+      page.evaluate(async () => {
+        const response = await fetch("/api/game/save", { credentials: "include" });
+        return response.json();
+      }),
+      secondDevice.page.evaluate(async () => {
+        const response = await fetch("/api/game/save", { credentials: "include" });
+        return response.json();
+      }),
+    ]);
+    expect(firstConcurrentBase.revision).toBe(secondConcurrentBase.revision);
+    expect(firstConcurrentBase.save).toMatchObject({ level: 1, stage: 1, stageOrders: 8 });
+    const concurrentBaseRevision = firstConcurrentBase.revision;
+
+    await Promise.all([
+      page.getByTestId("play-button").click(),
+      secondDevice.page.getByTestId("play-button").click(),
+    ]);
+    await expect(page.getByTestId("game-screen")).toBeVisible();
+    await expect(secondDevice.page.getByTestId("game-screen")).toBeVisible();
+
+    const heldFirstWrite = new Promise<void>((resolve) => { releaseWrites = resolve; });
+    const observeWrites = (target: Page, device: string) => {
+      target.on("response", (response) => {
+        if (response.url().endsWith("/api/game/save") && response.request().method() === "PUT") {
+          const body = response.request().postDataJSON() as {
+            revision: number;
+            save: { level: number; stage: number; stageOrders: number };
+          };
+          responses.push({
+            device,
+            status: response.status(),
+            revision: body.revision,
+            progression: body.save,
+          });
+        }
+      });
+    };
+    observeWrites(page, "first");
+    observeWrites(secondDevice.page, "second");
+    await page.route("**/api/game/save", async (route) => {
+      if (route.request().method() !== "PUT") {
+        await route.continue();
+        return;
+      }
+      if (heldWrites.length === 0) {
+        const body = route.request().postDataJSON() as {
+          revision: number;
+          save: { level: number; stage: number; stageOrders: number };
+        };
+        heldWrites.push({ device: "first", revision: body.revision, progression: body.save });
+        await heldFirstWrite;
+      }
+      await route.continue();
+    });
+
+    await Promise.all([finishOneOrder(page), finishOneOrder(secondDevice.page)]);
+    await expect.poll(async () => {
+      const local = await page.evaluate(() => JSON.parse(
+        localStorage.getItem("kiosco-boricua-save-v1") ?? "{}",
+      ));
+      const otherLocal = await secondDevice!.page.evaluate(() => JSON.parse(
+        localStorage.getItem("kiosco-boricua-save-v1") ?? "{}",
+      ));
+      return [local.stageOrders, otherLocal.stageOrders];
+    }).toEqual([9, 9]);
+    await expect.poll(() => heldWrites.length).toBe(1);
+    expect(heldWrites[0]!.revision).toBeGreaterThanOrEqual(concurrentBaseRevision);
+    expect(heldWrites[0]!.progression).toMatchObject({ level: 1, stage: 1, stageOrders: 9 });
+    await expect.poll(() => responses.some((response) =>
+      response.device === "second" && response.status === 200 &&
+      response.progression.stage === 1 && response.progression.stageOrders === 9,
+    )).toBe(true);
+
+    await expect(secondDevice.page.locator(".ticket-progress")).toHaveText("0/3", { timeout: 10_000 });
+    await finishCurrentOrder(secondDevice.page);
+    await expect(secondDevice.page.getByTestId("stage-modal")).toBeVisible({ timeout: 10_000 });
+    await secondDevice.page.getByTestId("continue-button").click();
+    await expect.poll(() => secondDevice!.page.evaluate(() => {
+      const local = JSON.parse(localStorage.getItem("kiosco-boricua-save-v1") ?? "{}");
+      return { level: local.level, stage: local.stage, stageOrders: local.stageOrders };
+    })).toEqual({ level: 1, stage: 2, stageOrders: 0 });
+
+    await expect.poll(async () => {
+      const envelope = await page.evaluate(async () => {
+        const response = await fetch("/api/game/save", { credentials: "include" });
+        return response.json();
+      });
+      return {
+        revision: envelope.revision,
+        level: envelope.save.level,
+        stage: envelope.save.stage,
+        stageOrders: envelope.save.stageOrders,
+      };
+    }, { timeout: 20_000 }).toMatchObject({
+      revision: expect.any(Number),
+      level: 1,
+      stage: 2,
+      stageOrders: 0,
+    });
+    await expect.poll(async () => page.evaluate(() => {
+      const local = JSON.parse(localStorage.getItem("kiosco-boricua-save-v1") ?? "{}");
+      return { level: local.level, stage: local.stage, stageOrders: local.stageOrders };
+    }), { timeout: 10_000 }).toEqual({ level: 1, stage: 2, stageOrders: 0 });
+
+    releaseWrites();
+    await expect.poll(() => responses.some((response) =>
+      response.device === "first" && response.status === 409,
+    )).toBe(true);
+    expect(responses.find((response) => response.device === "first")?.revision)
+      .toBe(responses.find((response) => response.device === "second")?.revision);
+    await expect.poll(async () => {
+      const first = await page.evaluate(() => {
+        const local = JSON.parse(localStorage.getItem("kiosco-boricua-save-v1") ?? "{}");
+        return { level: local.level, stage: local.stage, stageOrders: local.stageOrders };
+      });
+      const second = await secondDevice!.page.evaluate(() => {
+        const local = JSON.parse(localStorage.getItem("kiosco-boricua-save-v1") ?? "{}");
+        return { level: local.level, stage: local.stage, stageOrders: local.stageOrders };
+      });
+      return [first, second];
+    }, { timeout: 20_000 }).toEqual([
+      { level: 1, stage: 2, stageOrders: 0 },
+      { level: 1, stage: 2, stageOrders: 0 },
+    ]);
+  } finally {
+    releaseWrites?.();
     if (secondDevice) await secondDevice.context.close();
     await deleteTestAccount(userId);
   }

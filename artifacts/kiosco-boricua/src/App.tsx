@@ -666,13 +666,20 @@ function normalizeSave(value: unknown): Save {
   return { ...DEFAULT, ...parsed, stageOrders: parsed.stageOrders ?? 0, inventory };
 }
 
-function mergeSaves(remote: Save, local: Save): Save {
-  const remoteProgress = [remote.level, remote.stage, remote.stageOrders];
-  const localProgress = [local.level, local.stage, local.stageOrders];
-  const localIsFurther = localProgress.some((value, index) =>
-    value !== remoteProgress[index] && value > remoteProgress[index] &&
-    localProgress.slice(0, index).every((prior, priorIndex) => prior === remoteProgress[priorIndex]),
+function isProgressFurther(
+  candidate: Pick<Save, 'level' | 'stage' | 'stageOrders'>,
+  comparison: Pick<Save, 'level' | 'stage' | 'stageOrders'>,
+): boolean {
+  const candidateProgress = [candidate.level, candidate.stage, candidate.stageOrders];
+  const comparisonProgress = [comparison.level, comparison.stage, comparison.stageOrders];
+  return candidateProgress.some((value, index) =>
+    value !== comparisonProgress[index] && value > comparisonProgress[index] &&
+    candidateProgress.slice(0, index).every((prior, priorIndex) => prior === comparisonProgress[priorIndex]),
   );
+}
+
+function mergeSaves(remote: Save, local: Save): Save {
+  const localIsFurther = isProgressFurther(local, remote);
   const progression = localIsFurther ? local : remote;
   const localInventory = new Map(local.inventory.map((item) => [item.id, item]));
   return {
@@ -700,12 +707,13 @@ function mergeUnsavedSave(remote: Save, local: Save, baseline: Save): Save {
     local.level !== baseline.level ||
     local.stage !== baseline.stage ||
     local.stageOrders !== baseline.stageOrders;
+  const progression = localProgressChanged && isProgressFurther(local, remote) ? local : remote;
   const localInventory = new Map(local.inventory.map((item) => [item.id, item]));
   const baselineInventory = new Map(baseline.inventory.map((item) => [item.id, item]));
   return {
     ...remote,
     ...(localProgressChanged
-      ? { level: local.level, stage: local.stage, stageOrders: local.stageOrders }
+      ? { level: progression.level, stage: progression.stage, stageOrders: progression.stageOrders }
       : {}),
     score: changedLocally('score') ? local.score : remote.score,
     highScore: changedLocally('highScore') ? local.highScore : remote.highScore,

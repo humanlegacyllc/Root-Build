@@ -15,8 +15,8 @@ Pending offline saves should be scoped to the signed-in account and treated as l
 
 **How to apply:** preserve failed writes locally, but refresh the revision from the server or a conflict response before retrying.
 
-When polling for another device's save, merge against the last acknowledged save field by field: use remote values for fields unchanged locally, and retain local values changed since that baseline.
+When polling for another device's save, merge against the last acknowledged save field by field: use remote values for fields unchanged locally, and retain local values changed since that baseline. For progression, retain whichever save is farther by the ordered level, stage, and stage-order tuple.
 
-**Why:** a blind replacement discards in-progress edits, while a maxima-only merge cannot correctly preserve fields that legitimately decrease, such as coins after a purchase.
+**Why:** a blind replacement discards in-progress edits, while a maxima-only merge cannot correctly preserve fields that legitimately decrease, such as coins after a purchase. Keeping the farther progression prevents a stale device's in-flight stage from regressing a newer stage saved elsewhere.
 
-**How to apply:** keep the last accepted server save as a baseline, advance it with each newer revision, and queue a write if combining remote and local changes produces a new save.
+**How to apply:** keep the last accepted server save as a baseline, advance it with each newer revision, and queue a write if combining remote and local changes produces a new save. Apply the farther-progress rule consistently to conflict retries and background polling.
