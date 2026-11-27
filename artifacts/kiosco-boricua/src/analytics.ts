@@ -6,7 +6,7 @@ type AnalyticsEventPayloads = {
   device_removed: { remaining_devices: number };
   unlock_offer_viewed: {
     product: 'full_game';
-    source: 'trial_completion' | 'game_start' | 'account_panel';
+    source: 'trial_completion' | 'game_start' | 'settings_menu';
   };
   free_trial_completed: { product: 'full_game' };
 };

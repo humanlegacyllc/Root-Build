@@ -15,6 +15,25 @@ type Save = { score: number; highScore: number; coins: number; orders: number; s
 type RegisteredDevice = { id: string; userId: string; label: string; createdAt: string; lastSeenAt: string };
 type GameAccess = { unlocked: boolean; trialCompleted: boolean; registeredDevices: RegisteredDevice[]; currentDeviceId?: string; maxDevices: number; deviceLimit?: boolean };
 type SaveEnvelope = { save: Save | null; revision: number; updatedAt: string | null };
+type SettingsAccount = {
+  signedIn: boolean;
+  email: string;
+  access: GameAccess | null;
+  accessLoading: boolean;
+  accessError: string;
+  checkoutMessage: string;
+  saveSyncStatus: 'idle' | 'syncing' | 'saved' | 'error';
+  saveSyncError: string;
+  devicesOpen: boolean;
+  onSignIn: () => void;
+  onSignUp: () => void;
+  onSignOut: () => void;
+  onRetryAccess: () => void;
+  onRetrySync: () => void;
+  onToggleDevices: () => void;
+  onRemoveDevice: (deviceId: string) => Promise<void>;
+  onUnlock: () => void;
+};
 const SAVE_KEY = 'kiosco-boricua-save-v1';
 const LEGACY_SAVE_KEY = 'kiosco-boricua-pre-unlock-save-v1';
 const SAVE_OWNER_KEY = 'kiosco-boricua-save-owner-v1';
@@ -999,6 +1018,7 @@ function GameApplication() {
   const localSaveTouchedRef = useRef(Boolean(localStorage.getItem(SAVE_KEY) || localStorage.getItem(LEGACY_SAVE_KEY)));
   const previousSavedStateRef = useRef(save);
   const [screen, setScreen] = useState<'home' | 'game'>('home');
+  const [showAccountGate, setShowAccountGate] = useState(false);
   const [access, setAccess] = useState<GameAccess | null>(null);
   const [accessLoading, setAccessLoading] = useState(true);
   const [accessError, setAccessError] = useState('');
@@ -1317,10 +1337,12 @@ function GameApplication() {
     if (checkoutResult === 'cancelled') {
       trackEvent('checkout_cancel', { product: 'full_game' });
       setCheckoutMessage('Checkout was cancelled. No payment was taken and the full game remains locked.');
+      setModal('settings');
       return;
     }
     if (checkoutResult !== 'success') return;
     setCheckoutMessage('Payment received. Waiting for Stripe to confirm your full-game unlock…');
+    setModal('settings');
     let checks = 0;
     const poll = window.setInterval(() => {
       checks += 1;
@@ -1499,7 +1521,7 @@ function GameApplication() {
   const progress = save.stageOrders;
   const orderComplete = order.length > 0 && order.every((_, i) => placed[i]);
   const stockStatus = (s: Supply) => s.qty === 0 ? 'OUT' : s.qty <= 3 ? 'CRITICAL' : s.qty <= 7 ? 'LOW' : 'ENOUGH';
-  const showUnlockOffer = (source: 'trial_completion' | 'game_start' | 'account_panel') => {
+  const showUnlockOffer = (source: 'trial_completion' | 'game_start' | 'settings_menu') => {
     trackEvent('unlock_offer_viewed', { product: 'full_game', source });
     setModal('unlock');
   };
@@ -1585,7 +1607,7 @@ function GameApplication() {
   useEffect(() => { if (orderComplete) finishOrder(); }, [orderComplete]);
   const startGame = () => {
     if (!user) {
-      setLocation('/sign-up');
+      setShowAccountGate(true);
       return;
     }
     if (accessLoading || !access) {
@@ -1595,6 +1617,7 @@ function GameApplication() {
     if (access.deviceLimit) {
       setShowDevices(true);
       setAccessError('This account is registered on three devices. Remove one below to make room.');
+      setModal('settings');
       return;
     }
     if (!access.unlocked && access.trialCompleted) {
@@ -1737,6 +1760,34 @@ function GameApplication() {
     return { ...prev, [supplyId]: next };
   });
   const openSettings = () => setModal('settings');
+  const retryGameSync = () => {
+    saveSyncReadyRef.current = false;
+    saveSyncUserRef.current = null;
+    setSaveSyncAttempt((attempt) => attempt + 1);
+  };
+  const settingsAccount: SettingsAccount = {
+    signedIn: Boolean(user),
+    email: user?.primaryEmailAddress?.emailAddress ?? '',
+    access,
+    accessLoading,
+    accessError,
+    checkoutMessage,
+    saveSyncStatus,
+    saveSyncError,
+    devicesOpen: showDevices,
+    onSignIn: () => setLocation('/sign-in'),
+    onSignUp: () => setLocation('/sign-up'),
+    onSignOut: () => { void signOut({ redirectUrl: basePath || '/' }); },
+    onRetryAccess: () => { void refreshAccess(); },
+    onRetrySync: retryGameSync,
+    onToggleDevices: () => setShowDevices((open) => !open),
+    onRemoveDevice: removeDevice,
+    onUnlock: () => {
+      setCheckoutMessage('');
+      showUnlockOffer('settings_menu');
+      if (screen === 'game') setPaused(true);
+    },
+  };
 
   if (!isLoaded) return <main className="auth-loading" aria-live="polite">Loading your Soul Food account…</main>;
 
@@ -1756,52 +1807,34 @@ function GameApplication() {
         aria-label={t.play}
       ><span className="home-play-label"><Play size={20} fill="currentColor" /><span>{t.play}</span></span></button>
     </div>
-    <section className="home-account-panel" aria-label="Game account">
-      {!user ? <>
-        <p className="account-eyebrow">YOUR DINER IS WAITING</p>
-        <h2>Play the free trial</h2>
-        <p>Create an account to play Level 1, Stage 1 and keep your full-game unlock with you.</p>
-        <button className="account-primary-button" onClick={() => setLocation('/sign-up')}>Create account</button>
-        <button className="account-text-button" onClick={() => setLocation('/sign-in')}>Already have an account? Sign in</button>
-      </> : <>
-        <p className="account-eyebrow">SOUL FOOD ACCOUNT</p>
-        <h2>{user.firstName ? `Welcome, ${user.firstName}` : 'Welcome back'}</h2>
-        <p className="account-email">{user.primaryEmailAddress?.emailAddress}</p>
-        {accessLoading ? <p className="account-status">Checking your game access…</p> : accessError && <p className="account-error" role="alert">{accessError}</p>}
-        {saveSyncStatus === 'syncing' && <p className="account-status" role="status">Syncing your game progress…</p>}
-        {saveSyncStatus === 'saved' && <p className="account-status" data-testid="game-save-sync-status" role="status">Game progress is synced to your account.</p>}
-        {saveSyncStatus === 'error' && <p className="account-error" role="alert">{saveSyncError}</p>}
-        {access && !access.deviceLimit && <p className="account-status" data-testid="access-status">
-          {access.unlocked ? 'Full game unlocked' : access.trialCompleted ? 'Free trial complete' : 'Free trial: Level 1 · Stage 1'}
-          {' · '}{access.registeredDevices.length}/{access.maxDevices} devices
-        </p>}
-        <div className="account-actions">
-          {accessError && <button className="account-secondary-button" onClick={() => void refreshAccess()}>Retry access check</button>}
-          {saveSyncStatus === 'error' && <button className="account-secondary-button" onClick={() => {
-            saveSyncReadyRef.current = false;
-            saveSyncUserRef.current = null;
-            setSaveSyncAttempt((attempt) => attempt + 1);
-          }}>Retry game sync</button>}
-          <button className="account-secondary-button" onClick={() => setShowDevices((open) => !open)}>Manage devices</button>
-          {access && !access.unlocked && <button className="account-primary-button" onClick={() => { setCheckoutMessage(''); showUnlockOffer('account_panel'); setPaused(true); }}>
-            {access.trialCompleted ? 'Unlock the full game' : 'See full-game unlock'}
-          </button>}
-          <button className="account-text-button" onClick={() => void signOut({ redirectUrl: basePath || '/' })}>Sign out</button>
-        </div>
-        {showDevices && access && <DeviceManager
-          devices={access.registeredDevices}
-          currentDeviceId={access.currentDeviceId}
-          maxDevices={access.maxDevices}
-          onRemove={removeDevice}
-          onClose={() => setShowDevices(false)}
-        />}
-        {checkoutMessage && <p className="account-message" role="status">{checkoutMessage}</p>}
-      </>}
-    </section>
+    <button className="settings-pill" onClick={openSettings} aria-label={t.settings} data-testid="settings-button"><Settings size={18} /></button>
+    {modal === 'settings' && <SettingsModal
+      save={save}
+      t={t}
+      account={settingsAccount}
+      onPatch={patchSave}
+      onClose={() => { setModal(null); setShowDevices(false); }}
+      onReset={() => {
+        if (window.confirm(t.resetConfirm)) {
+          localStorage.removeItem(SAVE_KEY);
+          localStorage.removeItem(LEGACY_SAVE_KEY);
+          localStorage.removeItem(PENDING_SAVE_KEY);
+          localStorage.removeItem('kiosco-boricua-session-v1');
+          setSave({ ...DEFAULT, inventory: INITIAL_SUPPLIES.map((s) => ({ ...s })) });
+          setModal(null);
+          setShowDevices(false);
+        }
+      }}
+    />}
+    {showAccountGate && !user && <AccountGateModal
+      onClose={() => setShowAccountGate(false)}
+      onSignUp={() => { setShowAccountGate(false); setLocation('/sign-up'); }}
+      onSignIn={() => { setShowAccountGate(false); setLocation('/sign-in'); }}
+    />}
     {modal === 'unlock' && <UnlockModal
       onClose={() => { setModal(null); setPaused(false); }}
       onUnlock={startCheckout}
-      onManageDevices={() => { setModal(null); setPaused(false); setShowDevices(true); }}
+      onManageDevices={() => { setModal('settings'); setShowDevices(true); }}
       checkoutPending={checkoutBusy}
       checkoutMessage={checkoutMessage}
       unlocked={Boolean(access?.unlocked)}
@@ -1916,6 +1949,7 @@ function GameApplication() {
       modal={modal}
       save={save}
       t={t}
+      account={settingsAccount}
       onClose={() => {
         if (modal === 'unlock') {
           setModal(null);
@@ -1943,7 +1977,7 @@ function GameApplication() {
       onUnlock={startCheckout}
       checkoutPending={checkoutBusy}
       checkoutMessage={checkoutMessage}
-      onManageDevices={() => { setModal(null); setPaused(false); setScreen('home'); setShowDevices(true); }}
+      onManageDevices={() => { setModal('settings'); setShowDevices(true); setPaused(true); }}
       unlocked={Boolean(access?.unlocked)}
     />}
     {portraitMode && <div className="rotate-overlay" data-testid="rotate-overlay" role="alertdialog" aria-modal="true" aria-live="assertive">
@@ -1956,12 +1990,74 @@ function GameApplication() {
   </main>;
 }
 
-function SettingsModal({ save, t, onPatch, onClose, onReset }: { save: Save; t: typeof TEXT.en; onPatch: (patch: Partial<Save>) => void; onClose: () => void; onReset: () => void }) {
+function SettingsModal({ save, t, account, onPatch, onClose, onReset }: {
+  save: Save;
+  t: typeof TEXT.en;
+  account: SettingsAccount;
+  onPatch: (patch: Partial<Save>) => void;
+  onClose: () => void;
+  onReset: () => void;
+}) {
   return <div className="modal-scrim" data-testid="settings-modal"><section className="game-modal settings-modal"><button className="modal-close" onClick={onClose} data-testid="close-settings"><X /></button><div className="modal-sticker"><Settings size={24} /></div><p className="modal-eyebrow">SOUL FOOD</p><h2>{t.settings}</h2>
     <button className="setting-row" onClick={() => onPatch({ sound: !save.sound })} data-testid="sound-toggle"><span>{save.sound ? <Volume2 /> : <VolumeX />}{t.sound}</span><b className={save.sound ? 'switch-on' : ''}>{save.sound ? 'ON' : 'OFF'}</b></button>
     <button className="setting-row" onClick={() => onPatch({ music: !save.music })} data-testid="music-toggle"><span>{save.music ? <Volume2 /> : <VolumeX />}{t.music}</span><b className={save.music ? 'switch-on' : ''}>{save.music ? 'ON' : 'OFF'}</b></button>
+    <section className="settings-account-section" aria-labelledby="settings-account-title" data-testid="settings-account-section">
+      <h3 id="settings-account-title">Account &amp; game access</h3>
+      {!account.signedIn ? <>
+        <p className="settings-account-copy">Sign in or create an account to manage your game access.</p>
+        <div className="account-actions">
+          <button className="account-primary-button" onClick={account.onSignUp} data-testid="settings-create-account">Create account</button>
+          <button className="account-secondary-button" onClick={account.onSignIn} data-testid="settings-sign-in">Sign in</button>
+        </div>
+      </> : <>
+        {account.email && <p className="account-email">{account.email}</p>}
+        {account.accessLoading && <p className="account-status" role="status">Checking your game access…</p>}
+        {account.accessError && <p className="account-error" role="alert">{account.accessError}</p>}
+        {account.checkoutMessage && <p className="account-message" role="status">{account.checkoutMessage}</p>}
+        {account.saveSyncStatus === 'syncing' && <p className="account-status" role="status">Syncing your game progress…</p>}
+        {account.saveSyncStatus === 'saved' && <p className="account-status" data-testid="game-save-sync-status" role="status">Game progress is synced to your account.</p>}
+        {account.saveSyncStatus === 'error' && <p className="account-error" role="alert">{account.saveSyncError}</p>}
+        {account.access && !account.access.deviceLimit && <p className="account-status" data-testid="access-status">
+          {account.access.unlocked ? 'Full game unlocked' : account.access.trialCompleted ? 'Free trial complete' : 'Free trial: Level 1 · Stage 1'}
+          {' · '}{account.access.registeredDevices.length}/{account.access.maxDevices} devices
+        </p>}
+        <div className="account-actions">
+          {account.accessError && <button className="account-secondary-button" onClick={account.onRetryAccess}>Retry access check</button>}
+          {account.saveSyncStatus === 'error' && <button className="account-secondary-button" onClick={account.onRetrySync}>Retry game sync</button>}
+          {account.access && <button className="account-secondary-button" onClick={account.onToggleDevices} data-testid="manage-devices-button">Manage devices</button>}
+          {account.access && !account.access.unlocked && <button className="account-primary-button" onClick={account.onUnlock} data-testid="settings-unlock-button">Unlock the full game</button>}
+          <button className="account-text-button" onClick={account.onSignOut}>Sign out</button>
+        </div>
+        {account.devicesOpen && account.access && <DeviceManager
+          devices={account.access.registeredDevices}
+          currentDeviceId={account.access.currentDeviceId}
+          maxDevices={account.access.maxDevices}
+          onRemove={account.onRemoveDevice}
+          onClose={account.onToggleDevices}
+        />}
+      </>}
+    </section>
     <button className="reset-button" onClick={onReset} data-testid="reset-game">{t.reset}</button>
   </section></div>;
+}
+function AccountGateModal({ onClose, onSignUp, onSignIn }: {
+  onClose: () => void;
+  onSignUp: () => void;
+  onSignIn: () => void;
+}) {
+  return <div className="modal-scrim account-gate-scrim" data-testid="account-gate" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
+    <section className="game-modal account-gate-modal" role="dialog" aria-modal="true" aria-labelledby="account-gate-title">
+      <button className="modal-close" onClick={onClose} aria-label="Close account options" data-testid="account-gate-close"><X /></button>
+      <div className="modal-sticker"><House size={24} /></div>
+      <p className="modal-eyebrow">SOUL FOOD</p>
+      <h2 id="account-gate-title">Ready to play?</h2>
+      <p>Create an account or sign in to continue.</p>
+      <div className="account-gate-actions">
+        <button className="primary-game-button" onClick={onSignUp} data-testid="account-gate-sign-up">Create account</button>
+        <button className="secondary-game-button" onClick={onSignIn} data-testid="account-gate-sign-in">Sign in</button>
+      </div>
+    </section>
+  </div>;
 }
 function GameGuide({ onClose }: { onClose: () => void }) {
   const copy = GUIDE_TEXT;
@@ -2057,10 +2153,11 @@ function UnlockModal({ onClose, onUnlock, onManageDevices, checkoutPending, chec
   </div>;
 }
 
-function GameModal({ modal, save, t, onClose, onPatch, onSettings, onGuide, onRestart, onHome, onReset, onContinue, onUnlock, checkoutPending, checkoutMessage, onManageDevices, unlocked }: {
+function GameModal({ modal, save, t, account, onClose, onPatch, onSettings, onGuide, onRestart, onHome, onReset, onContinue, onUnlock, checkoutPending, checkoutMessage, onManageDevices, unlocked }: {
   modal: 'settings' | 'instructions' | 'pause' | 'stage' | 'level' | 'unlock';
   save: Save;
   t: typeof TEXT.en;
+  account: SettingsAccount;
   onClose: () => void;
   onPatch: (patch: Partial<Save>) => void;
   onSettings: () => void;
@@ -2075,7 +2172,7 @@ function GameModal({ modal, save, t, onClose, onPatch, onSettings, onGuide, onRe
   onManageDevices: () => void;
   unlocked: boolean;
 }) {
-  if (modal === 'settings') return <SettingsModal save={save} t={t} onPatch={onPatch} onClose={onClose} onReset={onReset} />;
+  if (modal === 'settings') return <SettingsModal save={save} t={t} account={account} onPatch={onPatch} onClose={onClose} onReset={onReset} />;
   if (modal === 'instructions') return <GameGuide onClose={onClose} />;
   if (modal === 'unlock') return <UnlockModal onClose={onClose} onUnlock={onUnlock} onManageDevices={onManageDevices} checkoutPending={checkoutPending} checkoutMessage={checkoutMessage} unlocked={unlocked} />;
   const completed = modal === 'stage' || modal === 'level';

@@ -70,7 +70,10 @@ export async function signInTestUser(page: Page, userId: string): Promise<void> 
     await clerk.setActive({ session: attempt.createdSessionId });
   }, signInToken.token);
   await page.getByTestId("play-button").waitFor({ state: "visible", timeout: 30_000 });
-  await page.locator('[data-testid="access-status"], .account-error').first().waitFor({ state: "visible", timeout: 30_000 });
+  await page.waitForFunction(async () => {
+    const response = await fetch("/api/game/access", { credentials: "include" });
+    return response.status === 200 || response.status === 403;
+  }, null, { timeout: 30_000 });
 }
 
 export async function deleteTestAccount(userId: string): Promise<void> {

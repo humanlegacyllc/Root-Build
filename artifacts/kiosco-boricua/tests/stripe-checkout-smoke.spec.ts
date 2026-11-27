@@ -16,7 +16,8 @@ test("a paid hosted test checkout unlocks the same account on a second device", 
   const userId = await createTestAccount(page, false);
   let secondDevice: { context: Awaited<ReturnType<Browser["newContext"]>>; page: Page } | undefined;
   try {
-    await page.getByRole("button", { name: "See full-game unlock" }).click();
+    await page.getByTestId("settings-button").click();
+    await page.getByTestId("settings-unlock-button").click();
     await page.getByTestId("checkout-button").click();
     await expect(page).toHaveURL(/checkout\.stripe\.com/, { timeout: 30_000 });
 
@@ -117,6 +118,7 @@ test("a paid hosted test checkout unlocks the same account on a second device", 
     });
     secondDevice = { context, page: await context.newPage() };
     await signInTestUser(secondDevice.page, userId);
+    await secondDevice.page.getByTestId("settings-button").click();
     await expect(secondDevice.page.getByTestId("access-status")).toContainText("Full game unlocked");
     const secondDeviceAccess = await secondDevice.page.evaluate(async () => {
       const response = await fetch("/api/game/access", { credentials: "include" });

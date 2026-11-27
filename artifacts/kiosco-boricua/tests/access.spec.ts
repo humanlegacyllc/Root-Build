@@ -16,6 +16,24 @@ const stageOneOrder = {
   lowStockCycleActive: false,
 };
 
+test("the home page keeps account options hidden until Play is selected", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.getByTestId("account-gate")).toHaveCount(0);
+  await expect(page.getByTestId("home-account-panel")).toHaveCount(0);
+
+  await page.getByTestId("play-button").click();
+  const accountGate = page.getByTestId("account-gate");
+  await expect(accountGate).toBeVisible();
+  await expect(accountGate).toContainText("Create an account or sign in to continue.");
+  await expect(accountGate).not.toContainText("Level 1");
+  await expect(accountGate).not.toContainText("Manage devices");
+  await expect(accountGate).not.toContainText("$3.99");
+
+  await page.getByTestId("account-gate-close").click();
+  await page.getByTestId("settings-button").click();
+  await expect(page.getByTestId("settings-account-section")).toContainText("Create account");
+});
+
 async function finishOneOrder(page: Page) {
   for (const [foodId, slot] of [
     ["southern-fried-chicken", 0],
@@ -45,6 +63,12 @@ async function signInAnotherDevice(browser: Browser, userId: string, initialSess
   return { context, page };
 }
 
+async function expectAccountSaveSynced(page: Page, timeout = 15_000) {
+  await page.getByTestId("settings-button").click();
+  await expect(page.getByTestId("game-save-sync-status")).toBeVisible({ timeout });
+  await page.getByTestId("close-settings").click();
+}
+
 test("a new account can play Stage 1 and old advanced progress stays backed up", async ({ page }) => {
   const oldSave = {
     score: 820,
@@ -64,7 +88,11 @@ test("a new account can play Stage 1 and old advanced progress stays backed up",
 
   const userId = await createTestAccount(page, false);
   try {
+    await page.getByTestId("settings-button").click();
     await expect(page.getByTestId("access-status")).toContainText("Free trial: Level 1 · Stage 1");
+    await expect(page.getByTestId("settings-account-section")).toContainText("Manage devices");
+    await expect(page.getByTestId("settings-account-section")).toContainText("Unlock the full game");
+    await page.getByTestId("close-settings").click();
     const saves = await page.evaluate(() => ({
       active: JSON.parse(localStorage.getItem("kiosco-boricua-save-v1") ?? "{}"),
       backup: JSON.parse(localStorage.getItem("kiosco-boricua-pre-unlock-save-v1") ?? "{}"),
@@ -120,7 +148,9 @@ test("finishing the free trial stays locked and shows the full unlock terms", as
     });
 
     await page.reload();
+    await page.getByTestId("settings-button").click();
     await expect(page.getByTestId("access-status")).toContainText("Free trial complete");
+    await page.getByTestId("close-settings").click();
     await page.getByTestId("play-button").click();
     await expect(page.getByTestId("unlock-modal")).toBeVisible();
   } finally {
@@ -131,7 +161,8 @@ test("finishing the free trial stays locked and shows the full unlock terms", as
 test("a Stripe Checkout cancellation leaves the account locked", async ({ page }) => {
   const userId = await createTestAccount(page, false);
   try {
-    await page.getByRole("button", { name: "See full-game unlock" }).click();
+    await page.getByTestId("settings-button").click();
+    await page.getByTestId("settings-unlock-button").click();
     await page.getByTestId("checkout-button").click();
     await expect(page).toHaveURL(/checkout\.stripe\.com/, { timeout: 30_000 });
 
@@ -171,7 +202,7 @@ test("a fourth device is blocked until one registered device is removed", async 
     expect(blocked.body).toMatchObject({ error: "device_limit", maxDevices: 3 });
 
     const deviceToRemove = blocked.body.registeredDevices[0].id as string;
-    await fourthDevice.page.getByRole("button", { name: "Manage devices" }).click();
+    await fourthDevice.page.getByTestId("play-button").click();
     await expect(fourthDevice.page.getByTestId("device-manager")).toContainText("3/3");
     await fourthDevice.page.getByTestId(`remove-device-${deviceToRemove}`).click();
 
@@ -181,6 +212,7 @@ test("a fourth device is blocked until one registered device is removed", async 
     })).toMatchObject({ status: 200, body: { maxDevices: 3 } });
     await expect(fourthDevice.page.getByTestId("device-manager")).toContainText("3/3");
     await expect(fourthDevice.page.getByTestId(`remove-device-${deviceToRemove}`)).toHaveCount(0);
+    await fourthDevice.page.getByTestId("close-settings").click();
     await fourthDevice.page.getByTestId("play-button").click();
     await expect(fourthDevice.page.getByTestId("game-screen")).toBeVisible();
   } finally {
@@ -222,7 +254,7 @@ test("an authenticated save follows the player to another registered device", as
   const userId = await createTestAccount(page, true);
   let secondDevice: Awaited<ReturnType<typeof signInAnotherDevice>> | undefined;
   try {
-    await expect(page.getByTestId("game-save-sync-status")).toBeVisible({ timeout: 15_000 });
+    await expectAccountSaveSynced(page);
     const firstDeviceSave = await page.evaluate(async () => {
       const response = await fetch("/api/game/save", { credentials: "include" });
       return response.json();
@@ -243,7 +275,7 @@ test("an authenticated save follows the player to another registered device", as
         (item: { id: string }) => item.id === "long-grain-white-rice",
       )?.qty };
     })).toEqual({ score: 740, highScore: 1_280, rice: 28 });
-    await expect(secondDevice.page.getByTestId("game-save-sync-status")).toBeVisible();
+    await expectAccountSaveSynced(secondDevice.page);
 
     const current = await secondDevice.page.evaluate(async () => {
       const response = await fetch("/api/game/save", { credentials: "include" });
@@ -317,7 +349,7 @@ test("two active devices retry stale saves and keep the merged score and invento
   const userId = await createTestAccount(page, true);
   let secondDevice: Awaited<ReturnType<typeof signInAnotherDevice>> | undefined;
   try {
-    await expect(page.getByTestId("game-save-sync-status")).toBeVisible({ timeout: 15_000 });
+    await expectAccountSaveSynced(page);
     const initialEnvelope = await page.evaluate(async () => {
       const response = await fetch("/api/game/save", { credentials: "include" });
       return response.json();
@@ -325,7 +357,7 @@ test("two active devices retry stale saves and keep the merged score and invento
     expect(initialEnvelope).toMatchObject({ save: { score: 500 }, revision: 1 });
 
     secondDevice = await signInAnotherDevice(browser, userId, secondSession);
-    await expect(secondDevice.page.getByTestId("game-save-sync-status")).toBeVisible({ timeout: 15_000 });
+    await expectAccountSaveSynced(secondDevice.page);
     const secondEnvelope = await secondDevice.page.evaluate(async () => {
       const response = await fetch("/api/game/save", { credentials: "include" });
       return response.json();
@@ -333,8 +365,8 @@ test("two active devices retry stale saves and keep the merged score and invento
     expect(secondEnvelope.revision).toBe(initialEnvelope.revision);
 
     await Promise.all([page.reload(), secondDevice.page.reload()]);
-    await expect(page.getByTestId("game-save-sync-status")).toBeVisible({ timeout: 15_000 });
-    await expect(secondDevice.page.getByTestId("game-save-sync-status")).toBeVisible({ timeout: 15_000 });
+    await expectAccountSaveSynced(page);
+    await expectAccountSaveSynced(secondDevice.page);
     const [reloadedEnvelope, secondReloadedEnvelope] = await Promise.all([
       page.evaluate(async () => {
         const response = await fetch("/api/game/save", { credentials: "include" });
@@ -477,7 +509,7 @@ test("a failed account save is queued and retried when the browser reconnects", 
   }, stageOneOrder);
   const userId = await createTestAccount(page, true);
   try {
-    await expect(page.getByTestId("game-save-sync-status")).toBeVisible({ timeout: 15_000 });
+    await expectAccountSaveSynced(page);
     let failNextWrite = true;
     await page.route("**/api/game/save", async (route) => {
       if (route.request().method() === "PUT" && failNextWrite) {
