@@ -29,13 +29,18 @@ async function finishOneOrder(page: Page) {
   }
 }
 
-async function signInAnotherDevice(browser: Browser, userId: string) {
+async function signInAnotherDevice(browser: Browser, userId: string, initialSession?: Record<string, unknown>) {
   const context = await browser.newContext({
     viewport: { width: 844, height: 390 },
     isMobile: true,
     hasTouch: true,
   });
   const page = await context.newPage();
+  if (initialSession) {
+    await page.addInitScript((session) => {
+      localStorage.setItem("kiosco-boricua-session-v1", JSON.stringify(session));
+    }, initialSession);
+  }
   await signInTestUser(page, userId);
   return { context, page };
 }
@@ -269,6 +274,196 @@ test("an authenticated save follows the player to another registered device", as
       }, staleWrite(current.save.score + 10)),
     ]);
     expect([firstWrite, secondWrite].sort()).toEqual([200, 409]);
+  } finally {
+    if (secondDevice) await secondDevice.context.close();
+    await deleteTestAccount(userId);
+  }
+});
+
+test("two active devices retry stale saves and keep the merged score and inventory", async ({ page, browser }) => {
+  test.setTimeout(90_000);
+  await page.setViewportSize({ width: 844, height: 390 });
+  const initialSave = {
+    score: 500,
+    highScore: 500,
+    coins: 120,
+    orders: 0,
+    stage: 1,
+    stageOrders: 0,
+    level: 1,
+    inventory: [],
+    sound: true,
+    music: true,
+  };
+  const firstSession = {
+    ...stageOneOrder,
+    room: "back",
+    supplyBonusPending: true,
+    alertTime: 300,
+    lowStockCycleActive: true,
+  };
+  const secondSession = {
+    ...stageOneOrder,
+    room: "back",
+    supplyBonusPending: false,
+    alertTime: 300,
+    lowStockCycleActive: false,
+  };
+  await page.addInitScript(({ save, session }) => {
+    localStorage.setItem("kiosco-boricua-save-v1", JSON.stringify(save));
+    localStorage.setItem("kiosco-boricua-session-v1", JSON.stringify(session));
+  }, { save: initialSave, session: firstSession });
+
+  const userId = await createTestAccount(page, true);
+  let secondDevice: Awaited<ReturnType<typeof signInAnotherDevice>> | undefined;
+  try {
+    await expect(page.getByTestId("game-save-sync-status")).toBeVisible({ timeout: 15_000 });
+    const initialEnvelope = await page.evaluate(async () => {
+      const response = await fetch("/api/game/save", { credentials: "include" });
+      return response.json();
+    });
+    expect(initialEnvelope).toMatchObject({ save: { score: 500 }, revision: 1 });
+
+    secondDevice = await signInAnotherDevice(browser, userId, secondSession);
+    await expect(secondDevice.page.getByTestId("game-save-sync-status")).toBeVisible({ timeout: 15_000 });
+    const secondEnvelope = await secondDevice.page.evaluate(async () => {
+      const response = await fetch("/api/game/save", { credentials: "include" });
+      return response.json();
+    });
+    expect(secondEnvelope.revision).toBe(initialEnvelope.revision);
+
+    await Promise.all([page.reload(), secondDevice.page.reload()]);
+    await expect(page.getByTestId("game-save-sync-status")).toBeVisible({ timeout: 15_000 });
+    await expect(secondDevice.page.getByTestId("game-save-sync-status")).toBeVisible({ timeout: 15_000 });
+    const [reloadedEnvelope, secondReloadedEnvelope] = await Promise.all([
+      page.evaluate(async () => {
+        const response = await fetch("/api/game/save", { credentials: "include" });
+        return response.json();
+      }),
+      secondDevice.page.evaluate(async () => {
+        const response = await fetch("/api/game/save", { credentials: "include" });
+        return response.json();
+      }),
+    ]);
+    expect(secondReloadedEnvelope.revision).toBe(reloadedEnvelope.revision);
+
+    await page.getByTestId("play-button").click();
+    await secondDevice.page.getByTestId("play-button").click();
+    await expect(page.getByTestId("game-screen")).toBeVisible();
+    await expect(secondDevice.page.getByTestId("game-screen")).toBeVisible();
+    await expect(page.getByTestId("supply-bonus-timer")).toBeVisible();
+    await expect(page.getByTestId("room-title")).toHaveText("BACK END");
+    await expect(secondDevice.page.getByTestId("room-title")).toHaveText("BACK END");
+    const [concurrentBase, secondConcurrentBase] = await Promise.all([
+      page.evaluate(async () => {
+        const response = await fetch("/api/game/save", { credentials: "include" });
+        return response.json();
+      }),
+      secondDevice.page.evaluate(async () => {
+        const response = await fetch("/api/game/save", { credentials: "include" });
+        return response.json();
+      }),
+    ]);
+    expect(concurrentBase.revision).toBe(reloadedEnvelope.revision);
+    expect(secondConcurrentBase.revision).toBe(concurrentBase.revision);
+
+    const heldWrites: Array<{ device: string; revision: number; save: typeof initialSave }> = [];
+    const responses: Array<{ device: string; status: number; revision: number }> = [];
+    let releaseOverlap!: () => void;
+    const overlapBarrier = new Promise<void>((resolve) => { releaseOverlap = resolve; });
+    const installWriteGate = async (target: Page, device: string) => {
+      target.on("response", (response) => {
+        if (response.url().endsWith("/api/game/save") && response.request().method() === "PUT") {
+          const body = response.request().postDataJSON() as { revision: number };
+          responses.push({ device, status: response.status(), revision: body.revision });
+        }
+      });
+      await target.route("**/api/game/save", async (route) => {
+        if (route.request().method() !== "PUT") {
+          await route.continue();
+          return;
+        }
+        const body = route.request().postDataJSON() as { revision: number; save: typeof initialSave };
+        heldWrites.push({ device, revision: body.revision, save: body.save });
+        if (heldWrites.length <= 2) {
+          if (heldWrites.length === 2) releaseOverlap();
+          await overlapBarrier;
+        }
+        await route.continue();
+      });
+    };
+    await installWriteGate(page, "first");
+    await installWriteGate(secondDevice.page, "second");
+
+    const buySupply = async (target: Page, supplyId: string) => {
+      const addSupply = target.getByTestId(`supply-plus-${supplyId}`);
+      await expect(addSupply).toHaveCount(1, { timeout: 5_000 });
+      await addSupply.scrollIntoViewIfNeeded();
+      await addSupply.click({ timeout: 10_000 });
+      await target.getByTestId("purchase-button").click({ timeout: 10_000 });
+    };
+    await Promise.all([
+      buySupply(page, "whole-chicken"),
+      buySupply(secondDevice.page, "black-tea-bags"),
+    ]);
+
+    await expect.poll(() => heldWrites.length).toBeGreaterThanOrEqual(3);
+    await expect.poll(() => responses.length).toBeGreaterThanOrEqual(3);
+    expect(heldWrites[0]!.revision).toBe(concurrentBase.revision);
+    expect(heldWrites[1]!.revision).toBe(concurrentBase.revision);
+    expect(new Set(heldWrites.slice(0, 2).map((write) => write.device)).size).toBe(2);
+    expect(heldWrites[0]!.save.score).not.toBe(heldWrites[1]!.save.score);
+    expect(heldWrites[2]!.revision).toBeGreaterThan(concurrentBase.revision);
+    expect(responses.slice(0, 2).map((response) => response.status).sort()).toEqual([200, 409]);
+    const winner = responses.slice(0, 2).find((response) => response.status === 200)!.device;
+    const winnerPage = winner === "first" ? page : secondDevice.page;
+
+    await expect.poll(async () => {
+      const envelope = await page.evaluate(async () => {
+        const response = await fetch("/api/game/save", { credentials: "include" });
+        return response.json();
+      });
+      return envelope.revision;
+    }).toBeGreaterThanOrEqual(concurrentBase.revision + 2);
+    const savedAfterRetry = await page.evaluate(async () => {
+      const response = await fetch("/api/game/save", { credentials: "include" });
+      return response.json();
+    });
+    expect(savedAfterRetry.save.score).toBe(560);
+    expect(savedAfterRetry.save.inventory).toContainEqual(expect.objectContaining({
+      id: "whole-chicken",
+      qty: expect.any(Number),
+    }));
+    expect(savedAfterRetry.save.inventory.find((item: { id: string }) => item.id === "whole-chicken").qty)
+      .toBeGreaterThan(initialEnvelope.save.inventory.find((item: { id: string }) => item.id === "whole-chicken").qty);
+    expect(savedAfterRetry.save.inventory.find((item: { id: string }) => item.id === "black-tea-bags").qty)
+      .toBeGreaterThan(initialEnvelope.save.inventory.find((item: { id: string }) => item.id === "black-tea-bags").qty);
+
+    const responsesBeforeWinnerEdit = responses.length;
+    await winnerPage.getByTestId("settings-button").click();
+    await winnerPage.getByTestId("sound-toggle").click();
+    await expect.poll(() => responses.length).toBeGreaterThanOrEqual(responsesBeforeWinnerEdit + 2);
+    await expect.poll(async () => {
+      const local = await winnerPage.evaluate(() => JSON.parse(localStorage.getItem("kiosco-boricua-save-v1") ?? "{}"));
+      const rice = local.inventory.find((item: { id: string }) => item.id === "whole-chicken")?.qty;
+      const tea = local.inventory.find((item: { id: string }) => item.id === "black-tea-bags")?.qty;
+      return { score: local.score, chicken: rice, tea };
+    }).toEqual({
+      score: savedAfterRetry.save.score,
+      chicken: savedAfterRetry.save.inventory.find((item: { id: string }) => item.id === "whole-chicken").qty,
+      tea: savedAfterRetry.save.inventory.find((item: { id: string }) => item.id === "black-tea-bags").qty,
+    });
+    const loserPage = winner === "first" ? secondDevice.page : page;
+    await expect.poll(async () => {
+      const local = await loserPage.evaluate(() => JSON.parse(localStorage.getItem("kiosco-boricua-save-v1") ?? "{}"));
+      const chicken = local.inventory.find((item: { id: string }) => item.id === "whole-chicken")?.qty;
+      const tea = local.inventory.find((item: { id: string }) => item.id === "black-tea-bags")?.qty;
+      return { score: local.score, chicken, tea };
+    }).toEqual({
+      score: savedAfterRetry.save.score,
+      chicken: savedAfterRetry.save.inventory.find((item: { id: string }) => item.id === "whole-chicken").qty,
+      tea: savedAfterRetry.save.inventory.find((item: { id: string }) => item.id === "black-tea-bags").qty,
+    });
   } finally {
     if (secondDevice) await secondDevice.context.close();
     await deleteTestAccount(userId);

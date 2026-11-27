@@ -671,9 +671,9 @@ function mergeSaves(remote: Save, local: Save): Save {
   };
 }
 
-async function readSaveEnvelope(response: Response): Promise<SaveEnvelope> {
+async function readSaveEnvelope(response: Response, allowConflict = false): Promise<SaveEnvelope> {
   const body = await response.json() as Partial<SaveEnvelope> & { error?: string };
-  if (!response.ok || typeof body.revision !== 'number' || !('save' in body)) {
+  if ((!response.ok && !(allowConflict && response.status === 409)) || typeof body.revision !== 'number' || !('save' in body)) {
     throw new Error(body.error || 'Your saved game could not be loaded.');
   }
   return {
@@ -694,7 +694,7 @@ async function writeSaveEnvelope(save: Save, revision: number): Promise<{ confli
     const body = await response.json().catch(() => ({})) as { error?: string };
     throw new Error(body.error || 'Your game could not be saved to your account.');
   }
-  return { conflict: response.status === 409, envelope: await readSaveEnvelope(response) };
+  return { conflict: response.status === 409, envelope: await readSaveEnvelope(response, true) };
 }
 const TEXT = {
   en: { front: 'FRONT END', frontSub: 'TAKE CUSTOMER ORDERS', back: 'BACK END', backSub: 'BUY SUPPLIES', play: 'PLAY', take: 'One order, coming right up!', ticket: 'HOUSE SPECIAL', complete: 'READY TO SERVE!', next: 'Next customer', pause: 'Paused', resume: 'Keep playing', settings: 'Settings', sound: 'Sound effects', music: 'Music', return: 'RETURN TO FRONT END', buy: 'PURCHASE', total: 'Purchase total', after: 'Coins after', insufficient: 'Not enough coins for this purchase', stock: 'In stock', status: 'STATUS', purchase: 'BUY', coins: 'COINS', itemUnit: 'items', outOfStock: 'OUT OF STOCK', enough: 'ENOUGH', lowStatus: 'LOW', criticalStatus: 'CRITICAL', outStatus: 'OUT', stage: 'STAGE', level: 'LEVEL', orders: 'orders', low: 'Heads up! Running low', restock: 'Visit the stockroom', restockBonus: 'SUPPLY BONUS!', bonusWindow: 'Purchase before time runs out for +12 coins and +60 points', continue: 'Continue', stageComplete: 'STAGE COMPLETE!', levelComplete: 'LEVEL COMPLETE!', newStage: 'Next stage', reset: 'Reset saved game', resetConfirm: 'Clear all game progress?', restartStage: 'Restart stage', restartConfirm: 'Restart this stage? Current stage progress will be cleared.', returnHome: 'Return home', rotate: 'LANDSCAPE MODE', rotateSub: 'Soul Food is designed for landscape play on every device. Rotate your screen to continue.', served: 'ORDERS SERVED', customers: 'In line', choose: 'Tap each dish to fill the order', ready: 'Serve order', pauseTitle: 'Take a little break', lost: 'That customer had to leave!', bonus: 'Nice work!', closed: 'Close this window to return to the game' },
