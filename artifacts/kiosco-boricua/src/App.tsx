@@ -1456,6 +1456,8 @@ function GameApplication() {
         if (next?.unlocked) {
           trackEvent('game_unlock_verified', { product: 'full_game', verification: 'server_confirmed' });
           setCheckoutMessage('Full game unlocked for this account.');
+          setUnlockOfferSource(null);
+          setModal('unlock');
           return;
         } else if (checks >= 8) {
           setCheckoutMessage('Stripe is still confirming the payment. Return to this page shortly to refresh access.');

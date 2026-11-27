@@ -1,4 +1,6 @@
+import { randomUUID } from "node:crypto";
 import { expect, test, type Page } from "@playwright/test";
+import { db, gameEntitlementsTable } from "@workspace/db";
 import { createTestAccount, deleteTestAccount } from "./test-account";
 
 const stageOneOrder = {
@@ -150,6 +152,37 @@ test("moving from the offer to device management does not record a dismissal", a
     expect(await trackedEvents(page, "unlock_offer_viewed")).toEqual([
       { name: "unlock_offer_viewed", data: { product: "full_game", source: "settings_menu" } },
     ]);
+  } finally {
+    await deleteTestAccount(userId);
+  }
+});
+
+test("closing the server-verified unlocked dialog does not record an offer dismissal", async ({ page }) => {
+  const userId = await openSignedInGame(page);
+  try {
+    await page.getByTestId("settings-button").click();
+    await page.getByTestId("settings-unlock-button").click();
+    await expect(page.getByTestId("unlock-modal")).toBeVisible();
+
+    await db.insert(gameEntitlementsTable).values({
+      userId,
+      checkoutSessionId: `cs_test_${randomUUID()}`,
+      paymentIntentId: null,
+      stripeCustomerId: null,
+    });
+
+    await page.goto("/?checkout=success");
+
+    const unlockedDialog = page.getByTestId("unlock-modal");
+    await expect(unlockedDialog).toBeVisible({ timeout: 15_000 });
+    await expect(unlockedDialog).toContainText("Full game unlocked!");
+    await expect.poll(() => trackedEvents(page, "game_unlock_verified")).toEqual([
+      { name: "game_unlock_verified", data: { product: "full_game", verification: "server_confirmed" } },
+    ]);
+
+    await page.getByTestId("unlock-close").click();
+
+    expect(await trackedEvents(page, "unlock_offer_dismissed")).toEqual([]);
   } finally {
     await deleteTestAccount(userId);
   }
