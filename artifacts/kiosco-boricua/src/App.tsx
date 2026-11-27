@@ -18,6 +18,7 @@ type SaveEnvelope = { save: Save | null; revision: number; updatedAt: string | n
 const SAVE_KEY = 'kiosco-boricua-save-v1';
 const LEGACY_SAVE_KEY = 'kiosco-boricua-pre-unlock-save-v1';
 const SAVE_OWNER_KEY = 'kiosco-boricua-save-owner-v1';
+const PENDING_SAVE_KEY = 'kiosco-boricua-pending-account-save-v1';
 const basePath = import.meta.env.BASE_URL.replace(/\/$/, '');
 const clerkPublishableKey = publishableKeyFromHost(window.location.hostname, import.meta.env.VITE_CLERK_PUBLISHABLE_KEY);
 const clerkProxyUrl = import.meta.env.VITE_CLERK_PROXY_URL;
@@ -696,6 +697,43 @@ async function writeSaveEnvelope(save: Save, revision: number): Promise<{ confli
   }
   return { conflict: response.status === 409, envelope: await readSaveEnvelope(response, true) };
 }
+
+function readPendingSave(userId: string): { save: Save; revision: number } | null {
+  try {
+    const pending = JSON.parse(localStorage.getItem(PENDING_SAVE_KEY) || 'null') as {
+      userId?: unknown;
+      save?: unknown;
+      revision?: unknown;
+    } | null;
+    if (pending?.userId !== userId || !pending.save || typeof pending.save !== 'object') return null;
+    return {
+      save: normalizeSave(pending.save as Partial<Save>),
+      revision: typeof pending.revision === 'number' ? pending.revision : 0,
+    };
+  } catch {
+    return null;
+  }
+}
+
+function queuePendingSave(userId: string, save: Save, revision: number): void {
+  localStorage.setItem(PENDING_SAVE_KEY, JSON.stringify({ userId, save, revision }));
+}
+
+function discardPendingSaveForOtherUser(userId: string): void {
+  try {
+    const pending = JSON.parse(localStorage.getItem(PENDING_SAVE_KEY) || 'null') as { userId?: unknown } | null;
+    if (pending && pending.userId !== userId) localStorage.removeItem(PENDING_SAVE_KEY);
+  } catch {
+    localStorage.removeItem(PENDING_SAVE_KEY);
+  }
+}
+
+function clearPendingSave(userId: string, saved: Save): void {
+  const pending = readPendingSave(userId);
+  if (pending && JSON.stringify(pending.save) === JSON.stringify(saved)) {
+    localStorage.removeItem(PENDING_SAVE_KEY);
+  }
+}
 const TEXT = {
   en: { front: 'FRONT END', frontSub: 'TAKE CUSTOMER ORDERS', back: 'BACK END', backSub: 'BUY SUPPLIES', play: 'PLAY', take: 'One order, coming right up!', ticket: 'HOUSE SPECIAL', complete: 'READY TO SERVE!', next: 'Next customer', pause: 'Paused', resume: 'Keep playing', settings: 'Settings', sound: 'Sound effects', music: 'Music', return: 'RETURN TO FRONT END', buy: 'PURCHASE', total: 'Purchase total', after: 'Coins after', insufficient: 'Not enough coins for this purchase', stock: 'In stock', status: 'STATUS', purchase: 'BUY', coins: 'COINS', itemUnit: 'items', outOfStock: 'OUT OF STOCK', enough: 'ENOUGH', lowStatus: 'LOW', criticalStatus: 'CRITICAL', outStatus: 'OUT', stage: 'STAGE', level: 'LEVEL', orders: 'orders', low: 'Heads up! Running low', restock: 'Visit the stockroom', restockBonus: 'SUPPLY BONUS!', bonusWindow: 'Purchase before time runs out for +12 coins and +60 points', continue: 'Continue', stageComplete: 'STAGE COMPLETE!', levelComplete: 'LEVEL COMPLETE!', newStage: 'Next stage', reset: 'Reset saved game', resetConfirm: 'Clear all game progress?', restartStage: 'Restart stage', restartConfirm: 'Restart this stage? Current stage progress will be cleared.', returnHome: 'Return home', rotate: 'LANDSCAPE MODE', rotateSub: 'Soul Food is designed for landscape play on every device. Rotate your screen to continue.', served: 'ORDERS SERVED', customers: 'In line', choose: 'Tap each dish to fill the order', ready: 'Serve order', pauseTitle: 'Take a little break', lost: 'That customer had to leave!', bonus: 'Nice work!', closed: 'Close this window to return to the game' },
 };
@@ -1162,10 +1200,22 @@ function GameApplication() {
       setSave(cleanSave);
       localSaveTouchedRef.current = false;
       localStorage.removeItem(LEGACY_SAVE_KEY);
+      discardPendingSaveForOtherUser(user.id);
       localStorage.removeItem('kiosco-boricua-session-v1');
     }
     void refreshAccess();
   }, [isLoaded, user?.id, refreshAccess]);
+  useEffect(() => {
+    if (!user?.id) return;
+    const retryPendingSave = () => {
+      if (saveSyncStatus !== 'error' && !readPendingSave(user.id)) return;
+      setSaveSyncError('');
+      setSaveSyncStatus('syncing');
+      setSaveSyncAttempt((attempt) => attempt + 1);
+    };
+    window.addEventListener('online', retryPendingSave);
+    return () => window.removeEventListener('online', retryPendingSave);
+  }, [user?.id, saveSyncStatus]);
   useEffect(() => {
     const userId = user?.id;
     if (!isLoaded || !userId || !access?.currentDeviceId || access.deviceLimit) {
@@ -1195,11 +1245,13 @@ function GameApplication() {
         const localSave = mayImportLocal && localSaveTouchedRef.current
           ? saveRef.current
           : normalizeSave(DEFAULT);
+        const pendingSave = readPendingSave(userId);
+        const localCandidate = pendingSave ? mergeSaves(pendingSave.save, localSave) : localSave;
         let candidate = envelope.save
-          ? mayImportLocal && localSaveTouchedRef.current
-            ? mergeSaves(envelope.save, localSave)
+          ? mayImportLocal && (localSaveTouchedRef.current || Boolean(pendingSave))
+            ? mergeSaves(envelope.save, localCandidate)
             : envelope.save
-          : localSave;
+          : localCandidate;
         if (!access.unlocked && (candidate.level > 1 || candidate.stage > 1)) {
           if (!localStorage.getItem(LEGACY_SAVE_KEY)) localStorage.setItem(LEGACY_SAVE_KEY, JSON.stringify(candidate));
           candidate = applyFreeTrialBoundary(candidate, access.trialCompleted);
@@ -1209,22 +1261,29 @@ function GameApplication() {
         if (shouldWrite) {
           let completed = false;
           for (let attempt = 0; attempt < 6; attempt += 1) {
+            queuePendingSave(userId, candidate, envelope.revision);
             const result = await writeSaveEnvelope(candidate, envelope.revision);
             if (!active || saveSyncUserRef.current !== userId) return;
             envelope = result.envelope;
             if (result.conflict) {
               candidate = envelope.save ? mergeSaves(envelope.save, candidate) : candidate;
               if (JSON.stringify(candidate) === JSON.stringify(envelope.save)) {
+                queuePendingSave(userId, candidate, envelope.revision);
+                clearPendingSave(userId, candidate);
                 completed = true;
                 break;
               }
               continue;
             }
             if (envelope.save) candidate = envelope.save;
+            queuePendingSave(userId, candidate, envelope.revision);
+            clearPendingSave(userId, candidate);
             completed = true;
             break;
           }
           if (!completed) throw new Error('Your game changed on another device. Retry syncing to finish saving it.');
+        } else if (pendingSave) {
+          clearPendingSave(userId, candidate);
         }
 
         saveRevisionRef.current = envelope.revision;
@@ -1235,7 +1294,8 @@ function GameApplication() {
         setSaveSyncStatus('saved');
       } catch (error) {
         if (!active || saveSyncUserRef.current !== userId) return;
-        setSaveSyncError(error instanceof Error ? error.message : 'Your game could not be synced.');
+        const detail = error instanceof Error ? error.message : 'Your game could not be synced.';
+        setSaveSyncError(`Your game is saved on this device, but account sync still needs attention. ${detail}`);
         setSaveSyncStatus('error');
       }
     })();
@@ -1331,6 +1391,7 @@ function GameApplication() {
           let candidate = saveRef.current;
           let completed = false;
           for (let attempt = 0; attempt < 6; attempt += 1) {
+            queuePendingSave(user.id, candidate, saveRevisionRef.current);
             const result = await writeSaveEnvelope(candidate, saveRevisionRef.current);
             if (saveSyncUserRef.current !== user.id) return;
             saveRevisionRef.current = result.envelope.revision;
@@ -1339,6 +1400,8 @@ function GameApplication() {
                 ? mergeSaves(result.envelope.save, saveRef.current)
                 : saveRef.current;
               if (JSON.stringify(candidate) === JSON.stringify(result.envelope.save)) {
+                queuePendingSave(user.id, candidate, saveRevisionRef.current);
+                clearPendingSave(user.id, candidate);
                 completed = true;
                 break;
               }
@@ -1348,18 +1411,21 @@ function GameApplication() {
             completed = true;
             localStorage.setItem(SAVE_OWNER_KEY, user.id);
             localSaveTouchedRef.current = true;
+            queuePendingSave(user.id, candidate, saveRevisionRef.current);
+            clearPendingSave(user.id, candidate);
             break;
           }
           if (!completed) throw new Error('Your game changed on another device. Retry syncing to finish saving it.');
           setSaveSyncStatus('saved');
         } catch (error) {
-          setSaveSyncError(error instanceof Error ? error.message : 'Your game could not be synced.');
+          const detail = error instanceof Error ? error.message : 'Your game could not be synced.';
+          setSaveSyncError(`Your game is saved on this device, but account sync still needs attention. ${detail}`);
           setSaveSyncStatus('error');
         }
       });
     }, 650);
     return () => window.clearTimeout(timeout);
-  }, [save, user?.id]);
+  }, [save, user?.id, saveSyncAttempt]);
   useEffect(() => { localStorage.setItem('kiosco-boricua-session-v1', JSON.stringify({ order, placed, timeLeft, room, alert, supplyBonusPending, alertTime, lowStockCycleActive, completionAwarded })); }, [order, placed, timeLeft, room, alert, supplyBonusPending, alertTime, lowStockCycleActive, completionAwarded]);
   useEffect(() => {
     if (portraitMode || screen !== 'game' || paused || modal || room !== 'front' || celebrating) return;
@@ -1838,6 +1904,13 @@ function GameApplication() {
       <button className="mini-settings" onClick={openSettings} aria-label={t.settings} data-testid="settings-button"><Settings size={17} /></button>
     </section>}
     {dragItem && <div ref={dragGhostRef} className="drag-ghost" style={{ left: 0, top: 0, transform: `translate3d(${dragPointRef.current.x}px, ${dragPointRef.current.y}px, 0) translate(-50%, -65%) scale(1.15)` }}><FoodIcon food={FOOD.find((f) => f.id === dragItem)!} /></div>}
+    {user && (saveSyncAttempt > 0 || saveSyncStatus === 'error') && saveSyncStatus !== 'idle' && <div
+      className={`game-save-notice ${saveSyncStatus === 'error' ? 'needs-attention' : saveSyncStatus === 'saved' ? 'is-saved' : ''}`}
+      data-testid="game-save-notice"
+      role={saveSyncStatus === 'error' ? 'alert' : 'status'}
+    >
+      {saveSyncStatus === 'syncing' ? 'Retrying your saved progress…' : saveSyncStatus === 'saved' ? 'Your game progress is synced to your account.' : saveSyncError}
+    </div>}
     {toast && <div className="game-toast" data-testid="game-toast"><Sparkles size={19} />{toast}</div>}
     {modal && <GameModal
       modal={modal}
@@ -1859,6 +1932,7 @@ function GameApplication() {
         if (window.confirm(t.resetConfirm)) {
           localStorage.removeItem(SAVE_KEY);
           localStorage.removeItem(LEGACY_SAVE_KEY);
+          localStorage.removeItem(PENDING_SAVE_KEY);
           localStorage.removeItem('kiosco-boricua-session-v1');
           setSave({ ...DEFAULT, inventory: INITIAL_SUPPLIES.map((s) => ({ ...s })) });
           setModal(null);

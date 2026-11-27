@@ -469,3 +469,51 @@ test("two active devices retry stale saves and keep the merged score and invento
     await deleteTestAccount(userId);
   }
 });
+
+test("a failed account save is queued and retried when the browser reconnects", async ({ page }) => {
+  await page.setViewportSize({ width: 844, height: 390 });
+  await page.addInitScript((session) => {
+    localStorage.setItem("kiosco-boricua-session-v1", JSON.stringify(session));
+  }, stageOneOrder);
+  const userId = await createTestAccount(page, true);
+  try {
+    await expect(page.getByTestId("game-save-sync-status")).toBeVisible({ timeout: 15_000 });
+    let failNextWrite = true;
+    await page.route("**/api/game/save", async (route) => {
+      if (route.request().method() === "PUT" && failNextWrite) {
+        failNextWrite = false;
+        await route.abort();
+        return;
+      }
+      await route.continue();
+    });
+
+    await page.getByTestId("play-button").click();
+    await expect(page.getByTestId("game-screen")).toBeVisible();
+    await finishOneOrder(page);
+    await expect(page.getByTestId("game-save-notice")).toContainText(
+      "saved on this device, but account sync still needs attention",
+    );
+    const queued = await page.evaluate(() => {
+      const pending = JSON.parse(localStorage.getItem("kiosco-boricua-pending-account-save-v1") ?? "null");
+      return pending && { hasSave: Boolean(pending.save), revision: pending.revision };
+    });
+    expect(queued).toMatchObject({ hasSave: true, revision: expect.any(Number) });
+
+    await page.evaluate(() => window.dispatchEvent(new Event("online")));
+    await expect(page.getByTestId("game-save-notice")).toHaveText(
+      "Your game progress is synced to your account.",
+      { timeout: 15_000 },
+    );
+    await expect.poll(() => page.evaluate(() =>
+      localStorage.getItem("kiosco-boricua-pending-account-save-v1"),
+    )).toBeNull();
+    const saved = await page.evaluate(async () => {
+      const response = await fetch("/api/game/save", { credentials: "include" });
+      return response.json();
+    });
+    expect(saved.save.orders).toBe(1);
+  } finally {
+    await deleteTestAccount(userId);
+  }
+});
