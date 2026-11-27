@@ -2,7 +2,11 @@ type AnalyticsEventPayloads = {
   account_signup: { method: 'clerk' };
   checkout_cancel: { product: 'full_game' };
   game_unlock_verified: { product: 'full_game'; verification: 'server_confirmed' };
-  checkout_start: { product: 'full_game'; provider: 'stripe' };
+  checkout_start: {
+    product: 'full_game';
+    provider: 'stripe';
+    source: 'trial_completion' | 'game_start' | 'settings_menu';
+  };
   device_removed: { remaining_devices: number };
   unlock_offer_dismissed: {
     product: 'full_game';

@@ -18,7 +18,7 @@ test('all app analytics payloads use the privacy-safe event contract', () => {
     account_signup: ['method'],
     checkout_cancel: ['product'],
     game_unlock_verified: ['product', 'verification'],
-    checkout_start: ['product', 'provider'],
+    checkout_start: ['product', 'provider', 'source'],
     device_removed: ['remaining_devices'],
     unlock_offer_dismissed: ['product', 'source'],
     unlock_offer_viewed: ['product', 'source'],
@@ -67,7 +67,8 @@ test('all app analytics payloads use the privacy-safe event contract', () => {
       const key = property.name.text;
       const value = isShorthand ? property.name : property.initializer;
       const approvedDynamicSource = key === 'source' && ts.isIdentifier(value) &&
-        ((eventName === 'unlock_offer_viewed' && value.text === 'source') ||
+        ((eventName === 'checkout_start' && value.text === 'unlockOfferSource') ||
+          (eventName === 'unlock_offer_viewed' && value.text === 'source') ||
           (eventName === 'unlock_offer_dismissed' && value.text === 'unlockOfferSource'));
       const approvedDeviceCount = eventName === 'device_removed' && key === 'remaining_devices' &&
         value.getText(sourceFile) === 'body.devices?.length ?? 0';
@@ -90,7 +91,11 @@ test('tracking with no browser window is a no-op', () => {
 
 test('tracking with no hosted tracker is a no-op', () => {
   Object.defineProperty(globalThis, 'window', { configurable: true, value: {} });
-  assert.doesNotThrow(() => trackEvent('checkout_start', { product: 'full_game', provider: 'stripe' }));
+  assert.doesNotThrow(() => trackEvent('checkout_start', {
+    product: 'full_game',
+    provider: 'stripe',
+    source: 'settings_menu',
+  }));
 });
 
 test('a throwing hosted tracker never escapes into gameplay', () => {

@@ -1387,6 +1387,10 @@ function GameApplication() {
     };
   }, [isLoaded, user?.id, refreshAccess]);
   const startCheckout = useCallback(async () => {
+    if (!unlockOfferSource) {
+      setCheckoutMessage('Open the full-game offer before starting checkout.');
+      return;
+    }
     setCheckoutBusy(true);
     setCheckoutMessage('');
     try {
@@ -1399,14 +1403,18 @@ function GameApplication() {
         return;
       }
       if (!response.ok || !body.url) throw new Error(body.message || body.error || 'Checkout could not be started. Please try again.');
-      trackEvent('checkout_start', { product: 'full_game', provider: 'stripe' });
+      trackEvent('checkout_start', {
+        product: 'full_game',
+        provider: 'stripe',
+        source: unlockOfferSource,
+      });
       window.location.assign(body.url);
     } catch (error) {
       setCheckoutMessage(error instanceof Error ? error.message : 'Checkout could not be started. Please try again.');
     } finally {
       setCheckoutBusy(false);
     }
-  }, []);
+  }, [unlockOfferSource]);
   const removeDevice = useCallback(async (deviceId: string) => {
     const response = await fetch(`/api/game/devices/${encodeURIComponent(deviceId)}`, {
       method: 'DELETE',
