@@ -1,3 +1,16 @@
+type AnalyticsEventPayloads = {
+  account_signup: { method: 'clerk' };
+  checkout_cancel: { product: 'full_game' };
+  game_unlock_verified: { product: 'full_game'; verification: 'server_confirmed' };
+  checkout_start: { product: 'full_game'; provider: 'stripe' };
+  device_removed: { remaining_devices: number };
+  unlock_offer_viewed: {
+    product: 'full_game';
+    source: 'trial_completion' | 'game_start' | 'account_panel';
+  };
+  free_trial_completed: { product: 'full_game' };
+};
+
 type AnalyticsData = Record<string, string | number | boolean>;
 
 declare global {
@@ -8,7 +21,10 @@ declare global {
   }
 }
 
-export function trackEvent(name: string, data?: AnalyticsData): void {
+export function trackEvent<EventName extends keyof AnalyticsEventPayloads>(
+  name: EventName,
+  data: AnalyticsEventPayloads[EventName],
+): void {
   if (typeof window === 'undefined') return;
 
   try {
