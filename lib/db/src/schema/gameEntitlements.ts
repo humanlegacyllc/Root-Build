@@ -8,6 +8,8 @@ export const gameEntitlementsTable = pgTable("game_entitlements", {
   paymentIntentId: text("payment_intent_id"),
   stripeCustomerId: text("stripe_customer_id"),
   purchasedAt: timestamp("purchased_at", { withTimezone: true }).notNull().defaultNow(),
+  revokedAt: timestamp("revoked_at", { withTimezone: true }),
+  revocationReason: text("revocation_reason"),
 });
 
 export const insertGameEntitlementSchema = createInsertSchema(gameEntitlementsTable).omit({

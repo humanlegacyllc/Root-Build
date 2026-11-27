@@ -4,6 +4,24 @@ export const DEVICE_LIMIT = 3;
 export const FULL_GAME_SKU = "soul-food-full-game";
 export const FULL_GAME_PRICE_CENTS = 399;
 
+export type EntitlementChange = "full_refund" | "dispute_lost" | "dispute_won" | null;
+
+export function getEntitlementChange(
+  eventType: string,
+  details: { amount?: number | null; amount_refunded?: number | null; status?: string | null },
+): EntitlementChange {
+  if (
+    eventType === "charge.refunded" &&
+    typeof details.amount === "number" &&
+    typeof details.amount_refunded === "number" &&
+    details.amount > 0 &&
+    details.amount_refunded >= details.amount
+  ) return "full_refund";
+  if (eventType === "charge.dispute.closed" && details.status === "lost") return "dispute_lost";
+  if (eventType === "charge.dispute.closed" && details.status === "won") return "dispute_won";
+  return null;
+}
+
 export function canRegisterAnotherDevice(registeredDeviceCount: number, limit = DEVICE_LIMIT): boolean {
   return Number.isInteger(registeredDeviceCount) && registeredDeviceCount >= 0 && registeredDeviceCount < limit;
 }

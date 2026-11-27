@@ -1,4 +1,4 @@
-import { eq } from "drizzle-orm";
+import { and, eq, isNotNull, isNull, or } from "drizzle-orm";
 import type Stripe from "stripe";
 import { db, gameAccountsTable, gameEntitlementsTable } from "@workspace/db";
 import { FULL_GAME_PRICE_CENTS, FULL_GAME_SKU, matchesFullGameCheckout } from "./gameAccessPolicy";
@@ -56,23 +56,75 @@ export async function grantFullGameEntitlement(
     : session.customer?.id ?? null;
 
   return db.transaction(async (tx) => {
-    await tx.insert(gameEntitlementsTable).values({
+    const values = {
       userId,
       checkoutSessionId: session.id,
       paymentIntentId,
       stripeCustomerId: customerId,
-    }).onConflictDoNothing();
+      revokedAt: null,
+      revocationReason: null,
+    };
+    await tx.insert(gameEntitlementsTable).values(values).onConflictDoNothing();
+
+    let [accountEntitlement] = await tx.select().from(gameEntitlementsTable)
+      .where(eq(gameEntitlementsTable.userId, userId))
+      .limit(1);
+    const recovered = accountEntitlement?.checkoutSessionId === session.id;
+
+    // A new purchase can replace a revoked purchase, but replaying the original
+    // Checkout event must never reactivate a refunded or lost-dispute purchase.
+    if (
+      accountEntitlement &&
+      accountEntitlement.checkoutSessionId !== session.id &&
+      accountEntitlement.revokedAt
+    ) {
+      [accountEntitlement] = await tx.update(gameEntitlementsTable)
+        .set(values)
+        .where(and(
+          eq(gameEntitlementsTable.userId, userId),
+          eq(gameEntitlementsTable.checkoutSessionId, accountEntitlement.checkoutSessionId),
+          isNotNull(gameEntitlementsTable.revokedAt),
+        ))
+        .returning();
+    }
 
     const [sessionOwner] = await tx.select({ userId: gameEntitlementsTable.userId })
       .from(gameEntitlementsTable)
       .where(eq(gameEntitlementsTable.checkoutSessionId, session.id))
       .limit(1);
-    const [accountEntitlement] = await tx.select({ checkoutSessionId: gameEntitlementsTable.checkoutSessionId })
-      .from(gameEntitlementsTable)
-      .where(eq(gameEntitlementsTable.userId, userId))
-      .limit(1);
-    const recovered = sessionOwner?.userId === userId &&
+    const ownsSession = sessionOwner?.userId === userId &&
       accountEntitlement?.checkoutSessionId === session.id;
-    return { unlocked: Boolean(accountEntitlement), recovered };
+    return {
+      unlocked: Boolean(accountEntitlement && !accountEntitlement.revokedAt),
+      recovered: ownsSession && recovered,
+    };
   });
+}
+
+export async function revokeFullGameEntitlement(
+  paymentIntentId: string,
+  reason: "full_refund" | "dispute_lost",
+): Promise<void> {
+  const revokedAt = new Date();
+  const conditions = reason === "full_refund"
+    ? eq(gameEntitlementsTable.paymentIntentId, paymentIntentId)
+    : and(
+      eq(gameEntitlementsTable.paymentIntentId, paymentIntentId),
+      or(
+        isNull(gameEntitlementsTable.revocationReason),
+        eq(gameEntitlementsTable.revocationReason, "dispute_lost"),
+      ),
+    );
+  await db.update(gameEntitlementsTable)
+    .set({ revokedAt, revocationReason: reason })
+    .where(conditions);
+}
+
+export async function restoreGameEntitlementAfterDisputeWin(paymentIntentId: string): Promise<void> {
+  await db.update(gameEntitlementsTable)
+    .set({ revokedAt: null, revocationReason: null })
+    .where(and(
+      eq(gameEntitlementsTable.paymentIntentId, paymentIntentId),
+      eq(gameEntitlementsTable.revocationReason, "dispute_lost"),
+    ));
 }

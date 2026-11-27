@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import type Stripe from "stripe";
-import { qualifiesForFullGameEntitlement } from "../src/gameAccessPolicy";
+import { getEntitlementChange, qualifiesForFullGameEntitlement } from "../src/gameAccessPolicy.ts";
 
 const expected = {
   userId: "user_1",
@@ -75,4 +75,22 @@ test("only successful Checkout Session events can grant access", () => {
     lineItems,
     expected,
   ), false);
+});
+
+test("a full refund revokes access, including repeated refund deliveries", () => {
+  const refundedCharge = { amount: 399, amount_refunded: 399 };
+  assert.equal(getEntitlementChange("charge.refunded", refundedCharge), "full_refund");
+  // Reapplying the same decision is safe: the stored state remains full_refund.
+  assert.equal(getEntitlementChange("charge.refunded", refundedCharge), "full_refund");
+});
+
+test("partial and failed refunds do not revoke access", () => {
+  assert.equal(getEntitlementChange("charge.refunded", { amount: 399, amount_refunded: 100 }), null);
+  assert.equal(getEntitlementChange("refund.failed", { amount: 399, amount_refunded: 399 }), null);
+});
+
+test("disputes revoke access only when lost and restore it when won", () => {
+  assert.equal(getEntitlementChange("charge.dispute.created", { status: "under_review" }), null);
+  assert.equal(getEntitlementChange("charge.dispute.closed", { status: "lost" }), "dispute_lost");
+  assert.equal(getEntitlementChange("charge.dispute.closed", { status: "won" }), "dispute_won");
 });

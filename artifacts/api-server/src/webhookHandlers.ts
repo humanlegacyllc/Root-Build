@@ -1,8 +1,13 @@
 import { eq } from "drizzle-orm";
 import { db, gameAccountsTable } from "@workspace/db";
 import { getStripeWebhookSecret, getStripeSync, getUncachableStripeClient } from "./stripeClient";
-import { qualifiesForFullGameEntitlement } from "./gameAccessPolicy";
-import { getFullGameProductAndPrice, grantFullGameEntitlement } from "./gameEntitlement";
+import { getEntitlementChange, qualifiesForFullGameEntitlement } from "./gameAccessPolicy";
+import {
+  getFullGameProductAndPrice,
+  grantFullGameEntitlement,
+  restoreGameEntitlementAfterDisputeWin,
+  revokeFullGameEntitlement,
+} from "./gameEntitlement";
 
 export class WebhookHandlers {
   static async processWebhook(payload: Buffer, signature: string): Promise<void> {
@@ -10,9 +15,35 @@ export class WebhookHandlers {
     const stripe = await getUncachableStripeClient();
     const event = stripe.webhooks.constructEvent(payload, signature, await getStripeWebhookSecret());
 
-    // Keep Stripe's own synchronized data current, then grant the app entitlement
-    // only from a signed, paid Checkout Session for the fixed full-game product.
+    // Keep Stripe's synchronized data current, then apply entitlement changes only
+    // from a signed Stripe event tied to the full-game payment.
     await (await getStripeSync()).processWebhook(payload, signature);
+    if (event.type === "charge.refunded") {
+      const charge = event.data.object;
+      const change = getEntitlementChange(event.type, charge);
+      const paymentIntentId = typeof charge.payment_intent === "string"
+        ? charge.payment_intent
+        : charge.payment_intent?.id;
+      if (change === "full_refund" && paymentIntentId) {
+        await revokeFullGameEntitlement(paymentIntentId, change);
+      }
+      return;
+    }
+    if (event.type === "charge.dispute.closed") {
+      const eventDispute = event.data.object;
+      // Read the current dispute state so an old delivery cannot undo a newer result.
+      const dispute = await stripe.disputes.retrieve(eventDispute.id);
+      const change = getEntitlementChange(event.type, dispute);
+      const paymentIntentId = typeof dispute.payment_intent === "string"
+        ? dispute.payment_intent
+        : dispute.payment_intent?.id;
+      if (paymentIntentId && change === "dispute_lost") {
+        await revokeFullGameEntitlement(paymentIntentId, change);
+      } else if (paymentIntentId && change === "dispute_won") {
+        await restoreGameEntitlementAfterDisputeWin(paymentIntentId);
+      }
+      return;
+    }
     if (event.type !== "checkout.session.completed" && event.type !== "checkout.session.async_payment_succeeded") return;
 
     const eventSession = event.data.object;

@@ -13,7 +13,7 @@ type Slot = { category: Category; foodId: string };
 type Supply = { id: string; es: string; en: string; icon: string; qty: number; max: number; cost: number; pack: number; section?: SupplySection };
 type Save = { score: number; highScore: number; coins: number; orders: number; stage: number; stageOrders: number; level: number; inventory: Supply[]; sound: boolean; music: boolean };
 type RegisteredDevice = { id: string; userId: string; label: string; createdAt: string; lastSeenAt: string };
-type GameAccess = { unlocked: boolean; trialCompleted: boolean; registeredDevices: RegisteredDevice[]; currentDeviceId?: string; maxDevices: number; deviceLimit?: boolean };
+type GameAccess = { unlocked: boolean; trialCompleted: boolean; accessRevokedReason?: 'full_refund' | 'dispute_lost' | null; registeredDevices: RegisteredDevice[]; currentDeviceId?: string; maxDevices: number; deviceLimit?: boolean };
 type SaveEnvelope = { save: Save | null; revision: number; updatedAt: string | null };
 type SettingsAccount = {
   signedIn: boolean;
@@ -1864,6 +1864,7 @@ function GameApplication() {
       checkoutPending={checkoutBusy}
       checkoutMessage={checkoutMessage}
       unlocked={Boolean(access?.unlocked)}
+      accessRevokedReason={access?.accessRevokedReason ?? null}
     />}
   </main>;
 
@@ -2005,6 +2006,7 @@ function GameApplication() {
       checkoutMessage={checkoutMessage}
       onManageDevices={() => { setModal('settings'); setShowDevices(true); setPaused(true); }}
       unlocked={Boolean(access?.unlocked)}
+      accessRevokedReason={access?.accessRevokedReason ?? null}
     />}
     {portraitMode && <div className="rotate-overlay" data-testid="rotate-overlay" role="alertdialog" aria-modal="true" aria-live="assertive">
       <div className="rotate-notice">
@@ -2044,7 +2046,13 @@ function SettingsModal({ save, t, account, onPatch, onClose, onReset }: {
         {account.saveSyncStatus === 'saved' && <p className="account-status" data-testid="game-save-sync-status" role="status">Game progress is synced to your account.</p>}
         {account.saveSyncStatus === 'error' && <p className="account-error" role="alert">{account.saveSyncError}</p>}
         {account.access && !account.access.deviceLimit && <p className="account-status" data-testid="access-status">
-          {account.access.unlocked ? 'Full game unlocked' : account.access.trialCompleted ? 'Free trial complete' : 'Free trial: Level 1 · Stage 1'}
+          {account.access.unlocked
+            ? 'Full game unlocked'
+            : account.access.accessRevokedReason === 'full_refund'
+              ? 'Full-game access removed after a full refund'
+              : account.access.accessRevokedReason === 'dispute_lost'
+                ? 'Full-game access removed after a lost payment dispute'
+                : account.access.trialCompleted ? 'Free trial complete' : 'Free trial: Level 1 · Stage 1'}
           {' · '}{account.access.registeredDevices.length}/{account.access.maxDevices} devices
         </p>}
         <div className="account-actions">
@@ -2148,13 +2156,14 @@ function DeviceManager({ devices, currentDeviceId, maxDevices, onRemove, onClose
   </div>;
 }
 
-function UnlockModal({ onClose, onUnlock, onManageDevices, checkoutPending, checkoutMessage, unlocked }: {
+function UnlockModal({ onClose, onUnlock, onManageDevices, checkoutPending, checkoutMessage, unlocked, accessRevokedReason }: {
   onClose: () => void;
   onUnlock: () => void;
   onManageDevices: () => void;
   checkoutPending: boolean;
   checkoutMessage: string;
   unlocked: boolean;
+  accessRevokedReason: 'full_refund' | 'dispute_lost' | null;
 }) {
   return <div className="modal-scrim unlock-scrim" data-testid="unlock-modal">
     <section className="game-modal unlock-modal" aria-labelledby="unlock-title">
@@ -2163,6 +2172,8 @@ function UnlockModal({ onClose, onUnlock, onManageDevices, checkoutPending, chec
       <p className="modal-eyebrow">{unlocked ? 'THANK YOU FOR PLAYING' : 'KEEP THE DINER GROWING'}</p>
       <h2 id="unlock-title">{unlocked ? 'Full game unlocked!' : 'Unlock the full game'}</h2>
       <p className="unlock-price">{unlocked ? 'Your account has full access.' : <><strong>$3.99</strong> one-time payment</>}</p>
+      {!unlocked && accessRevokedReason === 'full_refund' && <p className="unlock-feedback" role="status">Full-game access was removed because the purchase was fully refunded.</p>}
+      {!unlocked && accessRevokedReason === 'dispute_lost' && <p className="unlock-feedback" role="status">Full-game access was removed after the payment dispute was lost.</p>}
       <ul className="unlock-includes">
         <li>Every remaining stage and level</li>
         <li>Sauces, Desserts, A la carte, expanded menus, and future standard levels</li>
@@ -2179,7 +2190,7 @@ function UnlockModal({ onClose, onUnlock, onManageDevices, checkoutPending, chec
   </div>;
 }
 
-function GameModal({ modal, save, t, account, onClose, onPatch, onSettings, onGuide, onRestart, onHome, onReset, onContinue, onUnlock, checkoutPending, checkoutMessage, onManageDevices, unlocked }: {
+function GameModal({ modal, save, t, account, onClose, onPatch, onSettings, onGuide, onRestart, onHome, onReset, onContinue, onUnlock, checkoutPending, checkoutMessage, onManageDevices, unlocked, accessRevokedReason }: {
   modal: 'settings' | 'instructions' | 'pause' | 'stage' | 'level' | 'unlock';
   save: Save;
   t: typeof TEXT.en;
@@ -2197,10 +2208,11 @@ function GameModal({ modal, save, t, account, onClose, onPatch, onSettings, onGu
   checkoutMessage: string;
   onManageDevices: () => void;
   unlocked: boolean;
+  accessRevokedReason: 'full_refund' | 'dispute_lost' | null;
 }) {
   if (modal === 'settings') return <SettingsModal save={save} t={t} account={account} onPatch={onPatch} onClose={onClose} onReset={onReset} />;
   if (modal === 'instructions') return <GameGuide onClose={onClose} />;
-  if (modal === 'unlock') return <UnlockModal onClose={onClose} onUnlock={onUnlock} onManageDevices={onManageDevices} checkoutPending={checkoutPending} checkoutMessage={checkoutMessage} unlocked={unlocked} />;
+  if (modal === 'unlock') return <UnlockModal onClose={onClose} onUnlock={onUnlock} onManageDevices={onManageDevices} checkoutPending={checkoutPending} checkoutMessage={checkoutMessage} unlocked={unlocked} accessRevokedReason={accessRevokedReason} />;
   const completed = modal === 'stage' || modal === 'level';
   return <div className="modal-scrim" data-testid={`${modal}-modal`}><section className={`game-modal ${completed ? 'celebration-modal' : ''} ${modal === 'level' ? 'level-celebration-modal' : ''} ${modal === 'pause' ? 'pause-modal' : ''}`}>
     {completed && <div className="confetti confetti-a">✦　✿　✦</div>}

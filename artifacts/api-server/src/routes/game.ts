@@ -123,12 +123,14 @@ router.get("/game/access", async (req, res): Promise<void> => {
     ensureAccount(userId),
     db.select().from(gameEntitlementsTable).where(eq(gameEntitlementsTable.userId, userId)).limit(1).then((rows) => rows[0]),
   ]);
+  const activeEntitlement = Boolean(entitlement && !entitlement.revokedAt);
   const device = await registerDevice(req as AuthenticatedRequest, res, userId);
   if (!device.allowed) {
     res.status(403).json({
       error: "device_limit",
       message: "This account is already registered on three devices. Remove one below to use this device.",
-      unlocked: Boolean(entitlement),
+      unlocked: activeEntitlement,
+      accessRevokedReason: entitlement?.revocationReason ?? null,
       trialCompleted: account.trialCompleted,
       registeredDevices: device.devices,
       maxDevices: DEVICE_LIMIT,
@@ -136,7 +138,8 @@ router.get("/game/access", async (req, res): Promise<void> => {
     return;
   }
   res.json({
-    unlocked: Boolean(entitlement),
+    unlocked: activeEntitlement,
+    accessRevokedReason: entitlement?.revocationReason ?? null,
     trialCompleted: account.trialCompleted,
     registeredDevices: device.devices,
     currentDeviceId: device.deviceId,
@@ -250,7 +253,7 @@ router.post("/game/checkout", async (req, res): Promise<void> => {
     ensureAccount(userId),
     db.select().from(gameEntitlementsTable).where(eq(gameEntitlementsTable.userId, userId)).limit(1).then((rows) => rows[0]),
   ]);
-  if (entitlement) {
+  if (entitlement && !entitlement.revokedAt) {
     res.status(409).json({ error: "This account already has the full-game unlock." });
     return;
   }

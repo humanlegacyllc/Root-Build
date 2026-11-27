@@ -7,3 +7,4 @@
 - [Stripe connector credential shape](stripe-connector-credential-shape.md) — the connected Stripe API exposes its server key as `settings.secret`; StripeSync persists webhook secrets in its managed table.
 - [Unclaimed Stripe sandbox webhooks](unclaimed-stripe-sandbox-webhooks.md) — a paid checkout can leave automatic delivery pending; a signed replay verifies the app handler but not delivery.
 - [Game save conflicts](game-save-conflicts.md) — stale-save 409 responses carry the latest save envelope and must be parsed so clients can merge and retry.
+- [Refunded game access](game-refund-access-policy.md) — full refunds and lost disputes revoke access; winning disputes restore it unless a full refund occurred.
