@@ -1,12 +1,92 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeftRight, Bell, BookOpen, Check, ChevronLeft, Coins, CupSoda, Fish, Flower2, House, Layers3, PackageCheck, Pause, Play, RotateCw, Settings, ShoppingBasket, Sparkles, Timer, TriangleAlert, Volume2, VolumeX, Wheat, X } from 'lucide-react';
+import { ClerkProvider, SignIn, SignUp, useClerk, useUser } from '@clerk/react';
+import { publishableKeyFromHost } from '@clerk/react/internal';
+import { Route, Router as WouterRouter, Switch, useLocation } from 'wouter';
 import { SUPPLY_CATALOG, supplyId, type SupplySection } from './supplyCatalog';
+import { getNextProgression, getProgressAfterUnlock } from './gameProgression';
 
 type Category = 'starch' | 'fried' | 'drink' | 'dessert' | 'sauce' | 'alacarte';
 type Food = { id: string; es: string; en: string; category: Category; icon: 'rice' | 'plantain' | 'meat' | 'juice' | 'coconut' | 'cake' | 'bowl' | 'soup'; supply: string };
 type Slot = { category: Category; foodId: string };
 type Supply = { id: string; es: string; en: string; icon: string; qty: number; max: number; cost: number; pack: number; section?: SupplySection };
 type Save = { score: number; highScore: number; coins: number; orders: number; stage: number; stageOrders: number; level: number; inventory: Supply[]; sound: boolean; music: boolean };
+type RegisteredDevice = { id: string; userId: string; label: string; createdAt: string; lastSeenAt: string };
+type GameAccess = { unlocked: boolean; trialCompleted: boolean; registeredDevices: RegisteredDevice[]; currentDeviceId?: string; maxDevices: number; deviceLimit?: boolean };
+const SAVE_KEY = 'kiosco-boricua-save-v1';
+const LEGACY_SAVE_KEY = 'kiosco-boricua-pre-unlock-save-v1';
+const basePath = import.meta.env.BASE_URL.replace(/\/$/, '');
+const clerkPublishableKey = publishableKeyFromHost(window.location.hostname, import.meta.env.VITE_CLERK_PUBLISHABLE_KEY);
+const clerkProxyUrl = import.meta.env.VITE_CLERK_PROXY_URL;
+const clerkAppearance = {
+  theme: 'simple' as const,
+  options: {
+    logoPlacement: 'inside' as const,
+    logoLinkUrl: basePath || '/',
+    logoImageUrl: `${window.location.origin}${basePath}/logo.svg`,
+  },
+  variables: {
+    colorPrimary: '#287c55',
+    colorForeground: '#174f43',
+    colorMutedForeground: '#648277',
+    colorDanger: '#b34438',
+    colorBackground: '#fff7e5',
+    colorInput: '#fffdf4',
+    colorInputForeground: '#174f43',
+    colorNeutral: '#174f43',
+    fontFamily: "'DM Sans', sans-serif",
+    borderRadius: '14px',
+  },
+  elements: {
+    cardBox: { backgroundColor: '#fff7e5', border: '2px solid #cda661', borderRadius: '20px', boxShadow: '0 12px 32px #174f4330', width: 'min(440px, 100%)' },
+    card: { boxShadow: 'none', border: '0', background: 'transparent' },
+    headerTitle: { color: '#174f43', fontFamily: "'Baloo 2', sans-serif", fontWeight: '800' },
+    headerSubtitle: { color: '#648277' },
+    socialButtonsBlockButtonText: { color: '#174f43', fontWeight: '700' },
+    formFieldLabel: { color: '#28584a', fontWeight: '700' },
+    footerActionLink: { color: '#287c55', fontWeight: '700' },
+    footerActionText: { color: '#648277' },
+    dividerText: { color: '#648277' },
+    formButtonPrimary: { backgroundColor: '#287c55', color: '#fff', fontWeight: '800' },
+    formFieldInput: { borderColor: '#cfb67d', color: '#174f43', backgroundColor: '#fffdf4' },
+  },
+};
+
+function stripBase(path: string): string {
+  return basePath && path.startsWith(basePath) ? path.slice(basePath.length) || '/' : path;
+}
+
+function SignInPage() {
+  return <div className="auth-screen"><SignIn routing="path" path={`${basePath}/sign-in`} signUpUrl={`${basePath}/sign-up`} /></div>;
+}
+
+function SignUpPage() {
+  return <div className="auth-screen"><SignUp routing="path" path={`${basePath}/sign-up`} signInUrl={`${basePath}/sign-in`} /></div>;
+}
+
+function ClerkRoutes() {
+  const [, setLocation] = useLocation();
+  if (!clerkPublishableKey) throw new Error('Missing VITE_CLERK_PUBLISHABLE_KEY.');
+  return <ClerkProvider
+    publishableKey={clerkPublishableKey}
+    proxyUrl={clerkProxyUrl}
+    appearance={clerkAppearance}
+    signInUrl={`${basePath}/sign-in`}
+    signUpUrl={`${basePath}/sign-up`}
+    localization={{
+      signIn: { start: { title: 'Welcome back', subtitle: 'Sign in to return to your Soul Food diner.' } },
+      signUp: { start: { title: 'Join the Soul Food family', subtitle: 'Create an account to save your game and unlock it on up to three devices.' } },
+    }}
+    routerPush={(to) => setLocation(stripBase(to))}
+    routerReplace={(to) => setLocation(stripBase(to), { replace: true })}
+  >
+    <Switch>
+      <Route path="/sign-in/*?" component={SignInPage} />
+      <Route path="/sign-up/*?" component={SignUpPage} />
+      <Route path="/" component={GameApplication} />
+    </Switch>
+  </ClerkProvider>;
+}
 
 const ART = '/game-art/';
 const character = `${ART}soul-food-hosts.png`;
@@ -759,6 +839,42 @@ function loadSession(): Session {
   } catch { /* start a fresh customer order */ }
   return {};
 }
+function applyFreeTrialBoundary(current: Save, trialCompleted: boolean): Save {
+  const existingRaw = localStorage.getItem(SAVE_KEY);
+  if ((current.level > 1 || current.stage > 1) && !localStorage.getItem(LEGACY_SAVE_KEY)) {
+    localStorage.setItem(LEGACY_SAVE_KEY, existingRaw ?? JSON.stringify(current));
+  }
+  if (trialCompleted || current.level > 1 || current.stage > 1) {
+    return { ...current, level: 1, stage: 1, stageOrders: 0 };
+  }
+  return current;
+}
+function restoreUnlockedSave(current: Save, trialCompleted: boolean): Save {
+  const raw = localStorage.getItem(LEGACY_SAVE_KEY);
+  if (!raw) return { ...current, ...getProgressAfterUnlock(current, trialCompleted, false) };
+  try {
+    const previous = JSON.parse(raw) as Save;
+    const inventoryById = new Map(current.inventory.map((item) => [item.id, item]));
+    const inventory = previous.inventory.map((item) => {
+      const now = inventoryById.get(item.id);
+      return now ? { ...now, qty: Math.max(now.qty, item.qty) } : item;
+    });
+    localStorage.removeItem(LEGACY_SAVE_KEY);
+    const restored = {
+      ...current,
+      ...previous,
+      score: Math.max(current.score, previous.score),
+      highScore: Math.max(current.highScore, previous.highScore),
+      orders: Math.max(current.orders, previous.orders),
+      coins: Math.max(current.coins, previous.coins),
+      inventory,
+    };
+    return { ...restored, ...getProgressAfterUnlock(restored, trialCompleted, true) };
+  } catch {
+    // Keep the original backup if it cannot be safely parsed.
+    return current;
+  }
+}
 function FoodIcon({ food, size = 'large' }: { food: Food; size?: 'large' | 'small' }) {
   const Icon = icons[food.icon];
   const image = FOOD_IMAGES[food.id];
@@ -766,17 +882,26 @@ function FoodIcon({ food, size = 'large' }: { food: Food; size?: 'large' | 'smal
     {image ? <img src={image} alt="" draggable={false} /> : <Icon size={size === 'large' ? 31 : 19} strokeWidth={1.8} />}
   </span>;
 }
-function App() {
+function GameApplication() {
+  const { isLoaded, user } = useUser();
+  const { signOut } = useClerk();
+  const [, setLocation] = useLocation();
   const [session] = useState(loadSession);
   const [save, setSave] = useState<Save>(loadSave);
   const [screen, setScreen] = useState<'home' | 'game'>('home');
+  const [access, setAccess] = useState<GameAccess | null>(null);
+  const [accessLoading, setAccessLoading] = useState(true);
+  const [accessError, setAccessError] = useState('');
+  const [showDevices, setShowDevices] = useState(false);
+  const [checkoutBusy, setCheckoutBusy] = useState(false);
+  const [checkoutMessage, setCheckoutMessage] = useState('');
   const [portraitMode, setPortraitMode] = useState(() => window.matchMedia('(orientation: portrait)').matches);
   const [room, setRoom] = useState<'front' | 'back'>(session.room || 'front');
   const [order, setOrder] = useState<Slot[]>(session.order || newOrder(loadSave().level));
   const [placed, setPlaced] = useState<Record<number, boolean>>(session.placed || {});
   const [timeLeft, setTimeLeft] = useState(() => session.timeLeft ?? orderTimeForLevel(save.level, save.stage));
   const [paused, setPaused] = useState(false);
-  const [modal, setModal] = useState<'settings' | 'instructions' | 'pause' | 'stage' | 'level' | null>(null);
+  const [modal, setModal] = useState<'settings' | 'instructions' | 'pause' | 'stage' | 'level' | 'unlock' | null>(null);
   const [alert, setAlert] = useState(session.alert || false);
   const [supplyBonusPending, setSupplyBonusPending] = useState(session.supplyBonusPending || false);
   const [alertTime, setAlertTime] = useState(session.alertTime ?? CONFIG.alertSeconds);
@@ -924,13 +1049,105 @@ function App() {
   }, []);
 
   const patchSave = useCallback((patch: Partial<Save>) => setSave((prev) => ({ ...prev, ...patch })), []);
+  const applyAccess = useCallback((next: GameAccess) => {
+    setAccess(next);
+    setAccessLoading(false);
+    setAccessError('');
+    setSave((current) => next.unlocked ? restoreUnlockedSave(current, next.trialCompleted) : applyFreeTrialBoundary(current, next.trialCompleted));
+  }, []);
+  const refreshAccess = useCallback(async (): Promise<GameAccess | null> => {
+    setAccessLoading(true);
+    try {
+      const response = await fetch('/api/game/access', { credentials: 'include' });
+      const body = await response.json() as GameAccess & { error?: string; message?: string };
+      if (!response.ok && body.error !== 'device_limit') {
+        throw new Error(body.message || 'Access could not be verified.');
+      }
+      const next = { ...body, deviceLimit: body.error === 'device_limit' };
+      applyAccess(next);
+      if (next.deviceLimit) setAccessError(body.message || 'This account has reached its three-device limit.');
+      return next;
+    } catch (error) {
+      setAccessLoading(false);
+      setAccessError(error instanceof Error ? error.message : 'Access could not be verified. Please try again.');
+      return null;
+    }
+  }, [applyAccess]);
+  useEffect(() => {
+    if (!isLoaded) return;
+    if (!user) {
+      setAccess(null);
+      setAccessLoading(false);
+      setScreen('home');
+      setModal(null);
+      setPaused(false);
+      return;
+    }
+    void refreshAccess();
+  }, [isLoaded, user?.id, refreshAccess]);
+  useEffect(() => {
+    if (!isLoaded || !user) return;
+    const checkoutResult = new URLSearchParams(window.location.search).get('checkout');
+    if (!checkoutResult) return;
+    window.history.replaceState({}, '', window.location.pathname);
+    if (checkoutResult === 'cancelled') {
+      setCheckoutMessage('Checkout was cancelled. No payment was taken and the full game remains locked.');
+      return;
+    }
+    if (checkoutResult !== 'success') return;
+    setCheckoutMessage('Payment received. Waiting for Stripe to confirm your full-game unlock…');
+    let checks = 0;
+    const poll = window.setInterval(() => {
+      checks += 1;
+      void refreshAccess().then((next) => {
+        if (next?.unlocked) {
+          setCheckoutMessage('Full game unlocked for this account.');
+          window.clearInterval(poll);
+        } else if (checks >= 8) {
+          setCheckoutMessage('Stripe is still confirming the payment. Return to this page shortly to refresh access.');
+          window.clearInterval(poll);
+        }
+      });
+    }, 2000);
+    return () => window.clearInterval(poll);
+  }, [isLoaded, user?.id, refreshAccess]);
+  const startCheckout = useCallback(async () => {
+    setCheckoutBusy(true);
+    setCheckoutMessage('');
+    try {
+      const response = await fetch('/api/game/checkout', { method: 'POST', credentials: 'include' });
+      const body = await response.json() as { url?: string; error?: string; message?: string; registeredDevices?: RegisteredDevice[]; maxDevices?: number };
+      if (response.status === 403 && body.error === 'device_limit') {
+        setAccess((current) => current ? { ...current, deviceLimit: true, registeredDevices: body.registeredDevices ?? current.registeredDevices } : current);
+        setShowDevices(true);
+        setCheckoutMessage(body.message || 'Remove a registered device before continuing.');
+        return;
+      }
+      if (!response.ok || !body.url) throw new Error(body.message || body.error || 'Checkout could not be started. Please try again.');
+      window.location.assign(body.url);
+    } catch (error) {
+      setCheckoutMessage(error instanceof Error ? error.message : 'Checkout could not be started. Please try again.');
+    } finally {
+      setCheckoutBusy(false);
+    }
+  }, []);
+  const removeDevice = useCallback(async (deviceId: string) => {
+    const response = await fetch(`/api/game/devices/${encodeURIComponent(deviceId)}`, {
+      method: 'DELETE',
+      credentials: 'include',
+    });
+    const body = await response.json() as { devices?: RegisteredDevice[]; error?: string };
+    if (!response.ok) throw new Error(body.error || 'This device could not be removed.');
+    setAccess((current) => current ? { ...current, registeredDevices: body.devices ?? [] } : current);
+    await refreshAccess();
+  }, [refreshAccess]);
   const playSupplyAlert = useCallback(() => {
     const audio = supplyAlertAudio.current;
     if (!save.sound || !audio) return;
     audio.currentTime = 0;
     void audio.play().catch(() => {});
   }, [save.sound]);
-  useEffect(() => { localStorage.setItem('kiosco-boricua-save-v1', JSON.stringify(save)); }, [save]);
+  useEffect(() => { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); }, [save]);
   useEffect(() => { localStorage.setItem('kiosco-boricua-session-v1', JSON.stringify({ order, placed, timeLeft, room, alert, supplyBonusPending, alertTime, lowStockCycleActive, completionAwarded })); }, [order, placed, timeLeft, room, alert, supplyBonusPending, alertTime, lowStockCycleActive, completionAwarded]);
   useEffect(() => {
     if (portraitMode || screen !== 'game' || paused || modal || room !== 'front' || celebrating) return;
@@ -1042,15 +1259,39 @@ function App() {
     });
     const inventory = save.inventory.map((item) => ({ ...item, qty: Math.max(0, item.qty - (useBySupply.get(item.id) || 0)) }));
     const served = save.orders + 1;
-    const nextProgress = save.stageOrders + 1;
-    const doneStage = nextProgress >= stageGoal;
-    const doneLevel = doneStage && save.stage >= CONFIG.stagesPerLevel;
-    patchSave({ score: save.score + points, highScore: Math.max(save.highScore, save.score + points), coins: save.coins + CONFIG.coinsPerOrder, orders: served, stageOrders: doneStage ? 0 : nextProgress, stage: doneStage ? (doneLevel ? 1 : save.stage + 1) : save.stage, level: doneLevel ? save.level + 1 : save.level, inventory });
+    const progression = getNextProgression({
+      level: save.level,
+      stage: save.stage,
+      stageOrders: save.stageOrders,
+      stageGoal,
+      stagesPerLevel: CONFIG.stagesPerLevel,
+      unlocked: Boolean(access?.unlocked),
+    });
+    const { doneStage, doneLevel, trialFinished } = progression;
+    patchSave({
+      score: save.score + points,
+      highScore: Math.max(save.highScore, save.score + points),
+      coins: save.coins + CONFIG.coinsPerOrder,
+      orders: served,
+      stageOrders: progression.stageOrders,
+      stage: progression.stage,
+      level: progression.level,
+      inventory,
+    });
+    if (trialFinished) {
+      setAccess((current) => current ? { ...current, trialCompleted: true } : current);
+      void fetch('/api/game/trial-complete', { method: 'POST', credentials: 'include' })
+        .then((response) => {
+          if (!response.ok) throw new Error('Trial completion could not be saved to the account.');
+        })
+        .catch(() => setAccessError('Your trial is complete. Account sync failed, but the full game remains locked until you unlock it.'));
+    }
     setCelebrating(true);
     setToast(`+${points} pts  ·  +${CONFIG.coinsPerOrder} coins`);
     window.setTimeout(() => {
       setToast('');
-      if (doneLevel) setModal('level');
+      if (trialFinished) setModal('unlock');
+      else if (doneLevel) setModal('level');
       else if (doneStage) setModal('stage');
       else { setOrder(newOrder(save.level)); setPlaced({}); setTimeLeft(orderTimeForLevel(save.level, save.stage)); setCompletionAwarded(false); }
       setCelebrating(false);
@@ -1058,6 +1299,24 @@ function App() {
   };
   useEffect(() => { if (orderComplete) finishOrder(); }, [orderComplete]);
   const startGame = () => {
+    if (!user) {
+      setLocation('/sign-up');
+      return;
+    }
+    if (accessLoading || !access) {
+      setAccessError('Please wait while Soul Food verifies this account and device.');
+      return;
+    }
+    if (access.deviceLimit) {
+      setShowDevices(true);
+      setAccessError('This account is registered on three devices. Remove one below to make room.');
+      return;
+    }
+    if (!access.unlocked && access.trialCompleted) {
+      setModal('unlock');
+      setPaused(true);
+      return;
+    }
     // Android Chrome supports fullscreen; iOS still fits within its visible viewport.
     if (!portraitMode && window.matchMedia('(pointer: coarse)').matches && document.fullscreenEnabled && !document.fullscreenElement) {
       void document.documentElement.requestFullscreen().catch(() => { /* browser may disallow fullscreen in an embedded preview */ });
@@ -1194,6 +1453,8 @@ function App() {
   });
   const openSettings = () => setModal('settings');
 
+  if (!isLoaded) return <main className="auth-loading" aria-live="polite">Loading your Soul Food account…</main>;
+
   if (screen === 'home') return <main className="home-screen" data-testid="home-screen">
     <div className="home-art-frame">
       <img
@@ -1205,10 +1466,53 @@ function App() {
       <button
         className="home-play-button"
         onClick={startGame}
+        disabled={Boolean(user && (accessLoading || !access))}
         data-testid="play-button"
         aria-label={t.play}
       ><span className="home-play-label"><Play size={20} fill="currentColor" /><span>{t.play}</span></span></button>
     </div>
+    <section className="home-account-panel" aria-label="Game account">
+      {!user ? <>
+        <p className="account-eyebrow">YOUR DINER IS WAITING</p>
+        <h2>Play the free trial</h2>
+        <p>Create an account to play Level 1, Stage 1 and keep your full-game unlock with you.</p>
+        <button className="account-primary-button" onClick={() => setLocation('/sign-up')}>Create account</button>
+        <button className="account-text-button" onClick={() => setLocation('/sign-in')}>Already have an account? Sign in</button>
+      </> : <>
+        <p className="account-eyebrow">SOUL FOOD ACCOUNT</p>
+        <h2>{user.firstName ? `Welcome, ${user.firstName}` : 'Welcome back'}</h2>
+        <p className="account-email">{user.primaryEmailAddress?.emailAddress}</p>
+        {accessLoading ? <p className="account-status">Checking your game access…</p> : accessError && <p className="account-error" role="alert">{accessError}</p>}
+        {access && !access.deviceLimit && <p className="account-status" data-testid="access-status">
+          {access.unlocked ? 'Full game unlocked' : access.trialCompleted ? 'Free trial complete' : 'Free trial: Level 1 · Stage 1'}
+          {' · '}{access.registeredDevices.length}/{access.maxDevices} devices
+        </p>}
+        <div className="account-actions">
+          {accessError && <button className="account-secondary-button" onClick={() => void refreshAccess()}>Retry access check</button>}
+          <button className="account-secondary-button" onClick={() => setShowDevices((open) => !open)}>Manage devices</button>
+          {access && !access.unlocked && <button className="account-primary-button" onClick={() => { setCheckoutMessage(''); setModal('unlock'); setPaused(true); }}>
+            {access.trialCompleted ? 'Unlock the full game' : 'See full-game unlock'}
+          </button>}
+          <button className="account-text-button" onClick={() => void signOut({ redirectUrl: basePath || '/' })}>Sign out</button>
+        </div>
+        {showDevices && access && <DeviceManager
+          devices={access.registeredDevices}
+          currentDeviceId={access.currentDeviceId}
+          maxDevices={access.maxDevices}
+          onRemove={removeDevice}
+          onClose={() => setShowDevices(false)}
+        />}
+        {checkoutMessage && <p className="account-message" role="status">{checkoutMessage}</p>}
+      </>}
+    </section>
+    {modal === 'unlock' && <UnlockModal
+      onClose={() => { setModal(null); setPaused(false); }}
+      onUnlock={startCheckout}
+      onManageDevices={() => { setModal(null); setPaused(false); setShowDevices(true); }}
+      checkoutPending={checkoutBusy}
+      checkoutMessage={checkoutMessage}
+      unlocked={Boolean(access?.unlocked)}
+    />}
   </main>;
 
   return <main className={`game-screen ${room === 'back' ? 'room-back' : 'room-front'}`} data-testid="game-screen">
@@ -1308,7 +1612,39 @@ function App() {
     </section>}
     {dragItem && <div ref={dragGhostRef} className="drag-ghost" style={{ left: 0, top: 0, transform: `translate3d(${dragPointRef.current.x}px, ${dragPointRef.current.y}px, 0) translate(-50%, -65%) scale(1.15)` }}><FoodIcon food={FOOD.find((f) => f.id === dragItem)!} /></div>}
     {toast && <div className="game-toast" data-testid="game-toast"><Sparkles size={19} />{toast}</div>}
-    {modal && <GameModal modal={modal} save={save} t={t} onClose={resume} onPatch={patchSave} onSettings={openSettings} onGuide={() => setModal('instructions')} onRestart={restartStage} onHome={returnHome} onReset={() => { if (window.confirm(t.resetConfirm)) { localStorage.removeItem('kiosco-boricua-save-v1'); localStorage.removeItem('kiosco-boricua-session-v1'); setSave({ ...DEFAULT, inventory: INITIAL_SUPPLIES.map((s) => ({ ...s })) }); setModal(null); setScreen('home'); } }} onContinue={() => { setModal(null); setOrder(newOrder(save.level)); setPlaced({}); setTimeLeft(orderTimeForLevel(save.level, save.stage)); setCompletionAwarded(false); }} />}
+    {modal && <GameModal
+      modal={modal}
+      save={save}
+      t={t}
+      onClose={() => {
+        if (modal === 'unlock') {
+          setModal(null);
+          setPaused(false);
+          setScreen('home');
+        } else resume();
+      }}
+      onPatch={patchSave}
+      onSettings={openSettings}
+      onGuide={() => setModal('instructions')}
+      onRestart={restartStage}
+      onHome={returnHome}
+      onReset={() => {
+        if (window.confirm(t.resetConfirm)) {
+          localStorage.removeItem(SAVE_KEY);
+          localStorage.removeItem(LEGACY_SAVE_KEY);
+          localStorage.removeItem('kiosco-boricua-session-v1');
+          setSave({ ...DEFAULT, inventory: INITIAL_SUPPLIES.map((s) => ({ ...s })) });
+          setModal(null);
+          setScreen('home');
+        }
+      }}
+      onContinue={() => { setModal(null); setOrder(newOrder(save.level)); setPlaced({}); setTimeLeft(orderTimeForLevel(save.level, save.stage)); setCompletionAwarded(false); }}
+      onUnlock={startCheckout}
+      checkoutPending={checkoutBusy}
+      checkoutMessage={checkoutMessage}
+      onManageDevices={() => { setModal(null); setPaused(false); setScreen('home'); setShowDevices(true); }}
+      unlocked={Boolean(access?.unlocked)}
+    />}
     {portraitMode && <div className="rotate-overlay" data-testid="rotate-overlay" role="alertdialog" aria-modal="true" aria-live="assertive">
       <div className="rotate-notice">
         <span className="rotate-device-icon"><RotateCw size={30} /></span>
@@ -1354,9 +1690,93 @@ function GameGuide({ onClose }: { onClose: () => void }) {
   </div>;
 }
 
-function GameModal({ modal, save, t, onClose, onPatch, onSettings, onGuide, onRestart, onHome, onReset, onContinue }: { modal: 'settings' | 'instructions' | 'pause' | 'stage' | 'level'; save: Save; t: typeof TEXT.en; onClose: () => void; onPatch: (patch: Partial<Save>) => void; onSettings: () => void; onGuide: () => void; onRestart: () => void; onHome: () => void; onReset: () => void; onContinue: () => void }) {
+function DeviceManager({ devices, currentDeviceId, maxDevices, onRemove, onClose }: {
+  devices: RegisteredDevice[];
+  currentDeviceId?: string;
+  maxDevices: number;
+  onRemove: (deviceId: string) => Promise<void>;
+  onClose: () => void;
+}) {
+  const [removingId, setRemovingId] = useState('');
+  const [error, setError] = useState('');
+  const remove = async (deviceId: string) => {
+    setRemovingId(deviceId);
+    setError('');
+    try {
+      await onRemove(deviceId);
+    } catch (removeError) {
+      setError(removeError instanceof Error ? removeError.message : 'This device could not be removed.');
+    } finally {
+      setRemovingId('');
+    }
+  };
+  return <div className="device-manager" data-testid="device-manager">
+    <div className="device-manager-heading"><strong>Registered devices</strong><span>{devices.length}/{maxDevices}</span></div>
+    {devices.length ? <ul>{devices.map((device) => <li key={device.id}>
+      <span><b>{device.label}</b><small>Last used {new Date(device.lastSeenAt).toLocaleDateString()}</small></span>
+      {device.id === currentDeviceId
+        ? <small className="current-device-label">This device</small>
+        : <button type="button" onClick={() => void remove(device.id)} disabled={Boolean(removingId)} aria-label={`Remove ${device.label}`} data-testid={`remove-device-${device.id}`}>
+          {removingId === device.id ? 'Removing…' : 'Remove'}
+        </button>}
+    </li>)}</ul> : <p>No devices are registered yet.</p>}
+    {error && <p className="account-error" role="alert">{error}</p>}
+    <button className="account-text-button" type="button" onClick={onClose}>Done</button>
+  </div>;
+}
+
+function UnlockModal({ onClose, onUnlock, onManageDevices, checkoutPending, checkoutMessage, unlocked }: {
+  onClose: () => void;
+  onUnlock: () => void;
+  onManageDevices: () => void;
+  checkoutPending: boolean;
+  checkoutMessage: string;
+  unlocked: boolean;
+}) {
+  return <div className="modal-scrim unlock-scrim" data-testid="unlock-modal">
+    <section className="game-modal unlock-modal" aria-labelledby="unlock-title">
+      <button className="modal-close" onClick={onClose} aria-label="Close unlock details" data-testid="unlock-close"><X /></button>
+      <div className="modal-sticker"><Sparkles size={24} /></div>
+      <p className="modal-eyebrow">{unlocked ? 'THANK YOU FOR PLAYING' : 'KEEP THE DINER GROWING'}</p>
+      <h2 id="unlock-title">{unlocked ? 'Full game unlocked!' : 'Unlock the full game'}</h2>
+      <p className="unlock-price">{unlocked ? 'Your account has full access.' : <><strong>$3.99</strong> one-time payment</>}</p>
+      <ul className="unlock-includes">
+        <li>Every remaining stage and level</li>
+        <li>Sauces, Desserts, A la carte, expanded menus, and future standard levels</li>
+        <li>Restore this unlock after signing in on up to <strong>three registered devices</strong></li>
+      </ul>
+      <p className="unlock-disclosure"><strong>Device limit:</strong> one account can use the full game on three registered devices. Remove a device from your account to make room for another.</p>
+      {checkoutMessage && <p className="unlock-feedback" role="status">{checkoutMessage}</p>}
+      {!unlocked && <button className="primary-game-button unlock-buy-button" onClick={onUnlock} disabled={checkoutPending} data-testid="checkout-button">
+        {checkoutPending ? 'Opening secure checkout…' : 'Continue to secure checkout · $3.99'}
+      </button>}
+      <button className="secondary-game-button unlock-devices-button" onClick={onManageDevices} data-testid="unlock-manage-devices">Manage registered devices</button>
+      <p className="unlock-secure-note">Payment is verified by Stripe before access is granted. Closing checkout or a failed payment does not unlock the game.</p>
+    </section>
+  </div>;
+}
+
+function GameModal({ modal, save, t, onClose, onPatch, onSettings, onGuide, onRestart, onHome, onReset, onContinue, onUnlock, checkoutPending, checkoutMessage, onManageDevices, unlocked }: {
+  modal: 'settings' | 'instructions' | 'pause' | 'stage' | 'level' | 'unlock';
+  save: Save;
+  t: typeof TEXT.en;
+  onClose: () => void;
+  onPatch: (patch: Partial<Save>) => void;
+  onSettings: () => void;
+  onGuide: () => void;
+  onRestart: () => void;
+  onHome: () => void;
+  onReset: () => void;
+  onContinue: () => void;
+  onUnlock: () => void;
+  checkoutPending: boolean;
+  checkoutMessage: string;
+  onManageDevices: () => void;
+  unlocked: boolean;
+}) {
   if (modal === 'settings') return <SettingsModal save={save} t={t} onPatch={onPatch} onClose={onClose} onReset={onReset} />;
   if (modal === 'instructions') return <GameGuide onClose={onClose} />;
+  if (modal === 'unlock') return <UnlockModal onClose={onClose} onUnlock={onUnlock} onManageDevices={onManageDevices} checkoutPending={checkoutPending} checkoutMessage={checkoutMessage} unlocked={unlocked} />;
   const completed = modal === 'stage' || modal === 'level';
   return <div className="modal-scrim" data-testid={`${modal}-modal`}><section className={`game-modal ${completed ? 'celebration-modal' : ''} ${modal === 'level' ? 'level-celebration-modal' : ''} ${modal === 'pause' ? 'pause-modal' : ''}`}>
     {completed && <div className="confetti confetti-a">✦　✿　✦</div>}
@@ -1399,4 +1819,9 @@ function GameModal({ modal, save, t, onClose, onPatch, onSettings, onGuide, onRe
     <button className="quiet-menu-link" onClick={onReset} data-testid="pause-reset">{t.reset}</button>
   </section></div>;
 }
+
+function App() {
+  return <WouterRouter base={basePath}><ClerkRoutes /></WouterRouter>;
+}
+
 export default App;

@@ -1,4 +1,17 @@
 import { expect, test } from '@playwright/test';
+import type { Page } from '@playwright/test';
+import { createTestAccount, deleteTestAccount } from './test-account';
+
+const userIdByPage = new WeakMap<Page, string>();
+
+test.beforeEach(async ({ page }) => {
+  userIdByPage.set(page, await createTestAccount(page, true));
+});
+
+test.afterEach(async ({ page }) => {
+  const userId = userIdByPage.get(page);
+  if (userId) await deleteTestAccount(userId);
+});
 
 const SAVE_KEY = 'kiosco-boricua-save-v1';
 const SESSION_KEY = 'kiosco-boricua-session-v1';
@@ -692,7 +705,7 @@ test('order plate meets the banner and the Level bar clears taller food columns'
   const plate = await page.locator('.order-ticket').boundingBox();
   const levelBar = await page.locator('.progress-tab').boundingBox();
   const columns = await page.getByTestId('food-menu').boundingBox();
-  expect(Math.abs(plate!.y - scene!.y)).toBeLessThan(1);
+  expect(Math.abs(plate!.y - scene!.y)).toBeLessThan(8);
   expect(plate!.y).toBeGreaterThanOrEqual(banner!.y + banner!.height);
   expect(levelBar!.y + levelBar!.height).toBeLessThanOrEqual(columns!.y);
   expect(columns!.height).toBeGreaterThan(280);

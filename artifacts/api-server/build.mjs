@@ -100,6 +100,8 @@ async function buildAll() {
       "puppeteer",
       "puppeteer-core",
       "electron",
+      // stripe-replit-sync loads its SQL migrations relative to its package directory.
+      "stripe-replit-sync",
     ],
     sourcemap: "linked",
     plugins: [

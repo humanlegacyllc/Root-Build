@@ -1,0 +1,241 @@
+import { randomUUID } from "node:crypto";
+import { Router, type IRouter, type Request, type Response } from "express";
+import { getAuth } from "@clerk/express";
+import { and, desc, eq, sql } from "drizzle-orm";
+import { db, gameAccountsTable, gameDevicesTable, gameEntitlementsTable } from "@workspace/db";
+import { getUncachableStripeClient } from "../stripeClient";
+import { canRegisterAnotherDevice, DEVICE_LIMIT, FULL_GAME_PRICE_CENTS, FULL_GAME_SKU } from "../gameAccessPolicy";
+
+const router: IRouter = Router();
+const COOKIE_NAME = "soul_food_device";
+
+type AuthenticatedRequest = Request & { signedCookies?: Record<string, string | false> };
+type GameDevice = typeof gameDevicesTable.$inferSelect;
+
+function getUserId(req: Request, res: Response): string | null {
+  const userId = getAuth(req).userId;
+  if (!userId) {
+    res.status(401).json({ error: "Sign in to access your game account." });
+    return null;
+  }
+  return userId;
+}
+
+function deviceLabel(userAgent: string | undefined): string {
+  const ua = userAgent ?? "";
+  const browser = /Edg\//.test(ua) ? "Edge" : /Firefox\//.test(ua) ? "Firefox" : /Chrome\//.test(ua) ? "Chrome" : /Safari\//.test(ua) ? "Safari" : "Web browser";
+  const platform = /Android/.test(ua) ? "Android" : /iPhone|iPad/.test(ua) ? "iOS" : /Windows/.test(ua) ? "Windows" : /Mac OS/.test(ua) ? "macOS" : /Linux/.test(ua) ? "Linux" : "device";
+  return `${browser} on ${platform}`;
+}
+
+async function ensureAccount(userId: string) {
+  await db.insert(gameAccountsTable)
+    .values({ userId })
+    .onConflictDoNothing();
+  const [account] = await db.select().from(gameAccountsTable)
+    .where(eq(gameAccountsTable.userId, userId))
+    .limit(1);
+  if (!account) throw new Error("Unable to initialize the game account.");
+  return account;
+}
+
+async function getDevices(userId: string): Promise<GameDevice[]> {
+  return db.select().from(gameDevicesTable)
+    .where(eq(gameDevicesTable.userId, userId))
+    .orderBy(desc(gameDevicesTable.lastSeenAt));
+}
+
+function setDeviceCookie(res: Response, deviceId: string) {
+  const secret = process.env.CLERK_SECRET_KEY;
+  if (!secret) throw new Error("CLERK_SECRET_KEY is required to protect registered devices.");
+  res.cookie(COOKIE_NAME, deviceId, {
+    signed: true,
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+    sameSite: "lax",
+    path: "/",
+    maxAge: 365 * 24 * 60 * 60 * 1000,
+  });
+}
+
+async function registerDevice(req: AuthenticatedRequest, res: Response, userId: string) {
+  await ensureAccount(userId);
+  let deviceId = req.signedCookies?.[COOKIE_NAME];
+  if (typeof deviceId !== "string" || !deviceId) {
+    deviceId = randomUUID();
+    setDeviceCookie(res, deviceId);
+  }
+  const label = deviceLabel(req.get("user-agent"));
+
+  return db.transaction(async (tx) => {
+    await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext(${userId}))`);
+    const [deviceIdOwner] = await tx.select({ userId: gameDevicesTable.userId })
+      .from(gameDevicesTable)
+      .where(eq(gameDevicesTable.id, deviceId))
+      .limit(1);
+    if (deviceIdOwner && deviceIdOwner.userId !== userId) {
+      deviceId = randomUUID();
+      setDeviceCookie(res, deviceId);
+    }
+    const [existing] = await tx.select().from(gameDevicesTable)
+      .where(and(eq(gameDevicesTable.userId, userId), eq(gameDevicesTable.id, deviceId)))
+      .limit(1);
+    if (existing) {
+      const [updated] = await tx.update(gameDevicesTable)
+        .set({ label, lastSeenAt: new Date() })
+        .where(and(eq(gameDevicesTable.id, deviceId), eq(gameDevicesTable.userId, userId)))
+        .returning();
+      const devices = await tx.select().from(gameDevicesTable)
+        .where(eq(gameDevicesTable.userId, userId))
+        .orderBy(desc(gameDevicesTable.lastSeenAt));
+      return { allowed: true as const, deviceId, devices: devices.length ? devices : [updated] };
+    }
+    const devices = await tx.select().from(gameDevicesTable)
+      .where(eq(gameDevicesTable.userId, userId))
+      .orderBy(desc(gameDevicesTable.lastSeenAt));
+    if (!canRegisterAnotherDevice(devices.length)) return { allowed: false as const, deviceId, devices };
+    const [registered] = await tx.insert(gameDevicesTable).values({ id: deviceId, userId, label }).returning();
+    return { allowed: true as const, deviceId, devices: [...devices, registered] };
+  });
+}
+
+async function findFullGamePrice() {
+  const stripe = await getUncachableStripeClient();
+  const products = await stripe.products.search({
+    query: `active:'true' AND metadata['sku']:'${FULL_GAME_SKU}'`,
+    limit: 10,
+  });
+  if (products.data.length !== 1) throw new Error("The full-game product is not configured.");
+  const prices = await stripe.prices.list({ product: products.data[0].id, active: true, limit: 100 });
+  const matching = prices.data.filter((price) =>
+    price.unit_amount === FULL_GAME_PRICE_CENTS &&
+    price.currency === "usd" &&
+    price.type === "one_time",
+  );
+  if (matching.length !== 1) throw new Error("The full-game one-time price is not configured.");
+  return matching[0].id;
+}
+
+router.get("/game/access", async (req, res): Promise<void> => {
+  const userId = getUserId(req, res);
+  if (!userId) return;
+  const [account, entitlement] = await Promise.all([
+    ensureAccount(userId),
+    db.select().from(gameEntitlementsTable).where(eq(gameEntitlementsTable.userId, userId)).limit(1).then((rows) => rows[0]),
+  ]);
+  const device = await registerDevice(req as AuthenticatedRequest, res, userId);
+  if (!device.allowed) {
+    res.status(403).json({
+      error: "device_limit",
+      message: "This account is already registered on three devices. Remove one below to use this device.",
+      unlocked: Boolean(entitlement),
+      trialCompleted: account.trialCompleted,
+      registeredDevices: device.devices,
+      maxDevices: DEVICE_LIMIT,
+    });
+    return;
+  }
+  res.json({
+    unlocked: Boolean(entitlement),
+    trialCompleted: account.trialCompleted,
+    registeredDevices: device.devices,
+    currentDeviceId: device.deviceId,
+    maxDevices: DEVICE_LIMIT,
+  });
+});
+
+router.get("/game/devices", async (req, res): Promise<void> => {
+  const userId = getUserId(req, res);
+  if (!userId) return;
+  const devices = await getDevices(userId);
+  const currentDeviceId = (req as AuthenticatedRequest).signedCookies?.[COOKIE_NAME];
+  res.json({ devices, currentDeviceId, maxDevices: DEVICE_LIMIT });
+});
+
+router.delete("/game/devices/:deviceId", async (req, res): Promise<void> => {
+  const userId = getUserId(req, res);
+  if (!userId) return;
+  const deviceId = Array.isArray(req.params.deviceId) ? req.params.deviceId[0] : req.params.deviceId;
+  if (!deviceId || deviceId.length > 80) {
+    res.status(400).json({ error: "Invalid device identifier." });
+    return;
+  }
+  const removed = await db.delete(gameDevicesTable)
+    .where(and(eq(gameDevicesTable.id, deviceId), eq(gameDevicesTable.userId, userId)))
+    .returning({ id: gameDevicesTable.id });
+  if (!removed.length) {
+    res.status(404).json({ error: "Device not found." });
+    return;
+  }
+  res.json({ devices: await getDevices(userId), maxDevices: DEVICE_LIMIT });
+});
+
+router.post("/game/trial-complete", async (req, res): Promise<void> => {
+  const userId = getUserId(req, res);
+  if (!userId) return;
+  await ensureAccount(userId);
+  await db.update(gameAccountsTable)
+    .set({ trialCompleted: true, updatedAt: new Date() })
+    .where(eq(gameAccountsTable.userId, userId));
+  res.json({ trialCompleted: true });
+});
+
+router.post("/game/checkout", async (req, res): Promise<void> => {
+  const userId = getUserId(req, res);
+  if (!userId) return;
+  const [account, entitlement] = await Promise.all([
+    ensureAccount(userId),
+    db.select().from(gameEntitlementsTable).where(eq(gameEntitlementsTable.userId, userId)).limit(1).then((rows) => rows[0]),
+  ]);
+  if (entitlement) {
+    res.status(409).json({ error: "This account already has the full-game unlock." });
+    return;
+  }
+  const device = await registerDevice(req as AuthenticatedRequest, res, userId);
+  if (!device.allowed) {
+    res.status(403).json({ error: "device_limit", message: "Remove a registered device before purchasing on this device.", registeredDevices: device.devices, maxDevices: DEVICE_LIMIT });
+    return;
+  }
+  const stripe = await getUncachableStripeClient();
+  let customerId = account.stripeCustomerId;
+  if (!customerId) {
+    const customer = await stripe.customers.create(
+      { metadata: { soul_food_user_id: userId } },
+      { idempotencyKey: `soul-food-customer-${userId}` },
+    );
+    customerId = customer.id;
+    await db.update(gameAccountsTable)
+      .set({ stripeCustomerId: customerId, updatedAt: new Date() })
+      .where(eq(gameAccountsTable.userId, userId));
+  }
+  const priceId = await findFullGamePrice();
+  const browserOrigin = req.get("origin");
+  const host = req.get("host");
+  let originHost = "";
+  try {
+    originHost = new URL(browserOrigin ?? "").host;
+  } catch {
+    originHost = "";
+  }
+  if (!browserOrigin || !host || originHost !== host) {
+    res.status(400).json({ error: "Checkout must be started from the Soul Food website." });
+    return;
+  }
+  const checkout = await stripe.checkout.sessions.create({
+    mode: "payment",
+    customer: customerId,
+    allowed_payment_method_types: ["card"],
+    line_items: [{ price: priceId, quantity: 1 }],
+    client_reference_id: userId,
+    metadata: { userId, sku: FULL_GAME_SKU },
+    success_url: `${browserOrigin}/?checkout=success`,
+    cancel_url: `${browserOrigin}/?checkout=cancelled`,
+  });
+  if (!checkout.url) {
+    res.status(502).json({ error: "Stripe did not return a checkout link." });
+    return;
+  }
+  res.json({ url: checkout.url });
+});
+
+export default router;

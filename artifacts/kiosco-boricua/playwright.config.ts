@@ -10,6 +10,7 @@ export default defineConfig({
   testDir: './tests',
   outputDir: '/tmp/kiosco-boricua-playwright-results',
   fullyParallel: true,
+  workers: 2,
   reporter: 'list',
   use: {
     baseURL: 'http://127.0.0.1:4178',
