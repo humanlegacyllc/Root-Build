@@ -3,8 +3,8 @@ name: Freemium game progression
 description: Free-tier gameplay, upgrade timing, and Full Kiosco unlock scope.
 ---
 
-The free version includes Level 1, its first three stages, the 35-dish Proteins menu, the 40-dish Sides menu in the second column, and Drinks. Level 2 adds 20 Sauces as the fourth column; Level 3 adds Desserts as the fifth column. It must still include the full Front End and Back End loop: the character, customer orders, food gameplay, scoring, inventory warnings, and supply purchasing. Offer “Unlock Full Kiosco” for $3.99 after players understand that loop. The unlock includes all stages, additional levels, Sauces, Desserts, the expanded food menu, higher difficulty, and future standard levels.
+The free version is limited to Level 1, Stage 1. The one-time $3.99 full-game unlock grants access to the remaining stages and levels, including Sauces, Desserts, the expanded food menu, higher difficulty, and future standard levels. Paid access follows an account across at most three registered devices. State the three-device limit clearly before checkout.
 
-**Why:** the user defined the freemium product boundary and wants players to experience the complete core loop before seeing the purchase offer.
+**Why:** the user replaced the earlier three-stage trial with a single Level 1, Stage 1 trial and specified a three-device cap that must be disclosed before purchase.
 
-**How to apply:** place the paywall after the first three Level 1 stages; keep the core order-and-restock mechanics and the stated Level 1 menu available in the free tier; enforce later stages and Level 2+ categories through the paid entitlement. The project is intended to go through Natively, so do not add a separate Expo app unless requested.
+**How to apply:** gate progression after Level 1, Stage 1; make the entitlement durable and server-verified; allow the buyer to restore access on up to three devices. Keep the core order-and-restock mechanics available during the trial.
