@@ -5,8 +5,13 @@ import { and, desc, eq, sql } from "drizzle-orm";
 import { UpdateGameSaveBody, UpdateGameSaveResponse } from "@workspace/api-zod";
 import { db, gameAccountsTable, gameDevicesTable, gameEntitlementsTable, gameSavesTable } from "@workspace/db";
 import { getUncachableStripeClient } from "../stripeClient";
-import { canRegisterAnotherDevice, DEVICE_LIMIT, FULL_GAME_SKU } from "../gameAccessPolicy";
-import { getFullGameProductAndPrice, grantFullGameEntitlement, verifyFullGameCheckoutSession } from "../gameEntitlement";
+import { canRegisterAnotherDevice, DEVICE_LIMIT, FULL_GAME_SKU, isAuthorizedSupportUser } from "../gameAccessPolicy";
+import {
+  getFullGameProductAndPrice,
+  getSupportEntitlementStatus,
+  grantFullGameEntitlement,
+  verifyFullGameCheckoutSession,
+} from "../gameEntitlement";
 
 const router: IRouter = Router();
 const COOKIE_NAME = "soul_food_device";
@@ -144,6 +149,32 @@ router.get("/game/access", async (req, res): Promise<void> => {
     registeredDevices: device.devices,
     currentDeviceId: device.deviceId,
     maxDevices: DEVICE_LIMIT,
+  });
+});
+
+router.get("/game/support/entitlements/:userId", async (req, res): Promise<void> => {
+  const supportUserId = getUserId(req, res);
+  if (!supportUserId) return;
+
+  const configuredSupportUserIds = process.env.SOUL_FOOD_SUPPORT_USER_IDS;
+  if (!configuredSupportUserIds?.trim()) {
+    res.status(503).json({ error: "Support lookup is not configured." });
+    return;
+  }
+  if (!isAuthorizedSupportUser(supportUserId, configuredSupportUserIds)) {
+    res.status(403).json({ error: "You are not authorized to look up game access." });
+    return;
+  }
+
+  const userId = Array.isArray(req.params.userId) ? req.params.userId[0] : req.params.userId;
+  if (!userId || userId.length > 255 || userId.trim() !== userId || /\s/.test(userId)) {
+    res.status(400).json({ error: "A valid account ID is required." });
+    return;
+  }
+
+  res.json({
+    accountId: userId,
+    ...await getSupportEntitlementStatus(userId),
   });
 });
 

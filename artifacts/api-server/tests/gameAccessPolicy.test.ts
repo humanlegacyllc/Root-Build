@@ -4,9 +4,14 @@ import test from "node:test";
 import type Stripe from "stripe";
 import { and, eq, inArray } from "drizzle-orm";
 import { db, gameEntitlementsTable, pool } from "@workspace/db";
-import { getEntitlementChange, qualifiesForFullGameEntitlement } from "../src/gameAccessPolicy.ts";
+import {
+  getEntitlementChange,
+  isAuthorizedSupportUser,
+  qualifiesForFullGameEntitlement,
+} from "../src/gameAccessPolicy.ts";
 import {
   grantFullGameEntitlement,
+  getSupportEntitlementStatus,
   restoreGameEntitlementAfterDisputeWin,
   revokeFullGameEntitlement,
 } from "../src/gameEntitlement.ts";
@@ -103,6 +108,13 @@ test("disputes revoke access only when lost and restore it when won", () => {
   assert.equal(getEntitlementChange("charge.dispute.closed", { status: "won" }), "dispute_won");
 });
 
+test("support lookup allowlist matches exact configured Clerk user IDs", () => {
+  assert.equal(isAuthorizedSupportUser("user_support_1", "user_support_1, user_support_2"), true);
+  assert.equal(isAuthorizedSupportUser("user_support", "user_support_1"), false);
+  assert.equal(isAuthorizedSupportUser("user_support_1", undefined), false);
+  assert.equal(isAuthorizedSupportUser("user_support_1", " , "), false);
+});
+
 test("database entitlement state survives refund, replacement purchase, and dispute outcomes", async (t) => {
   t.after(async () => pool.end());
 
@@ -122,7 +134,15 @@ test("database entitlement state survives refund, replacement purchase, and disp
     const replacementPurchase = checkout(`cs_replacement_${suffix}`, `pi_replacement_${suffix}`);
 
     assert.equal((await grantFullGameEntitlement(refundedUserId, originalPurchase)).unlocked, true);
+    assert.deepEqual(await getSupportEntitlementStatus(refundedUserId), {
+      unlocked: true,
+      accessRevokedReason: null,
+    });
     await revokeFullGameEntitlement(`pi_original_${suffix}`, "full_refund");
+    assert.deepEqual(await getSupportEntitlementStatus(refundedUserId), {
+      unlocked: false,
+      accessRevokedReason: "full_refund",
+    });
     const replayAfterRefund = await grantFullGameEntitlement(refundedUserId, originalPurchase);
     assert.equal(replayAfterRefund.unlocked, false, "replaying the refunded checkout must not restore access");
 
@@ -138,6 +158,10 @@ test("database entitlement state survives refund, replacement purchase, and disp
     assert.equal(replacementEntitlement?.paymentIntentId, `pi_replacement_${suffix}`);
     assert.equal(replacementEntitlement?.revokedAt, null);
     assert.equal(replacementEntitlement?.revocationReason, null);
+    assert.deepEqual(await getSupportEntitlementStatus(refundedUserId), {
+      unlocked: true,
+      accessRevokedReason: null,
+    });
 
     const replayAfterReplacement = await grantFullGameEntitlement(refundedUserId, originalPurchase);
     assert.equal(replayAfterReplacement.unlocked, true, "the replacement purchase must remain active");
@@ -148,10 +172,18 @@ test("database entitlement state survives refund, replacement purchase, and disp
 
     await grantFullGameEntitlement(disputeUserId, checkout(`cs_dispute_${suffix}`, `pi_dispute_${suffix}`));
     await revokeFullGameEntitlement(`pi_dispute_${suffix}`, "dispute_lost");
+    assert.deepEqual(await getSupportEntitlementStatus(disputeUserId), {
+      unlocked: false,
+      accessRevokedReason: "dispute_lost",
+    });
     const [lostDispute] = await db.select().from(gameEntitlementsTable)
       .where(eq(gameEntitlementsTable.userId, disputeUserId));
     assert.equal(lostDispute?.revocationReason, "dispute_lost");
     await restoreGameEntitlementAfterDisputeWin(`pi_dispute_${suffix}`);
+    assert.deepEqual(await getSupportEntitlementStatus(disputeUserId), {
+      unlocked: true,
+      accessRevokedReason: null,
+    });
     const [wonDispute] = await db.select().from(gameEntitlementsTable)
       .where(eq(gameEntitlementsTable.userId, disputeUserId));
     assert.equal(wonDispute?.revokedAt, null);

@@ -44,6 +44,25 @@ export async function verifyFullGameCheckoutSession(sessionId: string, userId: s
   };
 }
 
+export async function getSupportEntitlementStatus(userId: string): Promise<{
+  unlocked: boolean;
+  accessRevokedReason: "full_refund" | "dispute_lost" | null;
+}> {
+  const [entitlement] = await db.select({
+    revokedAt: gameEntitlementsTable.revokedAt,
+    revocationReason: gameEntitlementsTable.revocationReason,
+  }).from(gameEntitlementsTable)
+    .where(eq(gameEntitlementsTable.userId, userId))
+    .limit(1);
+
+  const unlocked = Boolean(entitlement && !entitlement.revokedAt);
+  const accessRevokedReason = !unlocked &&
+      (entitlement?.revocationReason === "full_refund" || entitlement?.revocationReason === "dispute_lost")
+    ? entitlement.revocationReason
+    : null;
+  return { unlocked, accessRevokedReason };
+}
+
 export async function grantFullGameEntitlement(
   userId: string,
   session: Stripe.Checkout.Session,

@@ -4,6 +4,14 @@ export const DEVICE_LIMIT = 3;
 export const FULL_GAME_SKU = "soul-food-full-game";
 export const FULL_GAME_PRICE_CENTS = 399;
 
+export function isAuthorizedSupportUser(userId: string, configuredUserIds: string | undefined): boolean {
+  if (!configuredUserIds) return false;
+  return configuredUserIds
+    .split(",")
+    .map((configuredUserId) => configuredUserId.trim())
+    .some((configuredUserId) => configuredUserId.length > 0 && configuredUserId === userId);
+}
+
 export type EntitlementChange = "full_refund" | "dispute_lost" | "dispute_won" | null;
 
 export function getEntitlementChange(
