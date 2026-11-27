@@ -5,6 +5,7 @@ import { publishableKeyFromHost } from '@clerk/react/internal';
 import { Route, Router as WouterRouter, Switch, useLocation } from 'wouter';
 import { SUPPLY_CATALOG, supplyId, type SupplySection } from './supplyCatalog';
 import { getNextProgression, getProgressAfterUnlock } from './gameProgression';
+import { trackEvent } from './analytics';
 
 type Category = 'starch' | 'fried' | 'drink' | 'dessert' | 'sauce' | 'alacarte';
 type Food = { id: string; es: string; en: string; category: Category; icon: 'rice' | 'plantain' | 'meat' | 'juice' | 'coconut' | 'cake' | 'bowl' | 'soup'; supply: string };
@@ -61,7 +62,12 @@ function SignInPage() {
 }
 
 function SignUpPage() {
-  return <div className="auth-screen"><SignUp routing="path" path={`${basePath}/sign-up`} signInUrl={`${basePath}/sign-in`} /></div>;
+  return <div className="auth-screen"><SignUp
+    routing="path"
+    path={`${basePath}/sign-up`}
+    signInUrl={`${basePath}/sign-in`}
+    forceRedirectUrl={`${basePath}/?signup=success`}
+  /></div>;
 }
 
 function ClerkRoutes() {
@@ -1087,10 +1093,18 @@ function GameApplication() {
   }, [isLoaded, user?.id, refreshAccess]);
   useEffect(() => {
     if (!isLoaded || !user) return;
+    const signupResult = new URLSearchParams(window.location.search).get('signup');
+    if (signupResult !== 'success') return;
+    window.history.replaceState({}, '', window.location.pathname);
+    trackEvent('account_signup', { method: 'clerk' });
+  }, [isLoaded, user?.id]);
+  useEffect(() => {
+    if (!isLoaded || !user) return;
     const checkoutResult = new URLSearchParams(window.location.search).get('checkout');
     if (!checkoutResult) return;
     window.history.replaceState({}, '', window.location.pathname);
     if (checkoutResult === 'cancelled') {
+      trackEvent('checkout_cancel', { product: 'full_game' });
       setCheckoutMessage('Checkout was cancelled. No payment was taken and the full game remains locked.');
       return;
     }
@@ -1101,6 +1115,7 @@ function GameApplication() {
       checks += 1;
       void refreshAccess().then((next) => {
         if (next?.unlocked) {
+          trackEvent('game_unlock_verified', { product: 'full_game', verification: 'server_confirmed' });
           setCheckoutMessage('Full game unlocked for this account.');
           window.clearInterval(poll);
         } else if (checks >= 8) {
@@ -1124,6 +1139,7 @@ function GameApplication() {
         return;
       }
       if (!response.ok || !body.url) throw new Error(body.message || body.error || 'Checkout could not be started. Please try again.');
+      trackEvent('checkout_start', { product: 'full_game', provider: 'stripe' });
       window.location.assign(body.url);
     } catch (error) {
       setCheckoutMessage(error instanceof Error ? error.message : 'Checkout could not be started. Please try again.');
@@ -1138,6 +1154,7 @@ function GameApplication() {
     });
     const body = await response.json() as { devices?: RegisteredDevice[]; error?: string };
     if (!response.ok) throw new Error(body.error || 'This device could not be removed.');
+    trackEvent('device_removed', { remaining_devices: body.devices?.length ?? 0 });
     setAccess((current) => current ? { ...current, registeredDevices: body.devices ?? [] } : current);
     await refreshAccess();
   }, [refreshAccess]);
