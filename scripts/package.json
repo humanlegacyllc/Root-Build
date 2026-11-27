@@ -7,6 +7,7 @@
     "hello": "tsx ./src/hello.ts",
     "seed:full-game": "tsx ./src/seed-products.ts",
     "test:access": "tsx --test tests/gameAccessPolicy.test.ts",
+    "test:entitlement": "tsx --test ../artifacts/api-server/tests/gameAccessPolicy.test.ts",
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
   "devDependencies": {

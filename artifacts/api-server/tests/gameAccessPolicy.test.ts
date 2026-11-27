@@ -1,7 +1,15 @@
 import assert from "node:assert/strict";
+import { randomUUID } from "node:crypto";
 import test from "node:test";
 import type Stripe from "stripe";
+import { and, eq, inArray } from "drizzle-orm";
+import { db, gameEntitlementsTable, pool } from "@workspace/db";
 import { getEntitlementChange, qualifiesForFullGameEntitlement } from "../src/gameAccessPolicy.ts";
+import {
+  grantFullGameEntitlement,
+  restoreGameEntitlementAfterDisputeWin,
+  revokeFullGameEntitlement,
+} from "../src/gameEntitlement.ts";
 
 const expected = {
   userId: "user_1",
@@ -93,4 +101,78 @@ test("disputes revoke access only when lost and restore it when won", () => {
   assert.equal(getEntitlementChange("charge.dispute.created", { status: "under_review" }), null);
   assert.equal(getEntitlementChange("charge.dispute.closed", { status: "lost" }), "dispute_lost");
   assert.equal(getEntitlementChange("charge.dispute.closed", { status: "won" }), "dispute_won");
+});
+
+test("database entitlement state survives refund, replacement purchase, and dispute outcomes", async (t) => {
+  t.after(async () => pool.end());
+
+  const suffix = randomUUID();
+  const refundedUserId = `entitlement-refund-${suffix}`;
+  const disputeUserId = `entitlement-dispute-${suffix}`;
+  const refundedDisputeUserId = `entitlement-refunded-dispute-${suffix}`;
+  const userIds = [refundedUserId, disputeUserId, refundedDisputeUserId];
+  const checkout = (id: string, paymentIntentId: string) => ({
+    id,
+    payment_intent: paymentIntentId,
+    customer: `cus_test_${suffix}`,
+  }) as Stripe.Checkout.Session;
+
+  try {
+    const originalPurchase = checkout(`cs_original_${suffix}`, `pi_original_${suffix}`);
+    const replacementPurchase = checkout(`cs_replacement_${suffix}`, `pi_replacement_${suffix}`);
+
+    assert.equal((await grantFullGameEntitlement(refundedUserId, originalPurchase)).unlocked, true);
+    await revokeFullGameEntitlement(`pi_original_${suffix}`, "full_refund");
+    const replayAfterRefund = await grantFullGameEntitlement(refundedUserId, originalPurchase);
+    assert.equal(replayAfterRefund.unlocked, false, "replaying the refunded checkout must not restore access");
+
+    const [stillRefunded] = await db.select().from(gameEntitlementsTable)
+      .where(eq(gameEntitlementsTable.userId, refundedUserId));
+    assert.equal(stillRefunded?.checkoutSessionId, originalPurchase.id);
+    assert.equal(stillRefunded?.revocationReason, "full_refund");
+
+    assert.equal((await grantFullGameEntitlement(refundedUserId, replacementPurchase)).unlocked, true);
+    const [replacementEntitlement] = await db.select().from(gameEntitlementsTable)
+      .where(eq(gameEntitlementsTable.userId, refundedUserId));
+    assert.equal(replacementEntitlement?.checkoutSessionId, replacementPurchase.id);
+    assert.equal(replacementEntitlement?.paymentIntentId, `pi_replacement_${suffix}`);
+    assert.equal(replacementEntitlement?.revokedAt, null);
+    assert.equal(replacementEntitlement?.revocationReason, null);
+
+    const replayAfterReplacement = await grantFullGameEntitlement(refundedUserId, originalPurchase);
+    assert.equal(replayAfterReplacement.unlocked, true, "the replacement purchase must remain active");
+    const [afterOldEventReplay] = await db.select().from(gameEntitlementsTable)
+      .where(eq(gameEntitlementsTable.userId, refundedUserId));
+    assert.equal(afterOldEventReplay?.checkoutSessionId, replacementPurchase.id);
+    assert.equal(afterOldEventReplay?.revokedAt, null);
+
+    await grantFullGameEntitlement(disputeUserId, checkout(`cs_dispute_${suffix}`, `pi_dispute_${suffix}`));
+    await revokeFullGameEntitlement(`pi_dispute_${suffix}`, "dispute_lost");
+    const [lostDispute] = await db.select().from(gameEntitlementsTable)
+      .where(eq(gameEntitlementsTable.userId, disputeUserId));
+    assert.equal(lostDispute?.revocationReason, "dispute_lost");
+    await restoreGameEntitlementAfterDisputeWin(`pi_dispute_${suffix}`);
+    const [wonDispute] = await db.select().from(gameEntitlementsTable)
+      .where(eq(gameEntitlementsTable.userId, disputeUserId));
+    assert.equal(wonDispute?.revokedAt, null);
+    assert.equal(wonDispute?.revocationReason, null);
+
+    await grantFullGameEntitlement(
+      refundedDisputeUserId,
+      checkout(`cs_full_refund_dispute_${suffix}`, `pi_full_refund_dispute_${suffix}`),
+    );
+    await revokeFullGameEntitlement(`pi_full_refund_dispute_${suffix}`, "full_refund");
+    await revokeFullGameEntitlement(`pi_full_refund_dispute_${suffix}`, "dispute_lost");
+    await restoreGameEntitlementAfterDisputeWin(`pi_full_refund_dispute_${suffix}`);
+    const [fullRefundStillRevoked] = await db.select().from(gameEntitlementsTable)
+      .where(and(
+        eq(gameEntitlementsTable.userId, refundedDisputeUserId),
+        eq(gameEntitlementsTable.paymentIntentId, `pi_full_refund_dispute_${suffix}`),
+      ));
+    assert.equal(fullRefundStillRevoked?.revocationReason, "full_refund");
+    assert.ok(fullRefundStillRevoked?.revokedAt);
+  } finally {
+    await db.delete(gameEntitlementsTable)
+      .where(inArray(gameEntitlementsTable.userId, userIds));
+  }
 });
