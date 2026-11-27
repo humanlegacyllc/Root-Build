@@ -1,0 +1,131 @@
+import { eq } from "drizzle-orm";
+import { expect, test, type Browser, type Frame, type Page } from "@playwright/test";
+import type Stripe from "stripe";
+import { db, gameEntitlementsTable } from "@workspace/db";
+import { createTestAccount, deleteTestAccount, signInTestUser } from "./test-account";
+import { getStripeWebhookSecret, getUncachableStripeClient } from "../../api-server/src/stripeClient";
+
+test.skip(
+  process.env.RUN_STRIPE_TEST_CHECKOUT !== "1",
+  "Set RUN_STRIPE_TEST_CHECKOUT=1 to submit one Stripe test-mode card payment.",
+);
+
+test("a paid hosted test checkout unlocks the same account on a second device", async ({ page, browser }) => {
+  test.setTimeout(180_000);
+
+  const userId = await createTestAccount(page, false);
+  let secondDevice: { context: Awaited<ReturnType<Browser["newContext"]>>; page: Page } | undefined;
+  try {
+    await page.getByRole("button", { name: "See full-game unlock" }).click();
+    await page.getByTestId("checkout-button").click();
+    await expect(page).toHaveURL(/checkout\.stripe\.com/, { timeout: 30_000 });
+
+    const getPaymentFrame = async () => {
+      for (const frame of page.frames()) {
+        const text = await frame.locator("body").innerText().catch(() => "");
+        if (text.includes("Contact information") && text.includes("Payment method")) return frame;
+      }
+      return undefined;
+    };
+    await expect.poll(async () => Boolean(await getPaymentFrame()), { timeout: 30_000 }).toBe(true);
+    const paymentFrame = await getPaymentFrame();
+    if (!paymentFrame) throw new Error("Stripe Checkout payment form did not finish loading.");
+    await paymentFrame.getByRole("button", { name: "Card" }).click();
+
+    const fillField = async (name: RegExp, selectors: string[], value: string) => {
+      const frames: Frame[] = page.frames();
+      for (const frame of frames) {
+        const labeled = frame.getByLabel(name).first();
+        if (await labeled.count()) {
+          await labeled.fill(value);
+          return;
+        }
+        for (const selector of selectors) {
+          const input = frame.locator(selector).first();
+          if (await input.count()) {
+            await input.fill(value);
+            return;
+          }
+        }
+      }
+      throw new Error(`Stripe Checkout did not expose the ${name.source} field.`);
+    };
+
+    const email = paymentFrame.getByLabel(/email/i).first();
+    await email.fill("checkout-smoke@example.com");
+    await fillField(/card number/i, ['input[autocomplete="cc-number"]', 'input[name="cardnumber"]'], "4242424242424242");
+    await fillField(/expiration/i, ['input[autocomplete="cc-exp"]', 'input[name="exp-date"]'], "1234");
+    await fillField(/security code|cvc/i, ['input[autocomplete="cc-csc"]', 'input[name="cvc"]'], "123");
+    await fillField(/name on card/i, ['input[autocomplete="cc-name"]', 'input[name="name"]'], "Test Card");
+    await fillField(/zip code/i, ['input[autocomplete="billing postal-code"]', 'input[name="postalCode"]'], "10001");
+    const saveWithLink = paymentFrame.getByRole("checkbox", { name: /save my information for faster checkout/i });
+    await saveWithLink.uncheck();
+    await expect(saveWithLink).not.toBeChecked();
+
+    const payButton = paymentFrame.getByRole("button", { name: /pay/i }).last();
+    const successReturn = page.waitForURL((url) => url.searchParams.get("checkout") === "success", { timeout: 90_000 });
+    await payButton.click();
+    await successReturn;
+
+    const stripe = await getUncachableStripeClient();
+    const completedEvents = await stripe.events.list({ types: ["checkout.session.completed"], limit: 100 });
+    const completedEvent = completedEvents.data.find((event) => {
+      const session = event.data.object as Stripe.Checkout.Session;
+      return session.metadata?.userId === userId && session.payment_status === "paid";
+    });
+    if (!completedEvent) throw new Error("Stripe did not create a paid Checkout Session event for this account.");
+
+    const endpoints = await stripe.webhookEndpoints.list({ limit: 100 });
+    const webhookEndpoint = endpoints.data.find((endpoint) =>
+      endpoint.status === "enabled" && endpoint.url.endsWith("/api/stripe/webhook"),
+    );
+    if (!webhookEndpoint) throw new Error("The enabled game webhook endpoint is missing.");
+
+    // The unclaimed sandbox leaves automatic deliveries pending; replay this genuine event
+    // through the configured endpoint with its managed signing secret to verify the handler.
+    const payload = JSON.stringify(completedEvent);
+    const signature = stripe.webhooks.generateTestHeaderString({
+      payload,
+      secret: await getStripeWebhookSecret(),
+    });
+    const webhookResponse = await fetch(webhookEndpoint.url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "Stripe-Signature": signature },
+      body: payload,
+    });
+    expect(webhookResponse.status).toBe(200);
+
+    await expect.poll(async () => {
+      const rows = await db.select({ userId: gameEntitlementsTable.userId })
+        .from(gameEntitlementsTable)
+        .where(eq(gameEntitlementsTable.userId, userId))
+        .limit(1);
+      return rows.length === 1;
+    }, { timeout: 90_000, intervals: [500, 1_000, 2_000] }).toBe(true);
+
+    await expect(page.getByTestId("access-status")).toContainText("Full game unlocked", { timeout: 30_000 });
+    const firstDeviceAccess = await page.evaluate(async () => {
+      const response = await fetch("/api/game/access", { credentials: "include" });
+      return response.json();
+    });
+    expect(firstDeviceAccess).toMatchObject({ unlocked: true, maxDevices: 3 });
+
+    const context = await browser.newContext({
+      viewport: { width: 844, height: 390 },
+      isMobile: true,
+      hasTouch: true,
+    });
+    secondDevice = { context, page: await context.newPage() };
+    await signInTestUser(secondDevice.page, userId);
+    await expect(secondDevice.page.getByTestId("access-status")).toContainText("Full game unlocked");
+    const secondDeviceAccess = await secondDevice.page.evaluate(async () => {
+      const response = await fetch("/api/game/access", { credentials: "include" });
+      return response.json();
+    });
+    expect(secondDeviceAccess).toMatchObject({ unlocked: true, maxDevices: 3 });
+    expect(secondDeviceAccess.registeredDevices).toHaveLength(2);
+  } finally {
+    if (secondDevice) await secondDevice.context.close();
+    await deleteTestAccount(userId);
+  }
+});
