@@ -2,7 +2,8 @@ import { randomUUID } from "node:crypto";
 import { Router, type IRouter, type Request, type Response } from "express";
 import { getAuth } from "@clerk/express";
 import { and, desc, eq, sql } from "drizzle-orm";
-import { db, gameAccountsTable, gameDevicesTable, gameEntitlementsTable } from "@workspace/db";
+import { UpdateGameSaveBody, UpdateGameSaveResponse } from "@workspace/api-zod";
+import { db, gameAccountsTable, gameDevicesTable, gameEntitlementsTable, gameSavesTable } from "@workspace/db";
 import { getUncachableStripeClient } from "../stripeClient";
 import { canRegisterAnotherDevice, DEVICE_LIMIT, FULL_GAME_PRICE_CENTS, FULL_GAME_SKU } from "../gameAccessPolicy";
 
@@ -43,6 +44,21 @@ async function getDevices(userId: string): Promise<GameDevice[]> {
   return db.select().from(gameDevicesTable)
     .where(eq(gameDevicesTable.userId, userId))
     .orderBy(desc(gameDevicesTable.lastSeenAt));
+}
+
+async function requireRegisteredDevice(req: Request, res: Response, userId: string): Promise<boolean> {
+  const deviceId = (req as AuthenticatedRequest).signedCookies?.[COOKIE_NAME];
+  if (typeof deviceId === "string" && deviceId) {
+    const [device] = await db.select({ id: gameDevicesTable.id }).from(gameDevicesTable)
+      .where(and(eq(gameDevicesTable.id, deviceId), eq(gameDevicesTable.userId, userId)))
+      .limit(1);
+    if (device) return true;
+  }
+  res.status(403).json({
+    error: "device_limit",
+    message: "Register this device before syncing your game.",
+  });
+  return false;
 }
 
 function setDeviceCookie(res: Response, deviceId: string) {
@@ -178,6 +194,69 @@ router.post("/game/trial-complete", async (req, res): Promise<void> => {
     .set({ trialCompleted: true, updatedAt: new Date() })
     .where(eq(gameAccountsTable.userId, userId));
   res.json({ trialCompleted: true });
+});
+
+router.get("/game/save", async (req, res): Promise<void> => {
+  const userId = getUserId(req, res);
+  if (!userId) return;
+  if (!await requireRegisteredDevice(req, res, userId)) return;
+  const [record] = await db.select().from(gameSavesTable)
+    .where(eq(gameSavesTable.userId, userId))
+    .limit(1);
+  res.json(UpdateGameSaveResponse.parse({
+    save: record?.save ?? null,
+    revision: record?.revision ?? 0,
+    updatedAt: record?.updatedAt ?? null,
+  }));
+});
+
+router.put("/game/save", async (req, res): Promise<void> => {
+  const userId = getUserId(req, res);
+  if (!userId) return;
+  if (!await requireRegisteredDevice(req, res, userId)) return;
+  const parsed = UpdateGameSaveBody.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: "The saved game data is invalid." });
+    return;
+  }
+  await ensureAccount(userId);
+
+  const outcome = await db.transaction(async (tx) => {
+    await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext(${userId}))`);
+    const [current] = await tx.select().from(gameSavesTable)
+      .where(eq(gameSavesTable.userId, userId))
+      .limit(1);
+    if ((current?.revision ?? 0) !== parsed.data.revision) {
+      return {
+        conflict: true as const,
+        body: UpdateGameSaveResponse.parse({
+          save: current?.save ?? null,
+          revision: current?.revision ?? 0,
+          updatedAt: current?.updatedAt ?? null,
+        }),
+      };
+    }
+
+    const now = new Date();
+    const [record] = current
+      ? await tx.update(gameSavesTable)
+        .set({ save: parsed.data.save, revision: current.revision + 1, updatedAt: now })
+        .where(eq(gameSavesTable.userId, userId))
+        .returning()
+      : await tx.insert(gameSavesTable)
+        .values({ userId, save: parsed.data.save, revision: 1, updatedAt: now })
+        .returning();
+    return {
+      conflict: false as const,
+      body: UpdateGameSaveResponse.parse({
+        save: record.save,
+        revision: record.revision,
+        updatedAt: record.updatedAt,
+      }),
+    };
+  });
+
+  res.status(outcome.conflict ? 409 : 200).json(outcome.body);
 });
 
 router.post("/game/checkout", async (req, res): Promise<void> => {

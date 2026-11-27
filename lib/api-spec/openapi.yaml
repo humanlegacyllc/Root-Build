@@ -10,6 +10,8 @@ servers:
 tags:
   - name: health
     description: Health operations
+  - name: game
+    description: Authenticated game account operations
 paths:
   /healthz:
     get:
@@ -24,6 +26,49 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+  /game/save:
+    get:
+      operationId: getGameSave
+      tags: [game]
+      summary: Get the authenticated player's saved game
+      responses:
+        "200":
+          description: Saved game and revision, or an empty save slot
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GameSaveResponse"
+        "401":
+          description: Sign-in required
+        "403":
+          description: This browser is not a registered device
+    put:
+      operationId: updateGameSave
+      tags: [game]
+      summary: Save the authenticated player's game with optimistic concurrency
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SaveGameRequest"
+      responses:
+        "200":
+          description: Saved game and new revision
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GameSaveResponse"
+        "401":
+          description: Sign-in required
+        "403":
+          description: This browser is not a registered device
+        "409":
+          description: Revision conflict with the latest saved game
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GameSaveResponse"
 components:
   schemas:
     HealthStatus:
@@ -33,4 +78,89 @@ components:
           type: string
       required:
         - status
+    GameSupply:
+      type: object
+      properties:
+        id:
+          type: string
+          minLength: 1
+        es:
+          type: string
+        en:
+          type: string
+        icon:
+          type: string
+        qty:
+          type: integer
+          minimum: 0
+        max:
+          type: integer
+          minimum: 0
+        cost:
+          type: integer
+          minimum: 0
+        pack:
+          type: integer
+          minimum: 0
+        section:
+          type: string
+      required: [id, es, en, icon, qty, max, cost, pack]
+    GameSave:
+      type: object
+      properties:
+        score:
+          type: integer
+          minimum: 0
+        highScore:
+          type: integer
+          minimum: 0
+        coins:
+          type: integer
+          minimum: 0
+        orders:
+          type: integer
+          minimum: 0
+        stage:
+          type: integer
+          minimum: 1
+        stageOrders:
+          type: integer
+          minimum: 0
+        level:
+          type: integer
+          minimum: 1
+        inventory:
+          type: array
+          items:
+            $ref: "#/components/schemas/GameSupply"
+        sound:
+          type: boolean
+        music:
+          type: boolean
+      required: [score, highScore, coins, orders, stage, stageOrders, level, inventory, sound, music]
+    GameSaveResponse:
+      type: object
+      properties:
+        save:
+          oneOf:
+            - $ref: "#/components/schemas/GameSave"
+            - type: "null"
+        revision:
+          type: integer
+          minimum: 0
+        updatedAt:
+          type:
+            - string
+            - "null"
+          format: date-time
+      required: [save, revision, updatedAt]
+    SaveGameRequest:
+      type: object
+      properties:
+        save:
+          $ref: "#/components/schemas/GameSave"
+        revision:
+          type: integer
+          minimum: 0
+      required: [save, revision]
 

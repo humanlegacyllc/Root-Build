@@ -6,4 +6,8 @@
  * OpenAPI spec version: 0.1.0
  */
 
-export * from "./healthStatus";
+export * from './gameSave';
+export * from './gameSaveResponse';
+export * from './gameSupply';
+export * from './healthStatus';
+export * from './saveGameRequest';

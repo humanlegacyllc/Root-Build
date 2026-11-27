@@ -8,3 +8,54 @@
 export interface HealthStatus {
   status: string;
 }
+
+export interface GameSupply {
+  /** @minLength 1 */
+  id: string;
+  es: string;
+  en: string;
+  icon: string;
+  /** @minimum 0 */
+  qty: number;
+  /** @minimum 0 */
+  max: number;
+  /** @minimum 0 */
+  cost: number;
+  /** @minimum 0 */
+  pack: number;
+  section?: string;
+}
+
+export interface GameSave {
+  /** @minimum 0 */
+  score: number;
+  /** @minimum 0 */
+  highScore: number;
+  /** @minimum 0 */
+  coins: number;
+  /** @minimum 0 */
+  orders: number;
+  /** @minimum 1 */
+  stage: number;
+  /** @minimum 0 */
+  stageOrders: number;
+  /** @minimum 1 */
+  level: number;
+  inventory: GameSupply[];
+  sound: boolean;
+  music: boolean;
+}
+
+export interface GameSaveResponse {
+  save: GameSave | null;
+  /** @minimum 0 */
+  revision: number;
+  /** @nullable */
+  updatedAt: string | null;
+}
+
+export interface SaveGameRequest {
+  save: GameSave;
+  /** @minimum 0 */
+  revision: number;
+}

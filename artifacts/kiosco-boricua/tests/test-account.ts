@@ -7,6 +7,7 @@ import {
   gameAccountsTable,
   gameDevicesTable,
   gameEntitlementsTable,
+  gameSavesTable,
 } from "@workspace/db";
 
 const secretKey = process.env.CLERK_SECRET_KEY;
@@ -73,6 +74,7 @@ export async function signInTestUser(page: Page, userId: string): Promise<void> 
 }
 
 export async function deleteTestAccount(userId: string): Promise<void> {
+  await db.delete(gameSavesTable).where(eq(gameSavesTable.userId, userId));
   await db.delete(gameDevicesTable).where(eq(gameDevicesTable.userId, userId));
   await db.delete(gameEntitlementsTable).where(eq(gameEntitlementsTable.userId, userId));
   await db.delete(gameAccountsTable).where(eq(gameAccountsTable.userId, userId));

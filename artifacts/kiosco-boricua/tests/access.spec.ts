@@ -183,3 +183,94 @@ test("a fourth device is blocked until one registered device is removed", async 
     await deleteTestAccount(userId);
   }
 });
+
+test("an authenticated save follows the player to another registered device", async ({ page, browser }) => {
+  await page.setViewportSize({ width: 844, height: 390 });
+  const browserSave = {
+    score: 740,
+    highScore: 1_280,
+    coins: 265,
+    orders: 31,
+    stage: 2,
+    stageOrders: 9,
+    level: 1,
+    inventory: [
+      {
+        id: "long-grain-white-rice",
+        es: "Arroz de grano largo",
+        en: "Long-grain white rice",
+        icon: "◉",
+        qty: 28,
+        max: 30,
+        cost: 8,
+        pack: 10,
+        section: "cooking",
+      },
+    ],
+    sound: false,
+    music: false,
+  };
+  await page.addInitScript((save) => {
+    localStorage.setItem("kiosco-boricua-save-v1", JSON.stringify(save));
+  }, browserSave);
+
+  const userId = await createTestAccount(page, true);
+  let secondDevice: Awaited<ReturnType<typeof signInAnotherDevice>> | undefined;
+  try {
+    await expect(page.getByTestId("game-save-sync-status")).toBeVisible({ timeout: 15_000 });
+    const firstDeviceSave = await page.evaluate(async () => {
+      const response = await fetch("/api/game/save", { credentials: "include" });
+      return response.json();
+    });
+    expect(firstDeviceSave).toMatchObject({
+      save: { score: 740, highScore: 1_280, coins: 265, orders: 31, stage: 2, stageOrders: 9, level: 1 },
+      revision: 1,
+    });
+    expect(firstDeviceSave.save.inventory).toContainEqual(expect.objectContaining({
+      id: "long-grain-white-rice",
+      qty: 28,
+    }));
+
+    secondDevice = await signInAnotherDevice(browser, userId);
+    await expect.poll(() => secondDevice!.page.evaluate(() => {
+      const saved = JSON.parse(localStorage.getItem("kiosco-boricua-save-v1") ?? "{}");
+      return { score: saved.score, highScore: saved.highScore, rice: saved.inventory.find(
+        (item: { id: string }) => item.id === "long-grain-white-rice",
+      )?.qty };
+    })).toEqual({ score: 740, highScore: 1_280, rice: 28 });
+    await expect(secondDevice.page.getByTestId("game-save-sync-status")).toBeVisible();
+
+    const current = await secondDevice.page.evaluate(async () => {
+      const response = await fetch("/api/game/save", { credentials: "include" });
+      return response.json();
+    });
+    const staleWrite = (score: number) => ({
+      save: { ...current.save, score },
+      revision: current.revision,
+    });
+    const [firstWrite, secondWrite] = await Promise.all([
+      page.evaluate(async (body) => {
+        const response = await fetch("/api/game/save", {
+          method: "PUT",
+          credentials: "include",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(body),
+        });
+        return response.status;
+      }, staleWrite(current.save.score + 5)),
+      secondDevice.page.evaluate(async (body) => {
+        const response = await fetch("/api/game/save", {
+          method: "PUT",
+          credentials: "include",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(body),
+        });
+        return response.status;
+      }, staleWrite(current.save.score + 10)),
+    ]);
+    expect([firstWrite, secondWrite].sort()).toEqual([200, 409]);
+  } finally {
+    if (secondDevice) await secondDevice.context.close();
+    await deleteTestAccount(userId);
+  }
+});

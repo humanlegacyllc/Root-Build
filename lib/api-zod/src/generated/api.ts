@@ -5,12 +5,176 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
-import * as zod from "zod";
+import * as zod from 'zod';
+
 
 /**
  * Returns server health status
  * @summary Health check
  */
 export const HealthCheckResponse = zod.object({
-  status: zod.string(),
-});
+  "status": zod.string()
+})
+
+
+/**
+ * @summary Get the authenticated player's saved game
+ */
+export const getGameSaveResponseSaveOneScoreMin = 0;
+
+export const getGameSaveResponseSaveOneHighScoreMin = 0;
+
+export const getGameSaveResponseSaveOneCoinsMin = 0;
+
+export const getGameSaveResponseSaveOneOrdersMin = 0;
+
+
+export const getGameSaveResponseSaveOneStageOrdersMin = 0;
+
+
+
+export const getGameSaveResponseSaveOneInventoryItemQtyMin = 0;
+
+export const getGameSaveResponseSaveOneInventoryItemMaxMin = 0;
+
+export const getGameSaveResponseSaveOneInventoryItemCostMin = 0;
+
+export const getGameSaveResponseSaveOneInventoryItemPackMin = 0;
+
+export const getGameSaveResponseRevisionMin = 0;
+
+
+
+export const GetGameSaveResponse = zod.object({
+  "save": zod.union([zod.object({
+  "score": zod.int().min(getGameSaveResponseSaveOneScoreMin),
+  "highScore": zod.int().min(getGameSaveResponseSaveOneHighScoreMin),
+  "coins": zod.int().min(getGameSaveResponseSaveOneCoinsMin),
+  "orders": zod.int().min(getGameSaveResponseSaveOneOrdersMin),
+  "stage": zod.int().min(1),
+  "stageOrders": zod.int().min(getGameSaveResponseSaveOneStageOrdersMin),
+  "level": zod.int().min(1),
+  "inventory": zod.array(zod.object({
+  "id": zod.string().min(1),
+  "es": zod.string(),
+  "en": zod.string(),
+  "icon": zod.string(),
+  "qty": zod.int().min(getGameSaveResponseSaveOneInventoryItemQtyMin),
+  "max": zod.int().min(getGameSaveResponseSaveOneInventoryItemMaxMin),
+  "cost": zod.int().min(getGameSaveResponseSaveOneInventoryItemCostMin),
+  "pack": zod.int().min(getGameSaveResponseSaveOneInventoryItemPackMin),
+  "section": zod.string().optional()
+})),
+  "sound": zod.boolean(),
+  "music": zod.boolean()
+}),zod.null()]),
+  "revision": zod.int().min(getGameSaveResponseRevisionMin),
+  "updatedAt": zod.coerce.date().nullable()
+})
+
+
+/**
+ * @summary Save the authenticated player's game with optimistic concurrency
+ */
+export const updateGameSaveBodySaveScoreMin = 0;
+
+export const updateGameSaveBodySaveHighScoreMin = 0;
+
+export const updateGameSaveBodySaveCoinsMin = 0;
+
+export const updateGameSaveBodySaveOrdersMin = 0;
+
+
+export const updateGameSaveBodySaveStageOrdersMin = 0;
+
+
+
+export const updateGameSaveBodySaveInventoryItemQtyMin = 0;
+
+export const updateGameSaveBodySaveInventoryItemMaxMin = 0;
+
+export const updateGameSaveBodySaveInventoryItemCostMin = 0;
+
+export const updateGameSaveBodySaveInventoryItemPackMin = 0;
+
+export const updateGameSaveBodyRevisionMin = 0;
+
+
+
+export const UpdateGameSaveBody = zod.object({
+  "save": zod.object({
+  "score": zod.int().min(updateGameSaveBodySaveScoreMin),
+  "highScore": zod.int().min(updateGameSaveBodySaveHighScoreMin),
+  "coins": zod.int().min(updateGameSaveBodySaveCoinsMin),
+  "orders": zod.int().min(updateGameSaveBodySaveOrdersMin),
+  "stage": zod.int().min(1),
+  "stageOrders": zod.int().min(updateGameSaveBodySaveStageOrdersMin),
+  "level": zod.int().min(1),
+  "inventory": zod.array(zod.object({
+  "id": zod.string().min(1),
+  "es": zod.string(),
+  "en": zod.string(),
+  "icon": zod.string(),
+  "qty": zod.int().min(updateGameSaveBodySaveInventoryItemQtyMin),
+  "max": zod.int().min(updateGameSaveBodySaveInventoryItemMaxMin),
+  "cost": zod.int().min(updateGameSaveBodySaveInventoryItemCostMin),
+  "pack": zod.int().min(updateGameSaveBodySaveInventoryItemPackMin),
+  "section": zod.string().optional()
+})),
+  "sound": zod.boolean(),
+  "music": zod.boolean()
+}),
+  "revision": zod.int().min(updateGameSaveBodyRevisionMin)
+})
+
+export const updateGameSaveResponseSaveOneScoreMin = 0;
+
+export const updateGameSaveResponseSaveOneHighScoreMin = 0;
+
+export const updateGameSaveResponseSaveOneCoinsMin = 0;
+
+export const updateGameSaveResponseSaveOneOrdersMin = 0;
+
+
+export const updateGameSaveResponseSaveOneStageOrdersMin = 0;
+
+
+
+export const updateGameSaveResponseSaveOneInventoryItemQtyMin = 0;
+
+export const updateGameSaveResponseSaveOneInventoryItemMaxMin = 0;
+
+export const updateGameSaveResponseSaveOneInventoryItemCostMin = 0;
+
+export const updateGameSaveResponseSaveOneInventoryItemPackMin = 0;
+
+export const updateGameSaveResponseRevisionMin = 0;
+
+
+
+export const UpdateGameSaveResponse = zod.object({
+  "save": zod.union([zod.object({
+  "score": zod.int().min(updateGameSaveResponseSaveOneScoreMin),
+  "highScore": zod.int().min(updateGameSaveResponseSaveOneHighScoreMin),
+  "coins": zod.int().min(updateGameSaveResponseSaveOneCoinsMin),
+  "orders": zod.int().min(updateGameSaveResponseSaveOneOrdersMin),
+  "stage": zod.int().min(1),
+  "stageOrders": zod.int().min(updateGameSaveResponseSaveOneStageOrdersMin),
+  "level": zod.int().min(1),
+  "inventory": zod.array(zod.object({
+  "id": zod.string().min(1),
+  "es": zod.string(),
+  "en": zod.string(),
+  "icon": zod.string(),
+  "qty": zod.int().min(updateGameSaveResponseSaveOneInventoryItemQtyMin),
+  "max": zod.int().min(updateGameSaveResponseSaveOneInventoryItemMaxMin),
+  "cost": zod.int().min(updateGameSaveResponseSaveOneInventoryItemCostMin),
+  "pack": zod.int().min(updateGameSaveResponseSaveOneInventoryItemPackMin),
+  "section": zod.string().optional()
+})),
+  "sound": zod.boolean(),
+  "music": zod.boolean()
+}),zod.null()]),
+  "revision": zod.int().min(updateGameSaveResponseRevisionMin),
+  "updatedAt": zod.coerce.date().nullable()
+})

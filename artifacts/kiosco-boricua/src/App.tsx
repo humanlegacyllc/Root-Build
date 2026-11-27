@@ -14,8 +14,10 @@ type Supply = { id: string; es: string; en: string; icon: string; qty: number; m
 type Save = { score: number; highScore: number; coins: number; orders: number; stage: number; stageOrders: number; level: number; inventory: Supply[]; sound: boolean; music: boolean };
 type RegisteredDevice = { id: string; userId: string; label: string; createdAt: string; lastSeenAt: string };
 type GameAccess = { unlocked: boolean; trialCompleted: boolean; registeredDevices: RegisteredDevice[]; currentDeviceId?: string; maxDevices: number; deviceLimit?: boolean };
+type SaveEnvelope = { save: Save | null; revision: number; updatedAt: string | null };
 const SAVE_KEY = 'kiosco-boricua-save-v1';
 const LEGACY_SAVE_KEY = 'kiosco-boricua-pre-unlock-save-v1';
+const SAVE_OWNER_KEY = 'kiosco-boricua-save-owner-v1';
 const basePath = import.meta.env.BASE_URL.replace(/\/$/, '');
 const clerkPublishableKey = publishableKeyFromHost(window.location.hostname, import.meta.env.VITE_CLERK_PUBLISHABLE_KEY);
 const clerkProxyUrl = import.meta.env.VITE_CLERK_PROXY_URL;
@@ -616,6 +618,84 @@ function visibleSuppliesForStage(inventory: Supply[], order: Slot[], level: numb
 }
 const CONFIG = { stageOrders: [10, 15, 25, 35, 50], stagesPerLevel: 5, basePoints: 100, maxSpeedBonus: 100, coinsPerOrder: 18, lowStock: 5, alertSeconds: 55 };
 const DEFAULT: Save = { score: 0, highScore: 0, coins: 120, orders: 0, stage: 1, stageOrders: 0, level: 1, inventory: INITIAL_SUPPLIES, sound: true, music: true };
+function normalizeSave(value: unknown): Save {
+  if (!value || typeof value !== 'object') return { ...DEFAULT, inventory: INITIAL_SUPPLIES.map((item) => ({ ...item })) };
+  const parsed = value as Partial<Save> & { language?: string };
+  delete parsed.language;
+  const savedInventory = Array.isArray(parsed.inventory) ? parsed.inventory : [];
+  const savedById = new Map(savedInventory.map((item) => [item.id, item]));
+  const migratedById = new Map<string, Supply>();
+  for (const item of savedInventory) {
+    if (SUPPLY_IDS.has(item.id)) continue;
+    const targetId = resolveSupplyReference(item.id);
+    if (!targetId || RETIRED_SUPPLY_IDS.has(item.id) && !SUPPLY_REFERENCE_ALIASES[item.id]) continue;
+    const existing = migratedById.get(targetId);
+    if (!existing || (Number(item.qty) || 0) > (Number(existing.qty) || 0)) migratedById.set(targetId, item);
+  }
+  const inventory = INITIAL_SUPPLIES.map((item) => {
+    const saved = savedById.get(item.id) ?? migratedById.get(item.id);
+    if (!saved) return { ...item };
+    const savedQty = Number(saved.qty);
+    return {
+      ...item,
+      qty: Number.isFinite(savedQty) ? Math.min(item.max, Math.max(0, savedQty)) : item.qty,
+    };
+  });
+  return { ...DEFAULT, ...parsed, stageOrders: parsed.stageOrders ?? 0, inventory };
+}
+
+function mergeSaves(remote: Save, local: Save): Save {
+  const remoteProgress = [remote.level, remote.stage, remote.stageOrders];
+  const localProgress = [local.level, local.stage, local.stageOrders];
+  const localIsFurther = localProgress.some((value, index) =>
+    value !== remoteProgress[index] && value > remoteProgress[index] &&
+    localProgress.slice(0, index).every((prior, priorIndex) => prior === remoteProgress[priorIndex]),
+  );
+  const progression = localIsFurther ? local : remote;
+  const localInventory = new Map(local.inventory.map((item) => [item.id, item]));
+  return {
+    ...progression,
+    score: Math.max(remote.score, local.score),
+    highScore: Math.max(remote.highScore, local.highScore),
+    coins: Math.max(remote.coins, local.coins),
+    orders: Math.max(remote.orders, local.orders),
+    inventory: INITIAL_SUPPLIES.map((item) => ({
+      ...item,
+      qty: Math.max(
+        remote.inventory.find((supply) => supply.id === item.id)?.qty ?? item.qty,
+        localInventory.get(item.id)?.qty ?? item.qty,
+      ),
+    })),
+    sound: local.sound,
+    music: local.music,
+  };
+}
+
+async function readSaveEnvelope(response: Response): Promise<SaveEnvelope> {
+  const body = await response.json() as Partial<SaveEnvelope> & { error?: string };
+  if (!response.ok || typeof body.revision !== 'number' || !('save' in body)) {
+    throw new Error(body.error || 'Your saved game could not be loaded.');
+  }
+  return {
+    save: body.save ? normalizeSave(body.save) : null,
+    revision: body.revision,
+    updatedAt: typeof body.updatedAt === 'string' ? body.updatedAt : null,
+  };
+}
+
+async function writeSaveEnvelope(save: Save, revision: number): Promise<{ conflict: boolean; envelope: SaveEnvelope }> {
+  const response = await fetch('/api/game/save', {
+    method: 'PUT',
+    credentials: 'include',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ save, revision }),
+  });
+  if (!response.ok && response.status !== 409) {
+    const body = await response.json().catch(() => ({})) as { error?: string };
+    throw new Error(body.error || 'Your game could not be saved to your account.');
+  }
+  return { conflict: response.status === 409, envelope: await readSaveEnvelope(response) };
+}
 const TEXT = {
   en: { front: 'FRONT END', frontSub: 'TAKE CUSTOMER ORDERS', back: 'BACK END', backSub: 'BUY SUPPLIES', play: 'PLAY', take: 'One order, coming right up!', ticket: 'HOUSE SPECIAL', complete: 'READY TO SERVE!', next: 'Next customer', pause: 'Paused', resume: 'Keep playing', settings: 'Settings', sound: 'Sound effects', music: 'Music', return: 'RETURN TO FRONT END', buy: 'PURCHASE', total: 'Purchase total', after: 'Coins after', insufficient: 'Not enough coins for this purchase', stock: 'In stock', status: 'STATUS', purchase: 'BUY', coins: 'COINS', itemUnit: 'items', outOfStock: 'OUT OF STOCK', enough: 'ENOUGH', lowStatus: 'LOW', criticalStatus: 'CRITICAL', outStatus: 'OUT', stage: 'STAGE', level: 'LEVEL', orders: 'orders', low: 'Heads up! Running low', restock: 'Visit the stockroom', restockBonus: 'SUPPLY BONUS!', bonusWindow: 'Purchase before time runs out for +12 coins and +60 points', continue: 'Continue', stageComplete: 'STAGE COMPLETE!', levelComplete: 'LEVEL COMPLETE!', newStage: 'Next stage', reset: 'Reset saved game', resetConfirm: 'Clear all game progress?', restartStage: 'Restart stage', restartConfirm: 'Restart this stage? Current stage progress will be cleared.', returnHome: 'Return home', rotate: 'LANDSCAPE MODE', rotateSub: 'Soul Food is designed for landscape play on every device. Rotate your screen to continue.', served: 'ORDERS SERVED', customers: 'In line', choose: 'Tap each dish to fill the order', ready: 'Serve order', pauseTitle: 'Take a little break', lost: 'That customer had to leave!', bonus: 'Nice work!', closed: 'Close this window to return to the game' },
 };
@@ -793,35 +873,10 @@ function formatOrderTime(seconds: number) {
 }
 function loadSave(): Save {
   try {
-    const raw = localStorage.getItem('kiosco-boricua-save-v1');
-    if (raw) {
-      const parsed = JSON.parse(raw) as Partial<Save> & { language?: string };
-      delete parsed.language;
-      const savedInventory = Array.isArray(parsed.inventory) ? parsed.inventory : [];
-      const savedById = new Map(savedInventory.map((item) => [item.id, item]));
-      const migratedById = new Map<string, Supply>();
-      for (const item of savedInventory) {
-        if (SUPPLY_IDS.has(item.id)) continue;
-        const targetId = resolveSupplyReference(item.id);
-        if (!targetId || RETIRED_SUPPLY_IDS.has(item.id) && !SUPPLY_REFERENCE_ALIASES[item.id]) continue;
-        const existing = migratedById.get(targetId);
-        if (!existing || (Number(item.qty) || 0) > (Number(existing.qty) || 0)) {
-          migratedById.set(targetId, item);
-        }
-      }
-      const inventory = INITIAL_SUPPLIES.map((item) => {
-        const saved = savedById.get(item.id) ?? migratedById.get(item.id);
-        if (!saved) return { ...item };
-        const savedQty = Number(saved.qty);
-        return {
-          ...item,
-          qty: Number.isFinite(savedQty) ? Math.min(item.max, Math.max(0, savedQty)) : item.qty,
-        };
-      });
-      return { ...DEFAULT, ...parsed, stageOrders: parsed.stageOrders ?? 0, inventory };
-    }
+    const raw = localStorage.getItem(SAVE_KEY);
+    if (raw) return normalizeSave(JSON.parse(raw));
   } catch { /* use fresh local game */ }
-  return DEFAULT;
+  return normalizeSave(DEFAULT);
 }
 type Session = { order?: Slot[]; placed?: Record<number, boolean>; timeLeft?: number; room?: 'front' | 'back'; alert?: boolean; supplyBonusPending?: boolean; alertTime?: number; lowStockCycleActive?: boolean; completionAwarded?: boolean };
 function loadSession(): Session {
@@ -894,6 +949,17 @@ function GameApplication() {
   const [, setLocation] = useLocation();
   const [session] = useState(loadSession);
   const [save, setSave] = useState<Save>(loadSave);
+  const [saveSyncStatus, setSaveSyncStatus] = useState<'idle' | 'syncing' | 'saved' | 'error'>('idle');
+  const [saveSyncError, setSaveSyncError] = useState('');
+  const [saveSyncAttempt, setSaveSyncAttempt] = useState(0);
+  const saveRef = useRef(save);
+  saveRef.current = save;
+  const saveRevisionRef = useRef(0);
+  const saveSyncReadyRef = useRef(false);
+  const saveSyncUserRef = useRef<string | null>(null);
+  const saveSyncQueueRef = useRef<Promise<void>>(Promise.resolve());
+  const localSaveTouchedRef = useRef(Boolean(localStorage.getItem(SAVE_KEY) || localStorage.getItem(LEGACY_SAVE_KEY)));
+  const previousSavedStateRef = useRef(save);
   const [screen, setScreen] = useState<'home' | 'game'>('home');
   const [access, setAccess] = useState<GameAccess | null>(null);
   const [accessLoading, setAccessLoading] = useState(true);
@@ -1089,8 +1155,93 @@ function GameApplication() {
       setPaused(false);
       return;
     }
+    const saveOwner = localStorage.getItem(SAVE_OWNER_KEY);
+    if (saveOwner && saveOwner !== user.id) {
+      const cleanSave = normalizeSave(DEFAULT);
+      saveRef.current = cleanSave;
+      setSave(cleanSave);
+      localSaveTouchedRef.current = false;
+      localStorage.removeItem(LEGACY_SAVE_KEY);
+      localStorage.removeItem('kiosco-boricua-session-v1');
+    }
     void refreshAccess();
   }, [isLoaded, user?.id, refreshAccess]);
+  useEffect(() => {
+    const userId = user?.id;
+    if (!isLoaded || !userId || !access?.currentDeviceId || access.deviceLimit) {
+      saveSyncReadyRef.current = false;
+      saveSyncUserRef.current = null;
+      saveRevisionRef.current = 0;
+      setSaveSyncStatus('idle');
+      setSaveSyncError('');
+      return;
+    }
+    if (saveSyncUserRef.current === userId && saveSyncReadyRef.current) return;
+
+    let active = true;
+    saveSyncUserRef.current = userId;
+    saveSyncReadyRef.current = false;
+    setSaveSyncStatus('syncing');
+    setSaveSyncError('');
+
+    void (async () => {
+      try {
+        const response = await fetch('/api/game/save', { credentials: 'include' });
+        let envelope = await readSaveEnvelope(response);
+        if (!active || saveSyncUserRef.current !== userId) return;
+
+        const owner = localStorage.getItem(SAVE_OWNER_KEY);
+        const mayImportLocal = owner === null || owner === userId;
+        const localSave = mayImportLocal && localSaveTouchedRef.current
+          ? saveRef.current
+          : normalizeSave(DEFAULT);
+        let candidate = envelope.save
+          ? mayImportLocal && localSaveTouchedRef.current
+            ? mergeSaves(envelope.save, localSave)
+            : envelope.save
+          : localSave;
+        if (!access.unlocked && (candidate.level > 1 || candidate.stage > 1)) {
+          if (!localStorage.getItem(LEGACY_SAVE_KEY)) localStorage.setItem(LEGACY_SAVE_KEY, JSON.stringify(candidate));
+          candidate = applyFreeTrialBoundary(candidate, access.trialCompleted);
+        }
+        const shouldWrite = !envelope.save || JSON.stringify(candidate) !== JSON.stringify(envelope.save);
+
+        if (shouldWrite) {
+          let completed = false;
+          for (let attempt = 0; attempt < 6; attempt += 1) {
+            const result = await writeSaveEnvelope(candidate, envelope.revision);
+            if (!active || saveSyncUserRef.current !== userId) return;
+            envelope = result.envelope;
+            if (result.conflict) {
+              candidate = envelope.save ? mergeSaves(envelope.save, candidate) : candidate;
+              if (JSON.stringify(candidate) === JSON.stringify(envelope.save)) {
+                completed = true;
+                break;
+              }
+              continue;
+            }
+            if (envelope.save) candidate = envelope.save;
+            completed = true;
+            break;
+          }
+          if (!completed) throw new Error('Your game changed on another device. Retry syncing to finish saving it.');
+        }
+
+        saveRevisionRef.current = envelope.revision;
+        localStorage.setItem(SAVE_OWNER_KEY, userId);
+        localSaveTouchedRef.current = true;
+        if (JSON.stringify(candidate) !== JSON.stringify(saveRef.current)) setSave(candidate);
+        saveSyncReadyRef.current = true;
+        setSaveSyncStatus('saved');
+      } catch (error) {
+        if (!active || saveSyncUserRef.current !== userId) return;
+        setSaveSyncError(error instanceof Error ? error.message : 'Your game could not be synced.');
+        setSaveSyncStatus('error');
+      }
+    })();
+
+    return () => { active = false; };
+  }, [isLoaded, user?.id, access?.currentDeviceId, access?.deviceLimit, access?.unlocked, access?.trialCompleted, saveSyncAttempt]);
   useEffect(() => {
     if (!isLoaded || !user) return;
     const signupResult = new URLSearchParams(window.location.search).get('signup');
@@ -1164,7 +1315,51 @@ function GameApplication() {
     audio.currentTime = 0;
     void audio.play().catch(() => {});
   }, [save.sound]);
-  useEffect(() => { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); }, [save]);
+  useEffect(() => {
+    if (save !== previousSavedStateRef.current) localSaveTouchedRef.current = true;
+    previousSavedStateRef.current = save;
+    localStorage.setItem(SAVE_KEY, JSON.stringify(save));
+  }, [save]);
+  useEffect(() => {
+    if (!user?.id || !saveSyncReadyRef.current || saveSyncUserRef.current !== user.id) return;
+    const timeout = window.setTimeout(() => {
+      saveSyncQueueRef.current = saveSyncQueueRef.current.catch(() => {}).then(async () => {
+        if (!saveSyncReadyRef.current || saveSyncUserRef.current !== user.id) return;
+        setSaveSyncStatus('syncing');
+        setSaveSyncError('');
+        try {
+          let candidate = saveRef.current;
+          let completed = false;
+          for (let attempt = 0; attempt < 6; attempt += 1) {
+            const result = await writeSaveEnvelope(candidate, saveRevisionRef.current);
+            if (saveSyncUserRef.current !== user.id) return;
+            saveRevisionRef.current = result.envelope.revision;
+            if (result.conflict) {
+              candidate = result.envelope.save
+                ? mergeSaves(result.envelope.save, saveRef.current)
+                : saveRef.current;
+              if (JSON.stringify(candidate) === JSON.stringify(result.envelope.save)) {
+                completed = true;
+                break;
+              }
+              setSave(candidate);
+              continue;
+            }
+            completed = true;
+            localStorage.setItem(SAVE_OWNER_KEY, user.id);
+            localSaveTouchedRef.current = true;
+            break;
+          }
+          if (!completed) throw new Error('Your game changed on another device. Retry syncing to finish saving it.');
+          setSaveSyncStatus('saved');
+        } catch (error) {
+          setSaveSyncError(error instanceof Error ? error.message : 'Your game could not be synced.');
+          setSaveSyncStatus('error');
+        }
+      });
+    }, 650);
+    return () => window.clearTimeout(timeout);
+  }, [save, user?.id]);
   useEffect(() => { localStorage.setItem('kiosco-boricua-session-v1', JSON.stringify({ order, placed, timeLeft, room, alert, supplyBonusPending, alertTime, lowStockCycleActive, completionAwarded })); }, [order, placed, timeLeft, room, alert, supplyBonusPending, alertTime, lowStockCycleActive, completionAwarded]);
   useEffect(() => {
     if (portraitMode || screen !== 'game' || paused || modal || room !== 'front' || celebrating) return;
@@ -1500,12 +1695,20 @@ function GameApplication() {
         <h2>{user.firstName ? `Welcome, ${user.firstName}` : 'Welcome back'}</h2>
         <p className="account-email">{user.primaryEmailAddress?.emailAddress}</p>
         {accessLoading ? <p className="account-status">Checking your game access…</p> : accessError && <p className="account-error" role="alert">{accessError}</p>}
+        {saveSyncStatus === 'syncing' && <p className="account-status" role="status">Syncing your game progress…</p>}
+        {saveSyncStatus === 'saved' && <p className="account-status" data-testid="game-save-sync-status" role="status">Game progress is synced to your account.</p>}
+        {saveSyncStatus === 'error' && <p className="account-error" role="alert">{saveSyncError}</p>}
         {access && !access.deviceLimit && <p className="account-status" data-testid="access-status">
           {access.unlocked ? 'Full game unlocked' : access.trialCompleted ? 'Free trial complete' : 'Free trial: Level 1 · Stage 1'}
           {' · '}{access.registeredDevices.length}/{access.maxDevices} devices
         </p>}
         <div className="account-actions">
           {accessError && <button className="account-secondary-button" onClick={() => void refreshAccess()}>Retry access check</button>}
+          {saveSyncStatus === 'error' && <button className="account-secondary-button" onClick={() => {
+            saveSyncReadyRef.current = false;
+            saveSyncUserRef.current = null;
+            setSaveSyncAttempt((attempt) => attempt + 1);
+          }}>Retry game sync</button>}
           <button className="account-secondary-button" onClick={() => setShowDevices((open) => !open)}>Manage devices</button>
           {access && !access.unlocked && <button className="account-primary-button" onClick={() => { setCheckoutMessage(''); setModal('unlock'); setPaused(true); }}>
             {access.trialCompleted ? 'Unlock the full game' : 'See full-game unlock'}
