@@ -312,6 +312,83 @@ test("an authenticated save follows the player to another registered device", as
   }
 });
 
+test("active devices receive remote score and inventory without losing local edits", async ({ page, browser }) => {
+  test.setTimeout(90_000);
+  await page.setViewportSize({ width: 844, height: 390 });
+  const initialSave = {
+    score: 500,
+    highScore: 500,
+    coins: 120,
+    orders: 0,
+    stage: 1,
+    stageOrders: 0,
+    level: 1,
+    inventory: [],
+    sound: true,
+    music: true,
+  };
+  const session = { ...stageOneOrder, room: "back", supplyBonusPending: true };
+  await page.addInitScript(({ save, gameSession }) => {
+    localStorage.setItem("kiosco-boricua-save-v1", JSON.stringify(save));
+    localStorage.setItem("kiosco-boricua-session-v1", JSON.stringify(gameSession));
+  }, { save: initialSave, gameSession: session });
+
+  const userId = await createTestAccount(page, true);
+  let secondDevice: Awaited<ReturnType<typeof signInAnotherDevice>> | undefined;
+  let releaseHeldWrite!: () => void;
+  try {
+    await expectAccountSaveSynced(page);
+    secondDevice = await signInAnotherDevice(browser, userId, session);
+    await expectAccountSaveSynced(secondDevice.page);
+    await page.getByTestId("play-button").click();
+    await secondDevice.page.getByTestId("play-button").click();
+    await expect(page.getByTestId("game-screen")).toBeVisible();
+    await expect(secondDevice.page.getByTestId("game-screen")).toBeVisible();
+
+    const secondChickenQty = secondDevice.page.getByTestId("stock-quantity-whole-chicken").locator("b");
+    const initialChickenQty = Number(await secondChickenQty.innerText());
+    let writeIntercepted!: () => void;
+    const writeStarted = new Promise<void>((resolve) => { writeIntercepted = resolve; });
+    const heldWrite = new Promise<void>((resolve) => { releaseHeldWrite = resolve; });
+    let hasHeldWrite = false;
+    await secondDevice.page.route("**/api/game/save", async (route) => {
+      if (route.request().method() !== "PUT") {
+        await route.continue();
+        return;
+      }
+      if (!hasHeldWrite) {
+        hasHeldWrite = true;
+        writeIntercepted();
+        await heldWrite;
+      }
+      await route.continue();
+    });
+
+    await secondDevice.page.getByTestId("settings-button").click();
+    await secondDevice.page.getByTestId("sound-toggle").click();
+    await secondDevice.page.getByTestId("close-settings").click();
+    await writeStarted;
+
+    const chickenAdd = page.getByTestId("supply-plus-whole-chicken");
+    await expect(chickenAdd).toHaveCount(1);
+    await chickenAdd.click();
+    await page.getByTestId("purchase-button").click();
+
+    await expect(secondDevice.page.getByTestId("score-value")).toHaveText("560", { timeout: 15_000 });
+    await expect.poll(async () => Number(await secondChickenQty.innerText()), { timeout: 15_000 })
+      .toBeGreaterThan(initialChickenQty);
+    const localSave = await secondDevice.page.evaluate(() =>
+      JSON.parse(localStorage.getItem("kiosco-boricua-save-v1") ?? "{}"),
+    );
+    expect(localSave.sound).toBe(false);
+    expect(await secondDevice.page.getByTestId("game-screen").isVisible()).toBe(true);
+  } finally {
+    releaseHeldWrite?.();
+    if (secondDevice) await secondDevice.context.close();
+    await deleteTestAccount(userId);
+  }
+});
+
 test("two active devices retry stale saves and keep the merged score and inventory", async ({ page, browser }) => {
   test.setTimeout(90_000);
   await page.setViewportSize({ width: 844, height: 390 });

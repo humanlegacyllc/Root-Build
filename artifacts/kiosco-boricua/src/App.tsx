@@ -693,6 +693,40 @@ function mergeSaves(remote: Save, local: Save): Save {
   };
 }
 
+function mergeUnsavedSave(remote: Save, local: Save, baseline: Save): Save {
+  const changedLocally = <K extends keyof Save>(key: K) =>
+    JSON.stringify(local[key]) !== JSON.stringify(baseline[key]);
+  const localProgressChanged =
+    local.level !== baseline.level ||
+    local.stage !== baseline.stage ||
+    local.stageOrders !== baseline.stageOrders;
+  const localInventory = new Map(local.inventory.map((item) => [item.id, item]));
+  const baselineInventory = new Map(baseline.inventory.map((item) => [item.id, item]));
+  return {
+    ...remote,
+    ...(localProgressChanged
+      ? { level: local.level, stage: local.stage, stageOrders: local.stageOrders }
+      : {}),
+    score: changedLocally('score') ? local.score : remote.score,
+    highScore: changedLocally('highScore') ? local.highScore : remote.highScore,
+    coins: changedLocally('coins') ? local.coins : remote.coins,
+    orders: changedLocally('orders') ? local.orders : remote.orders,
+    sound: changedLocally('sound') ? local.sound : remote.sound,
+    music: changedLocally('music') ? local.music : remote.music,
+    inventory: INITIAL_SUPPLIES.map((item) => {
+      const remoteSupply = remote.inventory.find((supply) => supply.id === item.id);
+      const localSupply = localInventory.get(item.id);
+      const baselineSupply = baselineInventory.get(item.id);
+      return {
+        ...item,
+        qty: localSupply && baselineSupply && localSupply.qty !== baselineSupply.qty
+          ? localSupply.qty
+          : remoteSupply?.qty ?? item.qty,
+      };
+    }),
+  };
+}
+
 async function readSaveEnvelope(response: Response, allowConflict = false): Promise<SaveEnvelope> {
   const body = await response.json() as Partial<SaveEnvelope> & { error?: string };
   if ((!response.ok && !(allowConflict && response.status === 409)) || typeof body.revision !== 'number' || !('save' in body)) {
@@ -1014,6 +1048,7 @@ function GameApplication() {
   const saveRef = useRef(save);
   saveRef.current = save;
   const saveRevisionRef = useRef(0);
+  const lastSyncedSaveRef = useRef<Save | null>(null);
   const saveSyncReadyRef = useRef(false);
   const saveSyncUserRef = useRef<string | null>(null);
   const saveSyncQueueRef = useRef<Promise<void>>(Promise.resolve());
@@ -1246,6 +1281,7 @@ function GameApplication() {
       saveSyncReadyRef.current = false;
       saveSyncUserRef.current = null;
       saveRevisionRef.current = 0;
+      lastSyncedSaveRef.current = null;
       setSaveSyncStatus('idle');
       setSaveSyncError('');
       return;
@@ -1255,12 +1291,13 @@ function GameApplication() {
     let active = true;
     saveSyncUserRef.current = userId;
     saveSyncReadyRef.current = false;
+    lastSyncedSaveRef.current = null;
     setSaveSyncStatus('syncing');
     setSaveSyncError('');
 
     void (async () => {
       try {
-        const response = await fetch('/api/game/save', { credentials: 'include' });
+        const response = await fetch('/api/game/save', { credentials: 'include', cache: 'no-store' });
         let envelope = await readSaveEnvelope(response);
         if (!active || saveSyncUserRef.current !== userId) return;
 
@@ -1311,6 +1348,7 @@ function GameApplication() {
         }
 
         saveRevisionRef.current = envelope.revision;
+        lastSyncedSaveRef.current = envelope.save ?? candidate;
         localStorage.setItem(SAVE_OWNER_KEY, userId);
         localSaveTouchedRef.current = true;
         if (JSON.stringify(candidate) !== JSON.stringify(saveRef.current)) setSave(candidate);
@@ -1326,6 +1364,44 @@ function GameApplication() {
 
     return () => { active = false; };
   }, [isLoaded, user?.id, access?.currentDeviceId, access?.deviceLimit, access?.unlocked, access?.trialCompleted, saveSyncAttempt]);
+  useEffect(() => {
+    const userId = user?.id;
+    if (!userId || !isLoaded) return;
+    let active = true;
+    let checking = false;
+    const refreshSavedProgress = async () => {
+      if (!active || checking || document.hidden || !saveSyncReadyRef.current ||
+        saveSyncUserRef.current !== userId) return;
+      checking = true;
+      try {
+        const response = await fetch('/api/game/save', { credentials: 'include', cache: 'no-store' });
+        const envelope = await readSaveEnvelope(response);
+        if (!active || saveSyncUserRef.current !== userId ||
+          envelope.revision <= saveRevisionRef.current || !envelope.save) return;
+
+        const current = saveRef.current;
+        const baseline = lastSyncedSaveRef.current ?? current;
+        const next = mergeUnsavedSave(envelope.save, current, baseline);
+        saveRevisionRef.current = envelope.revision;
+        lastSyncedSaveRef.current = envelope.save;
+        if (JSON.stringify(next) !== JSON.stringify(current)) setSave(next);
+      } catch {
+        // Transient read failures are retried on the next poll without interrupting play.
+      } finally {
+        checking = false;
+      }
+    };
+    const interval = window.setInterval(() => void refreshSavedProgress(), 2000);
+    const handleVisibilityChange = () => {
+      if (!document.hidden) void refreshSavedProgress();
+    };
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+    return () => {
+      active = false;
+      window.clearInterval(interval);
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+    };
+  }, [isLoaded, user?.id]);
   useEffect(() => {
     if (!isLoaded || !user) return;
     const signupResult = new URLSearchParams(window.location.search).get('signup');
@@ -1456,6 +1532,7 @@ function GameApplication() {
             if (saveSyncUserRef.current !== user.id) return;
             saveRevisionRef.current = result.envelope.revision;
             if (result.conflict) {
+              lastSyncedSaveRef.current = result.envelope.save;
               candidate = result.envelope.save
                 ? mergeSaves(result.envelope.save, saveRef.current)
                 : saveRef.current;
@@ -1471,6 +1548,7 @@ function GameApplication() {
             completed = true;
             localStorage.setItem(SAVE_OWNER_KEY, user.id);
             localSaveTouchedRef.current = true;
+            lastSyncedSaveRef.current = result.envelope.save ?? candidate;
             queuePendingSave(user.id, candidate, saveRevisionRef.current);
             clearPendingSave(user.id, candidate);
             break;

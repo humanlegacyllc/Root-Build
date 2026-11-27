@@ -14,3 +14,9 @@ Pending offline saves should be scoped to the signed-in account and treated as l
 **Why:** the server may advance while a device is offline, so replaying the stored revision can perpetuate a conflict or overwrite newer progress.
 
 **How to apply:** preserve failed writes locally, but refresh the revision from the server or a conflict response before retrying.
+
+When polling for another device's save, merge against the last acknowledged save field by field: use remote values for fields unchanged locally, and retain local values changed since that baseline.
+
+**Why:** a blind replacement discards in-progress edits, while a maxima-only merge cannot correctly preserve fields that legitimately decrease, such as coins after a purchase.
+
+**How to apply:** keep the last accepted server save as a baseline, advance it with each newer revision, and queue a write if combining remote and local changes produces a new save.
