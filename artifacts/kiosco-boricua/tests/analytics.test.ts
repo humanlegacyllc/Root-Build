@@ -85,6 +85,70 @@ test('all app analytics payloads use the privacy-safe event contract', () => {
   }
 });
 
+test('checkout starts retain the source of each unlock offer without identifiers', () => {
+  const declarations = new Map<string, ts.VariableDeclaration>();
+  const checkoutEvents: ts.CallExpression[] = [];
+
+  const visit = (node: ts.Node) => {
+    if (ts.isVariableDeclaration(node) && ts.isIdentifier(node.name)) {
+      declarations.set(node.name.text, node);
+    }
+
+    if (ts.isCallExpression(node) && ts.isIdentifier(node.expression) &&
+      node.expression.text === 'trackEvent' &&
+      node.arguments[0] &&
+      ts.isStringLiteral(node.arguments[0]) &&
+      node.arguments[0].text === 'checkout_start') {
+      checkoutEvents.push(node);
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(sourceFile);
+
+  const sourcesIn = (node: ts.Node | undefined): string[] => {
+    const sources: string[] = [];
+    if (!node) return sources;
+    const findSources = (current: ts.Node) => {
+      if (ts.isCallExpression(current) && ts.isIdentifier(current.expression) &&
+        current.expression.text === 'showUnlockOffer') {
+        const [source] = current.arguments;
+        assert.ok(source && ts.isStringLiteral(source), 'Unlock offer entry points must use explicit sources');
+        sources.push(source.text);
+      }
+      ts.forEachChild(current, findSources);
+    };
+    findSources(node);
+    return sources;
+  };
+
+  assert.deepEqual(sourcesIn(declarations.get('finishOrder')?.initializer), ['trial_completion']);
+  assert.deepEqual(sourcesIn(declarations.get('startGame')?.initializer), ['game_start']);
+
+  const settingsAccount = declarations.get('settingsAccount')?.initializer;
+  assert.ok(settingsAccount && ts.isObjectLiteralExpression(settingsAccount));
+  const settingsUnlock = settingsAccount.properties.find(
+    (property) => ts.isPropertyAssignment(property) && ts.isIdentifier(property.name) && property.name.text === 'onUnlock',
+  );
+  assert.ok(settingsUnlock && ts.isPropertyAssignment(settingsUnlock));
+  assert.deepEqual(sourcesIn(settingsUnlock.initializer), ['settings_menu']);
+
+  assert.equal(checkoutEvents.length, 1, 'Checkout start must be tracked at one controlled point');
+
+  const payload = checkoutEvents[0].arguments[1];
+  assert.ok(payload && ts.isObjectLiteralExpression(payload));
+  const fields = new Map(
+    payload.properties.map((property) => {
+      assert.ok(ts.isPropertyAssignment(property));
+      assert.ok(ts.isIdentifier(property.name));
+      return [property.name.text, property.initializer] as const;
+    }),
+  );
+  assert.deepEqual([...fields.keys()].sort(), ['product', 'provider', 'source']);
+  assert.equal(fields.get('source')?.getText(sourceFile), 'unlockOfferSource');
+  assert.equal(fields.get('product')?.getText(sourceFile), "'full_game'");
+  assert.equal(fields.get('provider')?.getText(sourceFile), "'stripe'");
+});
+
 test('tracking with no browser window is a no-op', () => {
   Reflect.deleteProperty(globalThis, 'window');
   assert.doesNotThrow(() => trackEvent('account_signup', { method: 'clerk' }));
