@@ -8,3 +8,4 @@
 - [Unclaimed Stripe sandbox webhooks](unclaimed-stripe-sandbox-webhooks.md) — a paid checkout can leave automatic delivery pending; a signed replay verifies the app handler but not delivery.
 - [Game save conflicts](game-save-conflicts.md) — stale-save 409 responses carry the latest save envelope and must be parsed so clients can merge and retry.
 - [Refunded game access](game-refund-access-policy.md) — full refunds and lost disputes revoke access; winning disputes restore it unless a full refund occurred.
+- [Optional analytics preference](optional-analytics-preference.md) — keep the existing default enabled, persist opt-out locally, and gate all optional events centrally.

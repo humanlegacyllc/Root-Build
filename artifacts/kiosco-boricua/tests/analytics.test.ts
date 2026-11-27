@@ -2,13 +2,14 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { afterEach, test } from 'node:test';
 import ts from 'typescript';
-import { trackEvent } from '../src/analytics.ts';
+import { isAnalyticsEnabled, setAnalyticsEnabled, trackEvent } from '../src/analytics.ts';
 
 const appSource = readFileSync(new URL('../src/App.tsx', import.meta.url), 'utf8');
 const sourceFile = ts.createSourceFile('App.tsx', appSource, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
 const originalWindow = Object.getOwnPropertyDescriptor(globalThis, 'window');
 
 afterEach(() => {
+  setAnalyticsEnabled(true);
   if (originalWindow) Object.defineProperty(globalThis, 'window', originalWindow);
   else Reflect.deleteProperty(globalThis, 'window');
 });
@@ -110,4 +111,31 @@ test('a throwing hosted tracker never escapes into gameplay', () => {
     },
   });
   assert.doesNotThrow(() => trackEvent('free_trial_completed', { product: 'full_game' }));
+});
+
+test('the saved opt-out disables every event until the preference is enabled again', () => {
+  const stored = new Map<string, string>();
+  const sentEvents: string[] = [];
+  Object.defineProperty(globalThis, 'window', {
+    configurable: true,
+    value: {
+      localStorage: {
+        getItem: (key: string) => stored.get(key) ?? null,
+        setItem: (key: string, value: string) => stored.set(key, value),
+      },
+      umami: { track: (name: string) => sentEvents.push(name) },
+    },
+  });
+
+  setAnalyticsEnabled(false);
+  assert.equal(stored.get('kiosco-boricua-optional-analytics-v1'), 'false');
+  assert.equal(isAnalyticsEnabled(), false);
+  trackEvent('account_signup', { method: 'clerk' });
+  trackEvent('checkout_start', { product: 'full_game', provider: 'stripe', source: 'settings_menu' });
+  assert.deepEqual(sentEvents, []);
+
+  setAnalyticsEnabled(true);
+  assert.equal(stored.get('kiosco-boricua-optional-analytics-v1'), 'true');
+  trackEvent('account_signup', { method: 'clerk' });
+  assert.deepEqual(sentEvents, ['account_signup']);
 });

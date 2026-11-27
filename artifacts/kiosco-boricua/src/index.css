@@ -277,6 +277,8 @@
 .account-gate-actions { display: grid; gap: 9px; }
 .settings-modal { width: min(470px, 94vw); }
 .settings-account-section { margin: 14px 0 4px; padding: 13px; border: 1px solid #dfcda6; border-radius: 14px; background: #fffdf5; text-align: left; }
+.settings-analytics-section { margin: 12px 0; text-align: left; }
+.settings-analytics-section p { margin: 0 4px 7px; color: #648277; font-size: 11px; line-height: 1.45; }
 .settings-account-section h3 { margin: 0 0 8px; color: #28584a; font: 800 14px 'Baloo 2', sans-serif; }
 .settings-account-section .account-email { margin: 0 0 8px; font-size: 12px; }
 .settings-account-section .account-status, .settings-account-section .account-error { margin: 7px 0; font-size: 11px; line-height: 1.4; }

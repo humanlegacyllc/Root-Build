@@ -5,7 +5,7 @@ import { publishableKeyFromHost } from '@clerk/react/internal';
 import { Route, Router as WouterRouter, Switch, useLocation } from 'wouter';
 import { SUPPLY_CATALOG, supplyId, type SupplySection } from './supplyCatalog';
 import { getNextProgression, getProgressAfterUnlock } from './gameProgression';
-import { trackEvent } from './analytics';
+import { isAnalyticsEnabled, setAnalyticsEnabled, trackEvent } from './analytics';
 
 type Category = 'starch' | 'fried' | 'drink' | 'dessert' | 'sauce' | 'alacarte';
 type Food = { id: string; es: string; en: string; category: Category; icon: 'rice' | 'plantain' | 'meat' | 'juice' | 'coconut' | 'cake' | 'bowl' | 'soup'; supply: string };
@@ -17,6 +17,7 @@ type GameAccess = { unlocked: boolean; trialCompleted: boolean; accessRevokedRea
 type SaveEnvelope = { save: Save | null; revision: number; updatedAt: string | null };
 type SettingsAccount = {
   signedIn: boolean;
+  analyticsEnabled: boolean;
   email: string;
   access: GameAccess | null;
   accessLoading: boolean;
@@ -33,6 +34,7 @@ type SettingsAccount = {
   onToggleDevices: () => void;
   onRemoveDevice: (deviceId: string) => Promise<void>;
   onUnlock: () => void;
+  onToggleAnalytics: () => void;
 };
 const SAVE_KEY = 'kiosco-boricua-save-v1';
 const LEGACY_SAVE_KEY = 'kiosco-boricua-pre-unlock-save-v1';
@@ -1019,6 +1021,7 @@ function GameApplication() {
   const previousSavedStateRef = useRef(save);
   const [screen, setScreen] = useState<'home' | 'game'>('home');
   const [showAccountGate, setShowAccountGate] = useState(false);
+  const [analyticsEnabled, setAnalyticsPreference] = useState(isAnalyticsEnabled);
   const [access, setAccess] = useState<GameAccess | null>(null);
   const [accessLoading, setAccessLoading] = useState(true);
   const [accessError, setAccessError] = useState('');
@@ -1809,6 +1812,7 @@ function GameApplication() {
   };
   const settingsAccount: SettingsAccount = {
     signedIn: Boolean(user),
+    analyticsEnabled,
     email: user?.primaryEmailAddress?.emailAddress ?? '',
     access,
     accessLoading,
@@ -1828,6 +1832,11 @@ function GameApplication() {
       setCheckoutMessage('');
       showUnlockOffer('settings_menu');
       if (screen === 'game') setPaused(true);
+    },
+    onToggleAnalytics: () => {
+      const nextPreference = !analyticsEnabled;
+      setAnalyticsEnabled(nextPreference);
+      setAnalyticsPreference(nextPreference);
     },
   };
 
@@ -2046,6 +2055,12 @@ function SettingsModal({ save, t, account, onPatch, onClose, onReset }: {
   return <div className="modal-scrim" data-testid="settings-modal"><section className="game-modal settings-modal"><button className="modal-close" onClick={onClose} data-testid="close-settings"><X /></button><div className="modal-sticker"><Settings size={24} /></div><p className="modal-eyebrow">SOUL FOOD</p><h2>{t.settings}</h2>
     <button className="setting-row" onClick={() => onPatch({ sound: !save.sound })} data-testid="sound-toggle"><span>{save.sound ? <Volume2 /> : <VolumeX />}{t.sound}</span><b className={save.sound ? 'switch-on' : ''}>{save.sound ? 'ON' : 'OFF'}</b></button>
     <button className="setting-row" onClick={() => onPatch({ music: !save.music })} data-testid="music-toggle"><span>{save.music ? <Volume2 /> : <VolumeX />}{t.music}</span><b className={save.music ? 'switch-on' : ''}>{save.music ? 'ON' : 'OFF'}</b></button>
+    <div className="settings-analytics-section">
+      <p>Optional gameplay and purchase-flow events help improve the game. Events do not include account or payment IDs.</p>
+      <button className="setting-row" onClick={account.onToggleAnalytics} aria-pressed={account.analyticsEnabled} data-testid="analytics-toggle">
+        <span><Sparkles />Optional analytics</span><b className={account.analyticsEnabled ? 'switch-on' : ''}>{account.analyticsEnabled ? 'ON' : 'OFF'}</b>
+      </button>
+    </div>
     <section className="settings-account-section" aria-labelledby="settings-account-title" data-testid="settings-account-section">
       <h3 id="settings-account-title">Account &amp; game access</h3>
       {!account.signedIn ? <>

@@ -20,6 +20,8 @@ type AnalyticsEventPayloads = {
 };
 
 type AnalyticsData = Record<string, string | number | boolean>;
+const ANALYTICS_PREFERENCE_KEY = 'kiosco-boricua-optional-analytics-v1';
+let inMemoryAnalyticsPreference: boolean | null = null;
 
 declare global {
   interface Window {
@@ -29,11 +31,36 @@ declare global {
   }
 }
 
+export function isAnalyticsEnabled(): boolean {
+  if (typeof window !== 'undefined') {
+    try {
+      const storedPreference = window.localStorage?.getItem(ANALYTICS_PREFERENCE_KEY);
+      if (storedPreference === 'true') return true;
+      if (storedPreference === 'false') return false;
+    } catch {
+      // Fall back to the in-memory preference when browser storage is unavailable.
+    }
+  }
+
+  return inMemoryAnalyticsPreference ?? true;
+}
+
+export function setAnalyticsEnabled(enabled: boolean): void {
+  inMemoryAnalyticsPreference = enabled;
+  if (typeof window === 'undefined') return;
+
+  try {
+    window.localStorage?.setItem(ANALYTICS_PREFERENCE_KEY, String(enabled));
+  } catch {
+    // Keep the preference in memory even when browser storage is unavailable.
+  }
+}
+
 export function trackEvent<EventName extends keyof AnalyticsEventPayloads>(
   name: EventName,
   data: AnalyticsEventPayloads[EventName],
 ): void {
-  if (typeof window === 'undefined') return;
+  if (typeof window === 'undefined' || !isAnalyticsEnabled()) return;
 
   try {
     window.umami?.track(name, data);
