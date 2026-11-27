@@ -880,7 +880,7 @@ function App() {
   }, []);
 
   useEffect(() => {
-    const audio = new Audio('/game-audio/order-success.mp3');
+    const audio = new Audio('/game-audio/order-success.mp3?v=2');
     audio.volume = 0.45;
     audio.preload = 'auto';
     orderSuccessAudio.current = audio;
@@ -913,7 +913,7 @@ function App() {
   }, []);
 
   useEffect(() => {
-    const audio = new Audio('/game-audio/supply-purchase-success.mp3');
+    const audio = new Audio('/game-audio/supply-purchase-success.mp3?v=2');
     audio.volume = 0.4;
     audio.preload = 'auto';
     supplyPurchaseSuccessAudio.current = audio;
