@@ -1433,6 +1433,10 @@ function GameApplication() {
   const progress = save.stageOrders;
   const orderComplete = order.length > 0 && order.every((_, i) => placed[i]);
   const stockStatus = (s: Supply) => s.qty === 0 ? 'OUT' : s.qty <= 3 ? 'CRITICAL' : s.qty <= 7 ? 'LOW' : 'ENOUGH';
+  const showUnlockOffer = (source: 'trial_completion' | 'game_start' | 'account_panel') => {
+    trackEvent('unlock_offer_viewed', { product: 'full_game', source });
+    setModal('unlock');
+  };
   const placeFood = useCallback((foodId: string, slotIndex: number) => {
     if (placed[slotIndex] || paused || modal) return;
     const food = FOOD.find((f) => f.id === foodId);
@@ -1480,6 +1484,9 @@ function GameApplication() {
       unlocked: Boolean(access?.unlocked),
     });
     const { doneStage, doneLevel, trialFinished } = progression;
+    if (trialFinished) {
+      trackEvent('free_trial_completed', { product: 'full_game' });
+    }
     patchSave({
       score: save.score + points,
       highScore: Math.max(save.highScore, save.score + points),
@@ -1502,7 +1509,7 @@ function GameApplication() {
     setToast(`+${points} pts  ·  +${CONFIG.coinsPerOrder} coins`);
     window.setTimeout(() => {
       setToast('');
-      if (trialFinished) setModal('unlock');
+      if (trialFinished) showUnlockOffer('trial_completion');
       else if (doneLevel) setModal('level');
       else if (doneStage) setModal('stage');
       else { setOrder(newOrder(save.level)); setPlaced({}); setTimeLeft(orderTimeForLevel(save.level, save.stage)); setCompletionAwarded(false); }
@@ -1525,7 +1532,7 @@ function GameApplication() {
       return;
     }
     if (!access.unlocked && access.trialCompleted) {
-      setModal('unlock');
+      showUnlockOffer('game_start');
       setPaused(true);
       return;
     }
@@ -1710,7 +1717,7 @@ function GameApplication() {
             setSaveSyncAttempt((attempt) => attempt + 1);
           }}>Retry game sync</button>}
           <button className="account-secondary-button" onClick={() => setShowDevices((open) => !open)}>Manage devices</button>
-          {access && !access.unlocked && <button className="account-primary-button" onClick={() => { setCheckoutMessage(''); setModal('unlock'); setPaused(true); }}>
+          {access && !access.unlocked && <button className="account-primary-button" onClick={() => { setCheckoutMessage(''); showUnlockOffer('account_panel'); setPaused(true); }}>
             {access.trialCompleted ? 'Unlock the full game' : 'See full-game unlock'}
           </button>}
           <button className="account-text-button" onClick={() => void signOut({ redirectUrl: basePath || '/' })}>Sign out</button>
