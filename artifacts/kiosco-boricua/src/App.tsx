@@ -1025,6 +1025,7 @@ function GameApplication() {
   const [showDevices, setShowDevices] = useState(false);
   const [checkoutBusy, setCheckoutBusy] = useState(false);
   const [checkoutMessage, setCheckoutMessage] = useState('');
+  const [unlockOfferSource, setUnlockOfferSource] = useState<'trial_completion' | 'game_start' | 'settings_menu' | null>(null);
   const [portraitMode, setPortraitMode] = useState(() => window.matchMedia('(orientation: portrait)').matches);
   const [room, setRoom] = useState<'front' | 'back'>(session.room || 'front');
   const [order, setOrder] = useState<Slot[]>(session.order || newOrder(loadSave().level));
@@ -1548,8 +1549,15 @@ function GameApplication() {
   const orderComplete = order.length > 0 && order.every((_, i) => placed[i]);
   const stockStatus = (s: Supply) => s.qty === 0 ? 'OUT' : s.qty <= 3 ? 'CRITICAL' : s.qty <= 7 ? 'LOW' : 'ENOUGH';
   const showUnlockOffer = (source: 'trial_completion' | 'game_start' | 'settings_menu') => {
+    setUnlockOfferSource(source);
     trackEvent('unlock_offer_viewed', { product: 'full_game', source });
     setModal('unlock');
+  };
+  const recordUnlockOfferDismissal = () => {
+    if (unlockOfferSource && !access?.unlocked) {
+      trackEvent('unlock_offer_dismissed', { product: 'full_game', source: unlockOfferSource });
+    }
+    setUnlockOfferSource(null);
   };
   const placeFood = useCallback((foodId: string, slotIndex: number) => {
     if (placed[slotIndex] || paused || modal) return;
@@ -1858,9 +1866,9 @@ function GameApplication() {
       onSignIn={() => { setShowAccountGate(false); setLocation('/sign-in'); }}
     />}
     {modal === 'unlock' && <UnlockModal
-      onClose={() => { setModal(null); setPaused(false); }}
+      onClose={() => { recordUnlockOfferDismissal(); setModal(null); setPaused(false); }}
       onUnlock={startCheckout}
-      onManageDevices={() => { setModal('settings'); setShowDevices(true); }}
+      onManageDevices={() => { setUnlockOfferSource(null); setModal('settings'); setShowDevices(true); }}
       checkoutPending={checkoutBusy}
       checkoutMessage={checkoutMessage}
       unlocked={Boolean(access?.unlocked)}
@@ -1979,6 +1987,7 @@ function GameApplication() {
       account={settingsAccount}
       onClose={() => {
         if (modal === 'unlock') {
+          recordUnlockOfferDismissal();
           setModal(null);
           setPaused(false);
           setScreen('home');
@@ -2004,7 +2013,7 @@ function GameApplication() {
       onUnlock={startCheckout}
       checkoutPending={checkoutBusy}
       checkoutMessage={checkoutMessage}
-      onManageDevices={() => { setModal('settings'); setShowDevices(true); setPaused(true); }}
+      onManageDevices={() => { setUnlockOfferSource(null); setModal('settings'); setShowDevices(true); setPaused(true); }}
       unlocked={Boolean(access?.unlocked)}
       accessRevokedReason={access?.accessRevokedReason ?? null}
     />}

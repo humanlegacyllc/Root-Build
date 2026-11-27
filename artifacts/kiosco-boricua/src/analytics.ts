@@ -4,6 +4,10 @@ type AnalyticsEventPayloads = {
   game_unlock_verified: { product: 'full_game'; verification: 'server_confirmed' };
   checkout_start: { product: 'full_game'; provider: 'stripe' };
   device_removed: { remaining_devices: number };
+  unlock_offer_dismissed: {
+    product: 'full_game';
+    source: 'trial_completion' | 'game_start' | 'settings_menu';
+  };
   unlock_offer_viewed: {
     product: 'full_game';
     source: 'trial_completion' | 'game_start' | 'settings_menu';

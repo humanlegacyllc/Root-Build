@@ -20,6 +20,7 @@ test('all app analytics payloads use the privacy-safe event contract', () => {
     game_unlock_verified: ['product', 'verification'],
     checkout_start: ['product', 'provider'],
     device_removed: ['remaining_devices'],
+    unlock_offer_dismissed: ['product', 'source'],
     unlock_offer_viewed: ['product', 'source'],
     free_trial_completed: ['product'],
   };
@@ -65,8 +66,9 @@ test('all app analytics payloads use the privacy-safe event contract', () => {
       assert.ok(isShorthand || ts.isPropertyAssignment(property));
       const key = property.name.text;
       const value = isShorthand ? property.name : property.initializer;
-      const approvedDynamicSource = eventName === 'unlock_offer_viewed' && key === 'source' &&
-        ts.isIdentifier(value) && value.text === 'source';
+      const approvedDynamicSource = key === 'source' && ts.isIdentifier(value) &&
+        ((eventName === 'unlock_offer_viewed' && value.text === 'source') ||
+          (eventName === 'unlock_offer_dismissed' && value.text === 'unlockOfferSource'));
       const approvedDeviceCount = eventName === 'device_removed' && key === 'remaining_devices' &&
         value.getText(sourceFile) === 'body.devices?.length ?? 0';
       assert.ok(
