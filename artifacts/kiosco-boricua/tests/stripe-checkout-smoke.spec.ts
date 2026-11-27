@@ -91,39 +91,73 @@ test("a paid hosted test checkout unlocks the same account on a second device", 
       return rows[0]?.checkoutSessionId;
     }, { timeout: 30_000, intervals: [500, 1_000, 2_000] }).toBe(paidSession.id);
 
+    await expect(page.getByTestId("access-status")).toContainText("Full game unlocked", { timeout: 30_000 });
+
     const endpoints = await stripe.webhookEndpoints.list({ limit: 100 });
     const webhookEndpoint = endpoints.data.find((endpoint) =>
       endpoint.status === "enabled" && endpoint.url.endsWith("/api/stripe/webhook"),
     );
     if (!webhookEndpoint) throw new Error("The enabled game webhook endpoint is missing.");
 
-    // Redelivery after recovery must remain safe and must not create another entitlement.
+    // Remove the success-return recovery result so the two independent grant
+    // paths compete to create the same entitlement.
+    await db.delete(gameEntitlementsTable).where(eq(gameEntitlementsTable.userId, userId));
+
     const payload = JSON.stringify(completedEvent);
     const signature = stripe.webhooks.generateTestHeaderString({
       payload,
       secret: await getStripeWebhookSecret(),
     });
+    const [recoveryResult, webhookResponse] = await Promise.all([
+      page.evaluate(async (sessionId) => {
+        const response = await fetch("/api/game/checkout/recover", {
+          method: "POST",
+          credentials: "include",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ sessionId }),
+        });
+        return { status: response.status, body: await response.json() };
+      }, paidSession.id),
+      fetch(webhookEndpoint.url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "Stripe-Signature": signature },
+        body: payload,
+      }),
+    ]);
+    expect(recoveryResult.status).toBe(200);
+    expect(recoveryResult.body).toMatchObject({ unlocked: true });
+    expect(webhookResponse.status).toBe(200);
+
     for (let delivery = 0; delivery < 2; delivery += 1) {
-      const webhookResponse = await fetch(webhookEndpoint.url, {
+      const redeliveryResponse = await fetch(webhookEndpoint.url, {
         method: "POST",
         headers: { "Content-Type": "application/json", "Stripe-Signature": signature },
         body: payload,
       });
-      expect(webhookResponse.status).toBe(200);
+      expect(redeliveryResponse.status).toBe(200);
     }
 
     await expect.poll(async () => {
-      const rows = await db.select({
+      const accountRows = await db.select({
         userId: gameEntitlementsTable.userId,
         checkoutSessionId: gameEntitlementsTable.checkoutSessionId,
       })
         .from(gameEntitlementsTable)
         .where(eq(gameEntitlementsTable.userId, userId))
         .limit(2);
-      return rows.length === 1 && rows[0]?.checkoutSessionId === paidSession.id;
+      const sessionRows = await db.select({
+        userId: gameEntitlementsTable.userId,
+        checkoutSessionId: gameEntitlementsTable.checkoutSessionId,
+      })
+        .from(gameEntitlementsTable)
+        .where(eq(gameEntitlementsTable.checkoutSessionId, paidSession.id))
+        .limit(2);
+      return accountRows.length === 1 &&
+        accountRows[0]?.checkoutSessionId === paidSession.id &&
+        sessionRows.length === 1 &&
+        sessionRows[0]?.userId === userId;
     }, { timeout: 90_000, intervals: [500, 1_000, 2_000] }).toBe(true);
 
-    await expect(page.getByTestId("access-status")).toContainText("Full game unlocked", { timeout: 30_000 });
     const firstDeviceAccess = await page.evaluate(async () => {
       const response = await fetch("/api/game/access", { credentials: "include" });
       return response.json();
