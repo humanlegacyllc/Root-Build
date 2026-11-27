@@ -64,7 +64,10 @@ test("a paid hosted test checkout unlocks the same account on a second device", 
     await expect(saveWithLink).not.toBeChecked();
 
     const payButton = paymentFrame.getByRole("button", { name: /pay/i }).last();
-    const successReturn = page.waitForURL((url) => url.searchParams.get("checkout") === "success", { timeout: 90_000 });
+    const successReturn = page.waitForURL((url) =>
+      url.searchParams.get("checkout") === "success" && Boolean(url.searchParams.get("session_id")),
+      { timeout: 90_000 },
+    );
     await payButton.click();
     await successReturn;
 
@@ -75,6 +78,18 @@ test("a paid hosted test checkout unlocks the same account on a second device", 
       return session.metadata?.userId === userId && session.payment_status === "paid";
     });
     if (!completedEvent) throw new Error("Stripe did not create a paid Checkout Session event for this account.");
+    const paidSession = completedEvent.data.object as Stripe.Checkout.Session;
+
+    // Recovery must grant access from Stripe's live session even before webhook delivery.
+    await expect.poll(async () => {
+      const rows = await db.select({
+        userId: gameEntitlementsTable.userId,
+        checkoutSessionId: gameEntitlementsTable.checkoutSessionId,
+      }).from(gameEntitlementsTable)
+        .where(eq(gameEntitlementsTable.userId, userId))
+        .limit(1);
+      return rows[0]?.checkoutSessionId;
+    }, { timeout: 30_000, intervals: [500, 1_000, 2_000] }).toBe(paidSession.id);
 
     const endpoints = await stripe.webhookEndpoints.list({ limit: 100 });
     const webhookEndpoint = endpoints.data.find((endpoint) =>
@@ -82,26 +97,30 @@ test("a paid hosted test checkout unlocks the same account on a second device", 
     );
     if (!webhookEndpoint) throw new Error("The enabled game webhook endpoint is missing.");
 
-    // The unclaimed sandbox leaves automatic deliveries pending; replay this genuine event
-    // through the configured endpoint with its managed signing secret to verify the handler.
+    // Redelivery after recovery must remain safe and must not create another entitlement.
     const payload = JSON.stringify(completedEvent);
     const signature = stripe.webhooks.generateTestHeaderString({
       payload,
       secret: await getStripeWebhookSecret(),
     });
-    const webhookResponse = await fetch(webhookEndpoint.url, {
-      method: "POST",
-      headers: { "Content-Type": "application/json", "Stripe-Signature": signature },
-      body: payload,
-    });
-    expect(webhookResponse.status).toBe(200);
+    for (let delivery = 0; delivery < 2; delivery += 1) {
+      const webhookResponse = await fetch(webhookEndpoint.url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "Stripe-Signature": signature },
+        body: payload,
+      });
+      expect(webhookResponse.status).toBe(200);
+    }
 
     await expect.poll(async () => {
-      const rows = await db.select({ userId: gameEntitlementsTable.userId })
+      const rows = await db.select({
+        userId: gameEntitlementsTable.userId,
+        checkoutSessionId: gameEntitlementsTable.checkoutSessionId,
+      })
         .from(gameEntitlementsTable)
         .where(eq(gameEntitlementsTable.userId, userId))
-        .limit(1);
-      return rows.length === 1;
+        .limit(2);
+      return rows.length === 1 && rows[0]?.checkoutSessionId === paidSession.id;
     }, { timeout: 90_000, intervals: [500, 1_000, 2_000] }).toBe(true);
 
     await expect(page.getByTestId("access-status")).toContainText("Full game unlocked", { timeout: 30_000 });

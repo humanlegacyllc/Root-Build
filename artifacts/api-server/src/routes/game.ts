@@ -5,7 +5,8 @@ import { and, desc, eq, sql } from "drizzle-orm";
 import { UpdateGameSaveBody, UpdateGameSaveResponse } from "@workspace/api-zod";
 import { db, gameAccountsTable, gameDevicesTable, gameEntitlementsTable, gameSavesTable } from "@workspace/db";
 import { getUncachableStripeClient } from "../stripeClient";
-import { canRegisterAnotherDevice, DEVICE_LIMIT, FULL_GAME_PRICE_CENTS, FULL_GAME_SKU } from "../gameAccessPolicy";
+import { canRegisterAnotherDevice, DEVICE_LIMIT, FULL_GAME_SKU } from "../gameAccessPolicy";
+import { getFullGameProductAndPrice, grantFullGameEntitlement, verifyFullGameCheckoutSession } from "../gameEntitlement";
 
 const router: IRouter = Router();
 const COOKIE_NAME = "soul_food_device";
@@ -113,23 +114,6 @@ async function registerDevice(req: AuthenticatedRequest, res: Response, userId: 
     const [registered] = await tx.insert(gameDevicesTable).values({ id: deviceId, userId, label }).returning();
     return { allowed: true as const, deviceId, devices: [...devices, registered] };
   });
-}
-
-async function findFullGamePrice() {
-  const stripe = await getUncachableStripeClient();
-  const products = await stripe.products.search({
-    query: `active:'true' AND metadata['sku']:'${FULL_GAME_SKU}'`,
-    limit: 10,
-  });
-  if (products.data.length !== 1) throw new Error("The full-game product is not configured.");
-  const prices = await stripe.prices.list({ product: products.data[0].id, active: true, limit: 100 });
-  const matching = prices.data.filter((price) =>
-    price.unit_amount === FULL_GAME_PRICE_CENTS &&
-    price.currency === "usd" &&
-    price.type === "one_time",
-  );
-  if (matching.length !== 1) throw new Error("The full-game one-time price is not configured.");
-  return matching[0].id;
 }
 
 router.get("/game/access", async (req, res): Promise<void> => {
@@ -287,7 +271,7 @@ router.post("/game/checkout", async (req, res): Promise<void> => {
       .set({ stripeCustomerId: customerId, updatedAt: new Date() })
       .where(eq(gameAccountsTable.userId, userId));
   }
-  const priceId = await findFullGamePrice();
+  const { priceId } = await getFullGameProductAndPrice(stripe);
   const browserOrigin = req.get("origin");
   const host = req.get("host");
   let originHost = "";
@@ -307,7 +291,7 @@ router.post("/game/checkout", async (req, res): Promise<void> => {
     line_items: [{ price: priceId, quantity: 1 }],
     client_reference_id: userId,
     metadata: { userId, sku: FULL_GAME_SKU },
-    success_url: `${browserOrigin}/?checkout=success`,
+    success_url: `${browserOrigin}/?checkout=success&session_id={CHECKOUT_SESSION_ID}`,
     cancel_url: `${browserOrigin}/?checkout=cancelled`,
   });
   if (!checkout.url) {
@@ -315,6 +299,33 @@ router.post("/game/checkout", async (req, res): Promise<void> => {
     return;
   }
   res.json({ url: checkout.url });
+});
+
+router.post("/game/checkout/recover", async (req, res): Promise<void> => {
+  const userId = getUserId(req, res);
+  if (!userId) return;
+  const sessionId = req.body?.sessionId;
+  if (typeof sessionId !== "string" || sessionId.length > 255 || !/^cs_[A-Za-z0-9_]+$/.test(sessionId)) {
+    res.status(400).json({ error: "A valid Stripe Checkout Session is required." });
+    return;
+  }
+
+  const verification = await verifyFullGameCheckoutSession(sessionId, userId);
+  if (!verification.matchesPurchase) {
+    res.status(404).json({ error: "This payment could not be verified for this account." });
+    return;
+  }
+  if (!verification.paid) {
+    res.status(202).json({ unlocked: false, recovered: false });
+    return;
+  }
+
+  const result = await grantFullGameEntitlement(userId, verification.session);
+  if (!result.unlocked) {
+    res.status(409).json({ error: "The payment could not be attached to this account." });
+    return;
+  }
+  res.json(result);
 });
 
 export default router;

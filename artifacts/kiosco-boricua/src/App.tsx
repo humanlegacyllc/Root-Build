@@ -1331,7 +1331,9 @@ function GameApplication() {
   }, [isLoaded, user?.id]);
   useEffect(() => {
     if (!isLoaded || !user) return;
-    const checkoutResult = new URLSearchParams(window.location.search).get('checkout');
+    const checkoutParams = new URLSearchParams(window.location.search);
+    const checkoutResult = checkoutParams.get('checkout');
+    const checkoutSessionId = checkoutParams.get('session_id');
     if (!checkoutResult) return;
     window.history.replaceState({}, '', window.location.pathname);
     if (checkoutResult === 'cancelled') {
@@ -1344,20 +1346,44 @@ function GameApplication() {
     setCheckoutMessage('Payment received. Waiting for Stripe to confirm your full-game unlock…');
     setModal('settings');
     let checks = 0;
-    const poll = window.setInterval(() => {
+    let active = true;
+    let timer: number | undefined;
+    const poll = async () => {
+      if (!active) return;
       checks += 1;
-      void refreshAccess().then((next) => {
+      try {
+        if (checkoutSessionId) {
+          const response = await fetch('/api/game/checkout/recover', {
+            method: 'POST',
+            credentials: 'include',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ sessionId: checkoutSessionId }),
+          });
+          if (!response.ok && response.status !== 202) {
+            const body = await response.json() as { error?: string };
+            throw new Error(body.error || 'The payment could not be verified yet.');
+          }
+        }
+        const next = await refreshAccess();
         if (next?.unlocked) {
           trackEvent('game_unlock_verified', { product: 'full_game', verification: 'server_confirmed' });
           setCheckoutMessage('Full game unlocked for this account.');
-          window.clearInterval(poll);
+          return;
         } else if (checks >= 8) {
           setCheckoutMessage('Stripe is still confirming the payment. Return to this page shortly to refresh access.');
-          window.clearInterval(poll);
         }
-      });
-    }, 2000);
-    return () => window.clearInterval(poll);
+      } catch (error) {
+        if (checks >= 8) {
+          setCheckoutMessage(error instanceof Error ? error.message : 'Payment verification is temporarily unavailable.');
+        }
+      }
+      if (active && checks < 8) timer = window.setTimeout(() => void poll(), 2000);
+    };
+    void poll();
+    return () => {
+      active = false;
+      if (timer !== undefined) window.clearTimeout(timer);
+    };
   }, [isLoaded, user?.id, refreshAccess]);
   const startCheckout = useCallback(async () => {
     setCheckoutBusy(true);

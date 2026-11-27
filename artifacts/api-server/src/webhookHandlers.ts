@@ -1,7 +1,8 @@
 import { eq } from "drizzle-orm";
-import { db, gameEntitlementsTable } from "@workspace/db";
+import { db, gameAccountsTable } from "@workspace/db";
 import { getStripeWebhookSecret, getStripeSync, getUncachableStripeClient } from "./stripeClient";
 import { qualifiesForFullGameEntitlement } from "./gameAccessPolicy";
+import { getFullGameProductAndPrice, grantFullGameEntitlement } from "./gameEntitlement";
 
 export class WebhookHandlers {
   static async processWebhook(payload: Buffer, signature: string): Promise<void> {
@@ -14,30 +15,25 @@ export class WebhookHandlers {
     await (await getStripeSync()).processWebhook(payload, signature);
     if (event.type !== "checkout.session.completed" && event.type !== "checkout.session.async_payment_succeeded") return;
 
-    const session = event.data.object;
-    const lineItems = await stripe.checkout.sessions.listLineItems(session.id, { limit: 2 });
-    const userId = session.metadata?.userId;
-    if (!userId || !qualifiesForFullGameEntitlement(event.type, session, lineItems)) return;
-
-    const paymentIntentId = typeof session.payment_intent === "string"
-      ? session.payment_intent
-      : session.payment_intent?.id ?? null;
-    const customerId = typeof session.customer === "string"
-      ? session.customer
-      : session.customer?.id ?? null;
-
-    await db.insert(gameEntitlementsTable).values({
-      userId,
-      checkoutSessionId: session.id,
-      paymentIntentId,
-      stripeCustomerId: customerId,
-    }).onConflictDoNothing();
-
-    // Touching this lookup makes the handler explicitly safe to retry: a prior
-    // successful grant remains authoritative when Stripe redelivers an event.
-    await db.select({ userId: gameEntitlementsTable.userId })
-      .from(gameEntitlementsTable)
-      .where(eq(gameEntitlementsTable.userId, userId))
+    const eventSession = event.data.object;
+    const userId = eventSession.metadata?.userId;
+    if (!userId) return;
+    const [account] = await db.select().from(gameAccountsTable)
+      .where(eq(gameAccountsTable.userId, userId))
       .limit(1);
+    if (!account?.stripeCustomerId) return;
+
+    const session = await stripe.checkout.sessions.retrieve(eventSession.id);
+    const [lineItems, expected] = await Promise.all([
+      stripe.checkout.sessions.listLineItems(session.id, { limit: 2 }),
+      getFullGameProductAndPrice(stripe),
+    ]);
+    if (!qualifiesForFullGameEntitlement(event.type, session, lineItems, {
+      userId,
+      stripeCustomerId: account.stripeCustomerId,
+      ...expected,
+    })) return;
+
+    await grantFullGameEntitlement(userId, session);
   }
 }
