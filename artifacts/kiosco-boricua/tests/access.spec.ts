@@ -802,27 +802,46 @@ test("two active devices keep the farther stage progress after overlapping saves
   }
 });
 
-test("a failed account save is queued and retried when the browser reconnects", async ({ page }) => {
+test("offline stage advancement is restored to the account when the browser reconnects", async ({ page }) => {
   await page.setViewportSize({ width: 844, height: 390 });
-  await page.addInitScript((session) => {
+  const initialSave = {
+    score: 500,
+    highScore: 500,
+    coins: 120,
+    orders: 9,
+    stage: 1,
+    stageOrders: 9,
+    level: 1,
+    inventory: [],
+    sound: true,
+    music: true,
+  };
+  await page.addInitScript(({ session, save }) => {
     localStorage.setItem("kiosco-boricua-session-v1", JSON.stringify(session));
-  }, stageOneOrder);
+    localStorage.setItem("kiosco-boricua-save-v1", JSON.stringify(save));
+  }, { session: stageOneOrder, save: initialSave });
   const userId = await createTestAccount(page, true);
   try {
     await expectAccountSaveSynced(page);
-    let failNextWrite = true;
-    await page.route("**/api/game/save", async (route) => {
-      if (route.request().method() === "PUT" && failNextWrite) {
-        failNextWrite = false;
-        await route.abort();
-        return;
-      }
-      await route.continue();
+    const initialEnvelope = await page.evaluate(async () => {
+      const response = await fetch("/api/game/save", { credentials: "include" });
+      return response.json();
+    });
+    expect(initialEnvelope).toMatchObject({
+      save: { level: 1, stage: 1, stageOrders: 9 },
+      revision: 1,
     });
 
+    await page.context().setOffline(true);
     await page.getByTestId("play-button").click();
     await expect(page.getByTestId("game-screen")).toBeVisible();
-    await finishOneOrder(page);
+    await finishCurrentOrder(page);
+    await expect(page.getByTestId("stage-modal")).toBeVisible();
+    await page.getByTestId("continue-button").click();
+    await expect.poll(() => page.evaluate(() => {
+      const local = JSON.parse(localStorage.getItem("kiosco-boricua-save-v1") ?? "{}");
+      return { level: local.level, stage: local.stage, stageOrders: local.stageOrders };
+    })).toEqual({ level: 1, stage: 2, stageOrders: 0 });
     await expect(page.getByTestId("game-save-notice")).toContainText(
       "saved on this device, but account sync still needs attention",
     );
@@ -832,7 +851,7 @@ test("a failed account save is queued and retried when the browser reconnects", 
     });
     expect(queued).toMatchObject({ hasSave: true, revision: expect.any(Number) });
 
-    await page.evaluate(() => window.dispatchEvent(new Event("online")));
+    await page.context().setOffline(false);
     await expect(page.getByTestId("game-save-notice")).toHaveText(
       "Your game progress is synced to your account.",
       { timeout: 15_000 },
@@ -844,7 +863,12 @@ test("a failed account save is queued and retried when the browser reconnects", 
       const response = await fetch("/api/game/save", { credentials: "include" });
       return response.json();
     });
-    expect(saved.save.orders).toBe(1);
+    expect(saved.revision).toBeGreaterThan(initialEnvelope.revision);
+    expect(saved.save).toMatchObject({ level: 1, stage: 2, stageOrders: 0, orders: 10 });
+    await expect.poll(() => page.evaluate(() => {
+      const local = JSON.parse(localStorage.getItem("kiosco-boricua-save-v1") ?? "{}");
+      return { level: local.level, stage: local.stage, stageOrders: local.stageOrders };
+    })).toEqual({ level: 1, stage: 2, stageOrders: 0 });
   } finally {
     await deleteTestAccount(userId);
   }
