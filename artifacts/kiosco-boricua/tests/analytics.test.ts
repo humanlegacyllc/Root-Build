@@ -445,3 +445,28 @@ test('the saved opt-out disables every event until the preference is enabled aga
   trackEvent('account_signup', { method: 'clerk' });
   assert.deepEqual(sentEvents, ['account_signup']);
 });
+
+test('a saved opt-out is honored before the first event after a simulated reload', async () => {
+  const calls: string[] = [];
+  Object.defineProperty(globalThis, 'window', {
+    configurable: true,
+    value: {
+      localStorage: {
+        getItem: (key: string) => {
+          calls.push(`read:${key}`);
+          return key === 'kiosco-boricua-optional-analytics-v1' ? 'false' : null;
+        },
+        setItem: () => {},
+      },
+      umami: {
+        track: (name: string) => calls.push(`track:${name}`),
+      },
+    },
+  });
+
+  // A unique module URL recreates the module-scoped preference state as a page reload would.
+  const reloadedAnalytics = await import(new URL('../src/analytics.ts?simulated-reload', import.meta.url).href);
+  reloadedAnalytics.trackEvent('account_signup', { method: 'clerk' });
+
+  assert.deepEqual(calls, ['read:kiosco-boricua-optional-analytics-v1']);
+});
