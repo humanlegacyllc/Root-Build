@@ -1067,6 +1067,7 @@ function GameApplication() {
   const [saveSyncStatus, setSaveSyncStatus] = useState<'idle' | 'syncing' | 'saved' | 'error'>('idle');
   const [saveSyncError, setSaveSyncError] = useState('');
   const [saveSyncAttempt, setSaveSyncAttempt] = useState(0);
+  const [remoteSaveReadWarning, setRemoteSaveReadWarning] = useState(false);
   const [remoteSaveNotice, setRemoteSaveNotice] = useState(false);
   const remoteSaveNoticeTimerRef = useRef<number | null>(null);
   const saveRef = useRef(save);
@@ -1399,6 +1400,7 @@ function GameApplication() {
       lastSyncedSaveRef.current = null;
       setSaveSyncStatus('idle');
       setSaveSyncError('');
+      setRemoteSaveReadWarning(false);
       return;
     }
     if (saveSyncUserRef.current === userId && saveSyncReadyRef.current) return;
@@ -1481,9 +1483,13 @@ function GameApplication() {
   }, [isLoaded, user?.id, access?.currentDeviceId, access?.deviceLimit, access?.unlocked, access?.trialCompleted, saveSyncAttempt]);
   useEffect(() => {
     const userId = user?.id;
-    if (!userId || !isLoaded) return;
+    if (!userId || !isLoaded) {
+      setRemoteSaveReadWarning(false);
+      return;
+    }
     let active = true;
     let checking = false;
+    let consecutiveReadFailures = 0;
     const refreshSavedProgress = async () => {
       if (!active || checking || document.hidden || !saveSyncReadyRef.current ||
         saveSyncUserRef.current !== userId) return;
@@ -1491,8 +1497,10 @@ function GameApplication() {
       try {
         const response = await fetch('/api/game/save', { credentials: 'include', cache: 'no-store' });
         const envelope = await readSaveEnvelope(response);
-        if (!active || saveSyncUserRef.current !== userId ||
-          envelope.revision <= saveRevisionRef.current || !envelope.save) return;
+        if (!active || saveSyncUserRef.current !== userId) return;
+        consecutiveReadFailures = 0;
+        setRemoteSaveReadWarning(false);
+        if (envelope.revision <= saveRevisionRef.current || !envelope.save) return;
 
         const current = saveRef.current;
         const baseline = lastSyncedSaveRef.current ?? current;
@@ -1513,7 +1521,9 @@ function GameApplication() {
           }
         }
       } catch {
-        // Transient read failures are retried on the next poll without interrupting play.
+        if (!active || saveSyncUserRef.current !== userId) return;
+        consecutiveReadFailures += 1;
+        if (consecutiveReadFailures >= 3) setRemoteSaveReadWarning(true);
       } finally {
         checking = false;
       }
@@ -2219,13 +2229,15 @@ function GameApplication() {
       <button className="mini-settings" onClick={openSettings} aria-label={t.settings} data-testid="settings-button"><Settings size={17} /></button>
     </section>}
     {dragItem && <div ref={dragGhostRef} className="drag-ghost" style={{ left: 0, top: 0, transform: `translate3d(${dragPointRef.current.x}px, ${dragPointRef.current.y}px, 0) translate(-50%, -65%) scale(1.15)` }}><FoodIcon food={FOOD.find((f) => f.id === dragItem)!} /></div>}
-    {user && (remoteSaveNotice || saveSyncAttempt > 0 || saveSyncStatus === 'error') && saveSyncStatus !== 'idle' && <div
-      className={`game-save-notice ${saveSyncStatus === 'error' ? 'needs-attention' : saveSyncStatus === 'saved' ? 'is-saved' : ''}`}
+    {user && (remoteSaveReadWarning || ((remoteSaveNotice || saveSyncAttempt > 0 || saveSyncStatus === 'error') && saveSyncStatus !== 'idle')) && <div
+      className={`game-save-notice ${remoteSaveReadWarning || saveSyncStatus === 'error' ? 'needs-attention' : saveSyncStatus === 'saved' ? 'is-saved' : ''}`}
       data-testid="game-save-notice"
-      role={saveSyncStatus === 'error' ? 'alert' : 'status'}
-      aria-live={saveSyncStatus === 'error' ? 'assertive' : 'polite'}
+      role={remoteSaveReadWarning || saveSyncStatus === 'error' ? 'alert' : 'status'}
+      aria-live={remoteSaveReadWarning || saveSyncStatus === 'error' ? 'assertive' : 'polite'}
     >
-      {saveSyncStatus === 'error'
+      {remoteSaveReadWarning
+        ? 'Shared progress could not refresh. You can keep playing; this device will keep trying.'
+        : saveSyncStatus === 'error'
         ? saveSyncError
         : remoteSaveNotice
           ? 'Your game was updated from another device.'

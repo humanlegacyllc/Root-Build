@@ -849,3 +849,47 @@ test("a failed account save is queued and retried when the browser reconnects", 
     await deleteTestAccount(userId);
   }
 });
+
+test("repeated shared-save read failures warn without stopping play and clear after recovery", async ({ page }) => {
+  await page.setViewportSize({ width: 844, height: 390 });
+  await page.addInitScript((session) => {
+    localStorage.setItem("kiosco-boricua-session-v1", JSON.stringify(session));
+  }, stageOneOrder);
+  const userId = await createTestAccount(page, true);
+  try {
+    await expectAccountSaveSynced(page);
+    let failReads = true;
+    await page.route("**/api/game/save", async (route) => {
+      if (route.request().method() === "GET" && failReads) {
+        await route.fulfill({
+          status: 503,
+          contentType: "application/json",
+          body: JSON.stringify({ error: "Temporary save read failure" }),
+        });
+        return;
+      }
+      await route.continue();
+    });
+
+    await page.getByTestId("play-button").click();
+    await expect(page.getByTestId("game-screen")).toBeVisible();
+    const warning = page.getByTestId("game-save-notice");
+    await expect(warning).toContainText(
+      "Shared progress could not refresh. You can keep playing; this device will keep trying.",
+      { timeout: 15_000 },
+    );
+    await expect(page.getByTestId("game-screen")).toBeVisible();
+
+    await finishOneOrder(page);
+    await expect.poll(() => page.evaluate(() => {
+      const save = JSON.parse(localStorage.getItem("kiosco-boricua-save-v1") ?? "{}");
+      return save.orders;
+    })).toBe(1);
+
+    failReads = false;
+    await expect(warning).toHaveCount(0, { timeout: 10_000 });
+    await expect(page.getByTestId("game-screen")).toBeVisible();
+  } finally {
+    await deleteTestAccount(userId);
+  }
+});
