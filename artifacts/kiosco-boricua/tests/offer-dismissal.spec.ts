@@ -138,18 +138,35 @@ test("closing the offer from settings records one settings dismissal", async ({ 
   }
 });
 
-test("moving from the offer to device management does not record a dismissal", async ({ page }) => {
+test("reopening the offer from settings after device management uses the settings source", async ({ page }) => {
   const userId = await openSignedInGame(page);
   try {
-    await page.getByTestId("settings-button").click();
-    await page.getByTestId("settings-unlock-button").click();
+    const result = await page.evaluate(async () => {
+      const response = await fetch("/api/game/trial-complete", { method: "POST", credentials: "include" });
+      return { ok: response.ok, body: await response.json() };
+    });
+    expect(result).toMatchObject({ ok: true, body: { trialCompleted: true } });
+    await page.reload();
+
+    await page.getByTestId("play-button").click();
     await expect(page.getByTestId("unlock-modal")).toBeVisible();
 
     await page.getByTestId("unlock-manage-devices").click();
     await expect(page.getByTestId("device-manager")).toBeVisible();
     await expect(page.getByTestId("unlock-modal")).toHaveCount(0);
     expect(await trackedEvents(page, "unlock_offer_dismissed")).toEqual([]);
+    await expect.poll(() => trackedEvents(page, "unlock_offer_viewed")).toEqual([
+      { name: "unlock_offer_viewed", data: { product: "full_game", source: "game_start" } },
+    ]);
+
+    await page.getByRole("button", { name: "Done" }).click();
+    await page.getByTestId("settings-unlock-button").click();
+    await expect(page.getByTestId("unlock-modal")).toBeVisible();
+    await page.getByTestId("unlock-close").click();
+
+    await expectOneDismissal(page, "settings_menu");
     expect(await trackedEvents(page, "unlock_offer_viewed")).toEqual([
+      { name: "unlock_offer_viewed", data: { product: "full_game", source: "game_start" } },
       { name: "unlock_offer_viewed", data: { product: "full_game", source: "settings_menu" } },
     ]);
   } finally {
