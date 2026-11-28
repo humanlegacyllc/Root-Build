@@ -191,6 +191,18 @@ test("database entitlement state survives refund, replacement purchase, and disp
       accessRevokedReason: null,
     });
 
+    await revokeFullGameEntitlement(`pi_original_${suffix}`, "full_refund");
+    const [afterOldRefund] = await db.select().from(gameEntitlementsTable)
+      .where(eq(gameEntitlementsTable.userId, refundedUserId));
+    assert.equal(afterOldRefund?.checkoutSessionId, replacementPurchase.id);
+    assert.equal(afterOldRefund?.paymentIntentId, `pi_replacement_${suffix}`);
+    assert.equal(afterOldRefund?.revokedAt, null);
+    assert.equal(afterOldRefund?.revocationReason, null);
+    assert.deepEqual(await getSupportEntitlementStatus(refundedUserId), {
+      unlocked: true,
+      accessRevokedReason: null,
+    });
+
     const replayAfterReplacement = await grantFullGameEntitlement(refundedUserId, originalPurchase);
     assert.equal(replayAfterReplacement.unlocked, true, "the replacement purchase must remain active");
     const [afterOldEventReplay] = await db.select().from(gameEntitlementsTable)
