@@ -15,6 +15,8 @@ import { requestCheckoutSession } from '../src/checkout.ts';
 
 const appSource = readFileSync(new URL('../src/App.tsx', import.meta.url), 'utf8');
 const sourceFile = ts.createSourceFile('App.tsx', appSource, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
+const htmlSource = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+const apiGameSource = readFileSync(new URL('../../api-server/src/routes/game.ts', import.meta.url), 'utf8');
 const checkoutSource = readFileSync(new URL('../src/checkout.ts', import.meta.url), 'utf8');
 const checkoutSourceFile = ts.createSourceFile('checkout.ts', checkoutSource, ts.ScriptTarget.Latest, true);
 const originalWindow = Object.getOwnPropertyDescriptor(globalThis, 'window');
@@ -219,6 +221,21 @@ test('the privacy notice distinguishes active analytics retention from reporting
   assert.match(appSource, /Umami Cloud retention details/);
   assert.match(appSource, /self-hosted retention details/);
   assert.match(appSource, /Umami backup terms/);
+});
+
+test('the analytics notice matches the platform-injected pageview setup', () => {
+  // Replit injects this tracker only into published HTML; keep the source app from quietly
+  // adding its own tracker while the disclosure describes Replit's default pageview behavior.
+  assert.doesNotMatch(htmlSource, /i\.replit\.com\/script\.js|data-website-id/);
+  assert.match(appSource, /automatically records page views/);
+  assert.match(appSource, /page URL and query parameters, title, referrer, browser language, and screen dimensions/);
+  assert.match(apiGameSource, /successUrl: `\$\{browserOrigin\}\/\?checkout=success&session_id=\{CHECKOUT_SESSION_ID\}`/);
+  assert.match(appSource, /checkoutParams\.get\('session_id'\)/);
+  assert.match(appSource, /checkout return URL temporarily includes a Stripe Checkout session ID; Soul Food removes it while loading, but the tracker may record it first/);
+  assert.match(appSource, /approximate visitor trends and breakdowns by referrer, country, browser, and device/);
+  assert.match(appSource, /default visitor metrics use IP traffic data/);
+  assert.match(appSource, /controls only the optional game events, not those page views/);
+  assert.match(appSource, /publishing analytics setting controls whether its injected tracker runs/);
 });
 
 test('checkout starts retain the source of each unlock offer without identifiers', () => {
