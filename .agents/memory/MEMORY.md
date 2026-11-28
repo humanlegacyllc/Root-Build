@@ -10,4 +10,4 @@
 - [Game save conflicts](game-save-conflicts.md) — stale-save 409 responses carry the latest save envelope and must be parsed so clients can merge and retry.
 - [Refunded game access](game-refund-access-policy.md) — full refunds and lost disputes revoke access; winning disputes restore it unless a full refund occurred.
 - [Optional analytics preference](optional-analytics-preference.md) — use account preference when signed in, keep signed-out choice local, and gate optional events until settings sync.
-- [Analytics provider retention](analytics-provider-retention.md) — distinguish Umami's published retention options from the specific hosting plan configured for the game.
+- [Analytics provider retention](analytics-provider-retention.md) — Replit injects the active tracker; its 30-day report window is not a published storage-retention period.

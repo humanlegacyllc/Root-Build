@@ -212,6 +212,15 @@ test('the player-facing notice documents every optional event', () => {
   assert.equal(new Set(documentedEvents).size, documentedEvents.length);
 });
 
+test('the privacy notice distinguishes active analytics retention from reporting and backups', () => {
+  assert.match(appSource, /Replit Project Analytics/);
+  assert.match(appSource, /A 30-day reporting window is not a retention period/);
+  assert.match(appSource, /does not specify a separate backup-retention period/);
+  assert.match(appSource, /Umami Cloud retention details/);
+  assert.match(appSource, /self-hosted retention details/);
+  assert.match(appSource, /Umami backup terms/);
+});
+
 test('checkout starts retain the source of each unlock offer without identifiers', () => {
   const declarations = new Map<string, ts.VariableDeclaration>();
   const checkoutEvents: ts.CallExpression[] = [];
