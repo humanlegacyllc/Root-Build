@@ -6,6 +6,7 @@ import { Route, Router as WouterRouter, Switch, useLocation } from 'wouter';
 import { SUPPLY_CATALOG, supplyId, type SupplySection } from './supplyCatalog';
 import { getNextProgression, getProgressAfterUnlock } from './gameProgression';
 import { isAnalyticsEnabled, setAnalyticsEnabled, trackEvent } from './analytics';
+import { requestCheckoutSession } from './checkout';
 
 type Category = 'starch' | 'fried' | 'drink' | 'dessert' | 'sauce' | 'alacarte';
 type Food = { id: string; es: string; en: string; category: Category; icon: 'rice' | 'plantain' | 'meat' | 'juice' | 'coconut' | 'cake' | 'bowl' | 'soup'; supply: string };
@@ -1483,21 +1484,15 @@ function GameApplication() {
     setCheckoutBusy(true);
     setCheckoutMessage('');
     try {
-      const response = await fetch('/api/game/checkout', { method: 'POST', credentials: 'include' });
-      const body = await response.json() as { url?: string; error?: string; message?: string; registeredDevices?: RegisteredDevice[]; maxDevices?: number };
-      if (response.status === 403 && body.error === 'device_limit') {
+      const result = await requestCheckoutSession(unlockOfferSource);
+      if (result.kind === 'device_limit') {
+        const body = result.body;
         setAccess((current) => current ? { ...current, deviceLimit: true, registeredDevices: body.registeredDevices ?? current.registeredDevices } : current);
         setShowDevices(true);
         setCheckoutMessage(body.message || 'Remove a registered device before continuing.');
         return;
       }
-      if (!response.ok || !body.url) throw new Error(body.message || body.error || 'Checkout could not be started. Please try again.');
-      trackEvent('checkout_start', {
-        product: 'full_game',
-        provider: 'stripe',
-        source: unlockOfferSource,
-      });
-      window.location.assign(body.url);
+      window.location.assign(result.url);
     } catch (error) {
       setCheckoutMessage(error instanceof Error ? error.message : 'Checkout could not be started. Please try again.');
     } finally {

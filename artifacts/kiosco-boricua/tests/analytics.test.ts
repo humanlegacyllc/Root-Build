@@ -3,9 +3,12 @@ import { readFileSync } from 'node:fs';
 import { afterEach, test } from 'node:test';
 import ts from 'typescript';
 import { isAnalyticsEnabled, setAnalyticsEnabled, trackEvent } from '../src/analytics.ts';
+import { requestCheckoutSession } from '../src/checkout.ts';
 
 const appSource = readFileSync(new URL('../src/App.tsx', import.meta.url), 'utf8');
 const sourceFile = ts.createSourceFile('App.tsx', appSource, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
+const checkoutSource = readFileSync(new URL('../src/checkout.ts', import.meta.url), 'utf8');
+const checkoutSourceFile = ts.createSourceFile('checkout.ts', checkoutSource, ts.ScriptTarget.Latest, true);
 const originalWindow = Object.getOwnPropertyDescriptor(globalThis, 'window');
 
 afterEach(() => {
@@ -39,6 +42,7 @@ test('all app analytics payloads use the privacy-safe event contract', () => {
     ts.forEachChild(node, visit);
   };
   visit(sourceFile);
+  visit(checkoutSourceFile);
 
   assert.ok(calls.length > 0, 'Expected the app to define analytics events');
   for (const call of calls) {
@@ -68,7 +72,7 @@ test('all app analytics payloads use the privacy-safe event contract', () => {
       const key = property.name.text;
       const value = isShorthand ? property.name : property.initializer;
       const approvedDynamicSource = key === 'source' && ts.isIdentifier(value) &&
-        ((eventName === 'checkout_start' && value.text === 'unlockOfferSource') ||
+        ((eventName === 'checkout_start' && (value.text === 'unlockOfferSource' || value.text === 'source')) ||
           (eventName === 'unlock_offer_viewed' && value.text === 'source') ||
           (eventName === 'unlock_offer_dismissed' && value.text === 'unlockOfferSource'));
       const approvedDeviceCount = eventName === 'device_removed' && key === 'remaining_devices' &&
@@ -104,6 +108,7 @@ test('checkout starts retain the source of each unlock offer without identifiers
     ts.forEachChild(node, visit);
   };
   visit(sourceFile);
+  visit(checkoutSourceFile);
 
   const sourcesIn = (node: ts.Node | undefined): string[] => {
     const sources: string[] = [];
@@ -144,9 +149,66 @@ test('checkout starts retain the source of each unlock offer without identifiers
     }),
   );
   assert.deepEqual([...fields.keys()].sort(), ['product', 'provider', 'source']);
-  assert.equal(fields.get('source')?.getText(sourceFile), 'unlockOfferSource');
-  assert.equal(fields.get('product')?.getText(sourceFile), "'full_game'");
-  assert.equal(fields.get('provider')?.getText(sourceFile), "'stripe'");
+  assert.equal(fields.get('source')?.getText(checkoutSourceFile), 'source');
+  assert.equal(fields.get('product')?.getText(checkoutSourceFile), "'full_game'");
+  assert.equal(fields.get('provider')?.getText(checkoutSourceFile), "'stripe'");
+});
+
+test('a failed checkout response does not emit checkout_start', async () => {
+  const sentEvents: Array<{ name: string; data?: Record<string, string | number | boolean> }> = [];
+  Object.defineProperty(globalThis, 'window', {
+    configurable: true,
+    value: { umami: { track: (name: string, data?: Record<string, string | number | boolean>) => sentEvents.push({ name, data }) } },
+  });
+
+  await assert.rejects(
+    requestCheckoutSession('settings_menu', async () => new Response(
+      JSON.stringify({ error: 'stripe_unavailable', message: 'Checkout is unavailable.' }),
+      { status: 503 },
+    )),
+    /Checkout is unavailable/,
+  );
+  await assert.rejects(
+    requestCheckoutSession('settings_menu', async () => new Response(JSON.stringify({}), { status: 200 })),
+    /Checkout could not be started/,
+  );
+  assert.deepEqual(sentEvents, []);
+});
+
+test('a device-limit checkout response does not emit checkout_start', async () => {
+  const sentEvents: Array<{ name: string; data?: Record<string, string | number | boolean> }> = [];
+  Object.defineProperty(globalThis, 'window', {
+    configurable: true,
+    value: { umami: { track: (name: string, data?: Record<string, string | number | boolean>) => sentEvents.push({ name, data }) } },
+  });
+
+  const result = await requestCheckoutSession('settings_menu', async () => new Response(
+    JSON.stringify({ error: 'device_limit', message: 'Remove a device first.' }),
+    { status: 403 },
+  ));
+  assert.deepEqual(result, {
+    kind: 'device_limit',
+    body: { error: 'device_limit', message: 'Remove a device first.' },
+  });
+  assert.deepEqual(sentEvents, []);
+});
+
+test('a successful checkout response emits one checkout_start with the offer source', async () => {
+  const sentEvents: Array<{ name: string; data?: Record<string, string | number | boolean> }> = [];
+  Object.defineProperty(globalThis, 'window', {
+    configurable: true,
+    value: { umami: { track: (name: string, data?: Record<string, string | number | boolean>) => sentEvents.push({ name, data }) } },
+  });
+
+  const result = await requestCheckoutSession('settings_menu', async () => new Response(
+    JSON.stringify({ url: 'https://checkout.stripe.com/session' }),
+    { status: 200 },
+  ));
+  assert.deepEqual(result, { kind: 'ready', url: 'https://checkout.stripe.com/session' });
+  assert.deepEqual(sentEvents, [{
+    name: 'checkout_start',
+    data: { product: 'full_game', provider: 'stripe', source: 'settings_menu' },
+  }]);
 });
 
 test('tracking with no browser window is a no-op', () => {
