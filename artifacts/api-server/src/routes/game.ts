@@ -158,45 +158,61 @@ router.get("/game/access", async (req, res): Promise<void> => {
   });
 });
 
-router.get("/game/support/entitlements/:userId", async (req, res): Promise<void> => {
-  const supportUserId = getUserId(req, res);
-  if (!supportUserId) return;
+type SupportLookupOutcome = "success" | "denied";
+type SupportLookupRecorder = (
+  staffUserId: string,
+  targetUserId: string,
+  outcome: SupportLookupOutcome,
+) => Promise<void>;
 
-  const userId = Array.isArray(req.params.userId) ? req.params.userId[0] : req.params.userId;
-  const targetUserId = userId ?? "";
-  const recordLookup = async (outcome: "success" | "denied") => {
-    await db.insert(gameSupportLookupAuditsTable).values({
-      staffUserId: supportUserId,
-      targetUserId,
-      outcome,
+const recordSupportLookup: SupportLookupRecorder = async (staffUserId, targetUserId, outcome) => {
+  await db.insert(gameSupportLookupAuditsTable).values({ staffUserId, targetUserId, outcome });
+};
+
+export function createSupportEntitlementsRouter(options: {
+  resolveSupportUserId?: typeof getUserId;
+  recordLookup?: SupportLookupRecorder;
+} = {}): IRouter {
+  const resolveSupportUserId = options.resolveSupportUserId ?? getUserId;
+  const recordLookup = options.recordLookup ?? recordSupportLookup;
+  const supportRouter: IRouter = Router();
+  supportRouter.get("/:userId", async (req, res): Promise<void> => {
+    const supportUserId = resolveSupportUserId(req, res);
+    if (!supportUserId) return;
+
+    const userId = Array.isArray(req.params.userId) ? req.params.userId[0] : req.params.userId;
+    const targetUserId = userId ?? "";
+    const record = (outcome: SupportLookupOutcome) => recordLookup(supportUserId, targetUserId, outcome);
+
+    const configuredSupportUserIds = process.env.SOUL_FOOD_SUPPORT_USER_IDS;
+    if (!configuredSupportUserIds?.trim()) {
+      await record("denied");
+      res.status(503).json({ error: "Support lookup is not configured." });
+      return;
+    }
+    if (!isAuthorizedSupportUser(supportUserId, configuredSupportUserIds)) {
+      await record("denied");
+      res.status(403).json({ error: "You are not authorized to look up game access." });
+      return;
+    }
+
+    if (!userId || userId.length > 255 || userId.trim() !== userId || /\s/.test(userId)) {
+      await record("denied");
+      res.status(400).json({ error: "A valid account ID is required." });
+      return;
+    }
+
+    const entitlementStatus = await getSupportEntitlementStatus(userId);
+    await record("success");
+    res.json({
+      accountId: userId,
+      ...entitlementStatus,
     });
-  };
-
-  const configuredSupportUserIds = process.env.SOUL_FOOD_SUPPORT_USER_IDS;
-  if (!configuredSupportUserIds?.trim()) {
-    await recordLookup("denied");
-    res.status(503).json({ error: "Support lookup is not configured." });
-    return;
-  }
-  if (!isAuthorizedSupportUser(supportUserId, configuredSupportUserIds)) {
-    await recordLookup("denied");
-    res.status(403).json({ error: "You are not authorized to look up game access." });
-    return;
-  }
-
-  if (!userId || userId.length > 255 || userId.trim() !== userId || /\s/.test(userId)) {
-    await recordLookup("denied");
-    res.status(400).json({ error: "A valid account ID is required." });
-    return;
-  }
-
-  const entitlementStatus = await getSupportEntitlementStatus(userId);
-  await recordLookup("success");
-  res.json({
-    accountId: userId,
-    ...entitlementStatus,
   });
-});
+  return supportRouter;
+}
+
+router.use("/game/support/entitlements", createSupportEntitlementsRouter());
 
 router.get("/game/devices", async (req, res): Promise<void> => {
   const userId = getUserId(req, res);

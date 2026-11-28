@@ -1,5 +1,8 @@
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
+import { once } from "node:events";
+import express from "express";
+import type { Server } from "node:http";
 import test from "node:test";
 import type Stripe from "stripe";
 import { and, eq, inArray } from "drizzle-orm";
@@ -14,6 +17,7 @@ import {
   getSupportEntitlementStatus,
   revokeFullGameEntitlement,
 } from "../src/gameEntitlement.ts";
+import { createSupportEntitlementsRouter } from "../src/routes/game.ts";
 import { processClosedDispute } from "../src/webhookHandlers.ts";
 
 const expected = {
@@ -113,6 +117,110 @@ test("support lookup allowlist matches exact configured Clerk user IDs", () => {
   assert.equal(isAuthorizedSupportUser("user_support", "user_support_1"), false);
   assert.equal(isAuthorizedSupportUser("user_support_1", undefined), false);
   assert.equal(isAuthorizedSupportUser("user_support_1", " , "), false);
+});
+
+test("support entitlement HTTP route authenticates, authorizes, and omits payment identifiers", async (t) => {
+  const suffix = randomUUID();
+  const staffUserId = `user_support_${suffix}`;
+  const activeUserId = `support-active-${suffix}`;
+  const refundedUserId = `support-refunded-${suffix}`;
+  const lostDisputeUserId = `support-dispute-${suffix}`;
+  const targetUserIds = [activeUserId, refundedUserId, lostDisputeUserId];
+  const paymentIdentifiers = [
+    `cus_support_${suffix}`,
+    `cs_support_${suffix}`,
+    `pi_support_${suffix}`,
+    `cus_refunded_${suffix}`,
+    `cs_refunded_${suffix}`,
+    `pi_refunded_${suffix}`,
+    `cus_dispute_${suffix}`,
+    `cs_dispute_${suffix}`,
+    `pi_dispute_${suffix}`,
+  ];
+  const previousAllowlist = process.env.SOUL_FOOD_SUPPORT_USER_IDS;
+  process.env.SOUL_FOOD_SUPPORT_USER_IDS = staffUserId;
+
+  let server: Server | undefined;
+  t.after(async () => {
+    if (server?.listening) {
+      await new Promise<void>((resolve, reject) => {
+        server?.close((error) => error ? reject(error) : resolve());
+      });
+    }
+    await db.delete(gameEntitlementsTable)
+      .where(inArray(gameEntitlementsTable.userId, targetUserIds));
+    if (previousAllowlist === undefined) delete process.env.SOUL_FOOD_SUPPORT_USER_IDS;
+    else process.env.SOUL_FOOD_SUPPORT_USER_IDS = previousAllowlist;
+  });
+
+  await db.insert(gameEntitlementsTable).values([
+    {
+      userId: activeUserId,
+      checkoutSessionId: `cs_support_${suffix}`,
+      paymentIntentId: `pi_support_${suffix}`,
+      stripeCustomerId: `cus_support_${suffix}`,
+    },
+    {
+      userId: refundedUserId,
+      checkoutSessionId: `cs_refunded_${suffix}`,
+      paymentIntentId: `pi_refunded_${suffix}`,
+      stripeCustomerId: `cus_refunded_${suffix}`,
+      revokedAt: new Date(),
+      revocationReason: "full_refund",
+    },
+    {
+      userId: lostDisputeUserId,
+      checkoutSessionId: `cs_dispute_${suffix}`,
+      paymentIntentId: `pi_dispute_${suffix}`,
+      stripeCustomerId: `cus_dispute_${suffix}`,
+      revokedAt: new Date(),
+      revocationReason: "dispute_lost",
+    },
+  ]);
+
+  const app = express();
+  app.use("/api/game/support/entitlements", createSupportEntitlementsRouter({
+    resolveSupportUserId: (req, res) => {
+      const userId = req.header("x-test-user-id");
+      if (!userId) {
+        res.status(401).json({ error: "Sign in to access your game account." });
+        return null;
+      }
+      return userId;
+    },
+    recordLookup: async () => {},
+  }));
+  server = app.listen(0);
+  await once(server, "listening");
+  const address = server.address();
+  assert.ok(address && typeof address !== "string");
+  const endpoint = `http://127.0.0.1:${address.port}/api/game/support/entitlements`;
+
+  const anonymousResponse = await fetch(`${endpoint}/${activeUserId}`);
+  assert.equal(anonymousResponse.status, 401);
+
+  const nonStaffResponse = await fetch(`${endpoint}/${activeUserId}`, {
+    headers: { "x-test-user-id": `user_guest_${suffix}` },
+  });
+  assert.equal(nonStaffResponse.status, 403);
+
+  const expectedStatuses = [
+    [activeUserId, { unlocked: true, accessRevokedReason: null }],
+    [refundedUserId, { unlocked: false, accessRevokedReason: "full_refund" }],
+    [lostDisputeUserId, { unlocked: false, accessRevokedReason: "dispute_lost" }],
+  ] as const;
+  for (const [targetUserId, status] of expectedStatuses) {
+    const response = await fetch(`${endpoint}/${targetUserId}`, {
+      headers: { "x-test-user-id": staffUserId },
+    });
+    assert.equal(response.status, 200);
+    const body: unknown = await response.json();
+    assert.deepEqual(body, { accountId: targetUserId, ...status });
+    const serializedBody = JSON.stringify(body);
+    for (const identifier of paymentIdentifiers) {
+      assert.equal(serializedBody.includes(identifier), false);
+    }
+  }
 });
 
 test("database entitlement state survives refund, replacement purchase, and dispute outcomes", async (t) => {
