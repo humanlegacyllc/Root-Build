@@ -105,3 +105,32 @@ export function trackEvent<EventName extends keyof AnalyticsEventPayloads>(
     // Analytics must never break the game.
   }
 }
+
+export function trackVerifiedUnlockOnce(checkoutSessionId: string): void {
+  if (typeof window === 'undefined' || !isAnalyticsEnabled()) return;
+
+  const storageKey = `kiosco-boricua-verified-checkout-v1:${checkoutSessionId}`;
+  const storages: Storage[] = [];
+  try {
+    if (window.localStorage) storages.push(window.localStorage);
+  } catch {
+    // Try session storage when persistent storage is unavailable.
+  }
+  try {
+    if (window.sessionStorage) storages.push(window.sessionStorage);
+  } catch {
+    // Keep analytics best-effort if browser storage is unavailable.
+  }
+
+  for (const storage of storages) {
+    try {
+      if (storage.getItem(storageKey)) return;
+      storage.setItem(storageKey, '1');
+      break;
+    } catch {
+      // Try the next available storage type.
+    }
+  }
+
+  trackEvent('game_unlock_verified', { product: 'full_game', verification: 'server_confirmed' });
+}

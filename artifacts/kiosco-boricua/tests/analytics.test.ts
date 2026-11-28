@@ -9,6 +9,7 @@ import {
   setAnalyticsEnabled,
   setAnalyticsPreferenceSyncPending,
   trackEvent,
+  trackVerifiedUnlockOnce,
 } from '../src/analytics.ts';
 import { requestCheckoutSession } from '../src/checkout.ts';
 
@@ -68,6 +69,60 @@ test('optional events stay disabled until an account preference is synced', () =
   setAnalyticsPreferenceSyncPending(false);
   trackEvent('account_signup', { method: 'clerk' });
   assert.deepEqual(sentEvents, ['account_signup']);
+});
+
+test('a verified unlock is tracked once per checkout session without sending its ID', () => {
+  const sentEvents: Array<{ name: string; data?: Record<string, string | number | boolean> }> = [];
+  const stored = new Map<string, string>();
+  Object.defineProperty(globalThis, 'window', {
+    configurable: true,
+    value: {
+      localStorage: {
+        getItem: (key: string) => stored.get(key) ?? null,
+        setItem: (key: string, value: string) => stored.set(key, value),
+      },
+      umami: {
+        track: (name: string, data?: Record<string, string | number | boolean>) => sentEvents.push({ name, data }),
+      },
+    },
+  });
+
+  trackVerifiedUnlockOnce('cs_test_same_purchase');
+  trackVerifiedUnlockOnce('cs_test_same_purchase');
+  trackVerifiedUnlockOnce('cs_test_another_purchase');
+
+  assert.deepEqual(sentEvents, [
+    { name: 'game_unlock_verified', data: { product: 'full_game', verification: 'server_confirmed' } },
+    { name: 'game_unlock_verified', data: { product: 'full_game', verification: 'server_confirmed' } },
+  ]);
+  assert.ok([...stored.keys()].some((key) => key.includes('cs_test_same_purchase')));
+});
+
+test('a verified unlock falls back to session storage when persistent storage cannot save', () => {
+  const sentEvents: Array<{ name: string; data?: Record<string, string | number | boolean> }> = [];
+  const sessionStored = new Map<string, string>();
+  Object.defineProperty(globalThis, 'window', {
+    configurable: true,
+    value: {
+      localStorage: {
+        getItem: (key: string) => key === 'kiosco-boricua-optional-analytics-v1' ? 'true' : null,
+        setItem: () => { throw new Error('storage quota exceeded'); },
+      },
+      sessionStorage: {
+        getItem: (key: string) => sessionStored.get(key) ?? null,
+        setItem: (key: string, value: string) => sessionStored.set(key, value),
+      },
+      umami: {
+        track: (name: string, data?: Record<string, string | number | boolean>) => sentEvents.push({ name, data }),
+      },
+    },
+  });
+
+  trackVerifiedUnlockOnce('cs_test_storage_fallback');
+  trackVerifiedUnlockOnce('cs_test_storage_fallback');
+
+  assert.equal(sentEvents.length, 1);
+  assert.ok([...sessionStored.keys()].some((key) => key.includes('cs_test_storage_fallback')));
 });
 
 test('all app analytics payloads use the privacy-safe event contract', () => {

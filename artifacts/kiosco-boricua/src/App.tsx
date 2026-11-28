@@ -12,6 +12,7 @@ import {
   setAnalyticsEnabled,
   setAnalyticsPreferenceSyncPending,
   trackEvent,
+  trackVerifiedUnlockOnce,
 } from './analytics';
 import { requestCheckoutSession } from './checkout';
 
@@ -1595,7 +1596,11 @@ function GameApplication() {
         }
         const next = await refreshAccess();
         if (next?.unlocked) {
-          trackEvent('game_unlock_verified', { product: 'full_game', verification: 'server_confirmed' });
+          if (checkoutSessionId) {
+            trackVerifiedUnlockOnce(checkoutSessionId);
+          } else {
+            trackEvent('game_unlock_verified', { product: 'full_game', verification: 'server_confirmed' });
+          }
           setCheckoutMessage('Full game unlocked for this account.');
           setUnlockOfferSource(null);
           setModal('unlock');

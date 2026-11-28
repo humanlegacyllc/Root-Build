@@ -20,18 +20,17 @@ const stageOneOrder = {
 
 async function recordAnalyticsInBrowser(page: Page) {
   await page.addInitScript(() => {
-    (window as Window & {
+    const analyticsWindow = window as Window & {
       __analyticsEvents?: Array<{ name: string; data?: Record<string, string | number | boolean> }>;
       umami?: { track(name: string, data?: Record<string, string | number | boolean>): void };
-    }).__analyticsEvents = [];
-    (window as Window & {
-      __analyticsEvents: Array<{ name: string; data?: Record<string, string | number | boolean> }>;
-      umami: { track(name: string, data?: Record<string, string | number | boolean>): void };
-    }).umami = {
+    };
+    analyticsWindow.__analyticsEvents = JSON.parse(
+      sessionStorage.getItem("kiosco-e2e-analytics-events") ?? "[]",
+    ) as Array<{ name: string; data?: Record<string, string | number | boolean> }>;
+    analyticsWindow.umami = {
       track(name, data) {
-        (window as Window & {
-          __analyticsEvents: Array<{ name: string; data?: Record<string, string | number | boolean> }>;
-        }).__analyticsEvents.push({ name, data });
+        analyticsWindow.__analyticsEvents?.push({ name, data });
+        sessionStorage.setItem("kiosco-e2e-analytics-events", JSON.stringify(analyticsWindow.__analyticsEvents));
       },
     };
   });
@@ -198,6 +197,7 @@ test("reopening the offer from settings after device management uses the setting
 test("closing the server-verified unlocked dialog does not record an offer dismissal", async ({ page }) => {
   const userId = await openSignedInGame(page);
   try {
+    const checkoutSessionId = `cs_test_${randomUUID().replaceAll("-", "")}`;
     await page.getByTestId("settings-button").click();
     await page.getByTestId("settings-unlock-button").click();
     await expect(page.getByTestId("unlock-modal")).toBeVisible();
@@ -209,16 +209,28 @@ test("closing the server-verified unlocked dialog does not record an offer dismi
     expect(trialResult).toMatchObject({ ok: true, body: { trialCompleted: true } });
     await db.insert(gameEntitlementsTable).values({
       userId,
-      checkoutSessionId: `cs_test_${randomUUID()}`,
+      checkoutSessionId,
       paymentIntentId: null,
       stripeCustomerId: null,
     });
 
-    await page.goto("/?checkout=success");
+    await page.route("**/api/game/checkout/recover", (route) => route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({ unlocked: true, recovered: false }),
+    }));
+    const checkoutReturnUrl = `/?checkout=success&session_id=${checkoutSessionId}`;
+    await page.goto(checkoutReturnUrl);
 
     const unlockedDialog = page.getByTestId("unlock-modal");
     await expect(unlockedDialog).toBeVisible({ timeout: 15_000 });
     await expect(unlockedDialog).toContainText("Full game unlocked!");
+    await expect.poll(() => trackedEvents(page, "game_unlock_verified")).toEqual([
+      { name: "game_unlock_verified", data: { product: "full_game", verification: "server_confirmed" } },
+    ]);
+
+    await page.goto(checkoutReturnUrl);
+    await expect(unlockedDialog).toBeVisible({ timeout: 15_000 });
     await expect.poll(() => trackedEvents(page, "game_unlock_verified")).toEqual([
       { name: "game_unlock_verified", data: { product: "full_game", verification: "server_confirmed" } },
     ]);
