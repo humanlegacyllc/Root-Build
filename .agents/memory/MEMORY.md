@@ -11,3 +11,4 @@
 - [Refunded game access](game-refund-access-policy.md) — full refunds and lost disputes revoke access; winning disputes restore it unless a full refund occurred.
 - [Optional analytics preference](optional-analytics-preference.md) — use account preference when signed in, keep signed-out choice local, and gate optional events until settings sync.
 - [Analytics provider retention](analytics-provider-retention.md) — Replit injects automatic pageviews separately from optional game events; its 30-day report window is not a retention period.
+- [GitHub access blocker](github-access-blocker.md) — repeated attachment succeeded without usable credentials; avoid repeatedly asking the user to reconnect.
