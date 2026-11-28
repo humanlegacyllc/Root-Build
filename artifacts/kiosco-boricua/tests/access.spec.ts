@@ -377,6 +377,7 @@ test("active devices receive remote score and inventory without losing local edi
     await secondDevice.page.getByTestId("play-button").click();
     await expect(page.getByTestId("game-screen")).toBeVisible();
     await expect(secondDevice.page.getByTestId("game-screen")).toBeVisible();
+    await expect(page.getByTestId("game-save-notice")).toHaveCount(0);
 
     const secondChickenQty = secondDevice.page.getByTestId("stock-quantity-whole-chicken").locator("b");
     const initialChickenQty = Number(await secondChickenQty.innerText());
@@ -410,6 +411,8 @@ test("active devices receive remote score and inventory without losing local edi
     await expect(secondDevice.page.getByTestId("score-value")).toHaveText("560", { timeout: 15_000 });
     await expect.poll(async () => Number(await secondChickenQty.innerText()), { timeout: 15_000 })
       .toBeGreaterThan(initialChickenQty);
+    await expect(secondDevice.page.getByTestId("game-save-notice"))
+      .toContainText("Your game was updated from another device.");
     const localSave = await secondDevice.page.evaluate(() =>
       JSON.parse(localStorage.getItem("kiosco-boricua-save-v1") ?? "{}"),
     );

@@ -1067,6 +1067,8 @@ function GameApplication() {
   const [saveSyncStatus, setSaveSyncStatus] = useState<'idle' | 'syncing' | 'saved' | 'error'>('idle');
   const [saveSyncError, setSaveSyncError] = useState('');
   const [saveSyncAttempt, setSaveSyncAttempt] = useState(0);
+  const [remoteSaveNotice, setRemoteSaveNotice] = useState(false);
+  const remoteSaveNoticeTimerRef = useRef<number | null>(null);
   const saveRef = useRef(save);
   saveRef.current = save;
   const saveRevisionRef = useRef(0);
@@ -1079,6 +1081,8 @@ function GameApplication() {
   const [screen, setScreen] = useState<'home' | 'game'>('home');
   const [showAccountGate, setShowAccountGate] = useState(false);
   const [resumePlayAfterAuth, setResumePlayAfterAuth] = useState(false);
+  const screenRef = useRef(screen);
+  screenRef.current = screen;
   const [analyticsEnabled, setAnalyticsPreference] = useState(isAnalyticsEnabled);
   const analyticsPreferenceChangeRef = useRef(0);
   const analyticsPreferenceSyncedRef = useRef(0);
@@ -1495,7 +1499,19 @@ function GameApplication() {
         const next = mergeUnsavedSave(envelope.save, current, baseline);
         saveRevisionRef.current = envelope.revision;
         lastSyncedSaveRef.current = envelope.save;
-        if (JSON.stringify(next) !== JSON.stringify(current)) setSave(next);
+        if (JSON.stringify(next) !== JSON.stringify(current)) {
+          setSave(next);
+          if (screenRef.current === 'game') {
+            setRemoteSaveNotice(true);
+            if (remoteSaveNoticeTimerRef.current !== null) {
+              window.clearTimeout(remoteSaveNoticeTimerRef.current);
+            }
+            remoteSaveNoticeTimerRef.current = window.setTimeout(() => {
+              setRemoteSaveNotice(false);
+              remoteSaveNoticeTimerRef.current = null;
+            }, 5000);
+          }
+        }
       } catch {
         // Transient read failures are retried on the next poll without interrupting play.
       } finally {
@@ -1513,6 +1529,11 @@ function GameApplication() {
       document.removeEventListener('visibilitychange', handleVisibilityChange);
     };
   }, [isLoaded, user?.id]);
+  useEffect(() => () => {
+    if (remoteSaveNoticeTimerRef.current !== null) {
+      window.clearTimeout(remoteSaveNoticeTimerRef.current);
+    }
+  }, []);
   useEffect(() => {
     if (!isLoaded || !user) return;
     const search = new URLSearchParams(window.location.search);
@@ -2198,12 +2219,19 @@ function GameApplication() {
       <button className="mini-settings" onClick={openSettings} aria-label={t.settings} data-testid="settings-button"><Settings size={17} /></button>
     </section>}
     {dragItem && <div ref={dragGhostRef} className="drag-ghost" style={{ left: 0, top: 0, transform: `translate3d(${dragPointRef.current.x}px, ${dragPointRef.current.y}px, 0) translate(-50%, -65%) scale(1.15)` }}><FoodIcon food={FOOD.find((f) => f.id === dragItem)!} /></div>}
-    {user && (saveSyncAttempt > 0 || saveSyncStatus === 'error') && saveSyncStatus !== 'idle' && <div
+    {user && (remoteSaveNotice || saveSyncAttempt > 0 || saveSyncStatus === 'error') && saveSyncStatus !== 'idle' && <div
       className={`game-save-notice ${saveSyncStatus === 'error' ? 'needs-attention' : saveSyncStatus === 'saved' ? 'is-saved' : ''}`}
       data-testid="game-save-notice"
       role={saveSyncStatus === 'error' ? 'alert' : 'status'}
+      aria-live={saveSyncStatus === 'error' ? 'assertive' : 'polite'}
     >
-      {saveSyncStatus === 'syncing' ? 'Retrying your saved progress…' : saveSyncStatus === 'saved' ? 'Your game progress is synced to your account.' : saveSyncError}
+      {saveSyncStatus === 'error'
+        ? saveSyncError
+        : remoteSaveNotice
+          ? 'Your game was updated from another device.'
+          : saveSyncStatus === 'syncing'
+            ? 'Retrying your saved progress…'
+            : 'Your game progress is synced to your account.'}
     </div>}
     {toast && <div className="game-toast" data-testid="game-toast"><Sparkles size={19} />{toast}</div>}
     {modal && <GameModal
