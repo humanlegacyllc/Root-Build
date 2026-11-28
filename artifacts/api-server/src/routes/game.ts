@@ -11,7 +11,8 @@ import {
 } from "@workspace/api-zod";
 import { db, gameAccountsTable, gameDevicesTable, gameEntitlementsTable, gameSavesTable, gameSupportLookupAuditsTable } from "@workspace/db";
 import { getUncachableStripeClient } from "../stripeClient";
-import { canRegisterAnotherDevice, DEVICE_LIMIT, FULL_GAME_SKU, isAuthorizedSupportUser } from "../gameAccessPolicy";
+import { canRegisterAnotherDevice, DEVICE_LIMIT, isAuthorizedSupportUser } from "../gameAccessPolicy";
+import { getOrCreateFullGameCheckoutSession } from "../checkoutSessions";
 import {
   getFullGameProductAndPrice,
   getSupportEntitlementStatus,
@@ -381,15 +382,12 @@ router.post("/game/checkout", async (req, res): Promise<void> => {
     res.status(400).json({ error: "Checkout must be started from the Soul Food website." });
     return;
   }
-  const checkout = await stripe.checkout.sessions.create({
-    mode: "payment",
-    customer: customerId,
-    // Let Stripe's Managed Payments configuration select compatible methods.
-    line_items: [{ price: priceId, quantity: 1 }],
-    client_reference_id: userId,
-    metadata: { userId, sku: FULL_GAME_SKU },
-    success_url: `${browserOrigin}/?checkout=success&session_id={CHECKOUT_SESSION_ID}`,
-    cancel_url: `${browserOrigin}/?checkout=cancelled`,
+  const checkout = await getOrCreateFullGameCheckoutSession(stripe, {
+    userId,
+    customerId,
+    priceId,
+    successUrl: `${browserOrigin}/?checkout=success&session_id={CHECKOUT_SESSION_ID}`,
+    cancelUrl: `${browserOrigin}/?checkout=cancelled`,
   });
   if (!checkout.url) {
     res.status(502).json({ error: "Stripe did not return a checkout link." });
