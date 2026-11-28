@@ -5,7 +5,13 @@ import { publishableKeyFromHost } from '@clerk/react/internal';
 import { Route, Router as WouterRouter, Switch, useLocation } from 'wouter';
 import { SUPPLY_CATALOG, supplyId, type SupplySection } from './supplyCatalog';
 import { getNextProgression, getProgressAfterUnlock } from './gameProgression';
-import { isAnalyticsEnabled, setAnalyticsEnabled, trackEvent } from './analytics';
+import {
+  getAnalyticsPreference,
+  isAnalyticsEnabled,
+  setAnalyticsEnabled,
+  setAnalyticsPreferenceSyncPending,
+  trackEvent,
+} from './analytics';
 import { requestCheckoutSession } from './checkout';
 
 type Category = 'starch' | 'fried' | 'drink' | 'dessert' | 'sauce' | 'alacarte';
@@ -1066,6 +1072,9 @@ function GameApplication() {
   const [screen, setScreen] = useState<'home' | 'game'>('home');
   const [showAccountGate, setShowAccountGate] = useState(false);
   const [analyticsEnabled, setAnalyticsPreference] = useState(isAnalyticsEnabled);
+  const analyticsPreferenceChangeRef = useRef(0);
+  const analyticsPreferenceSyncedRef = useRef(0);
+  const analyticsSyncNowRef = useRef<() => void>(() => {});
   const [access, setAccess] = useState<GameAccess | null>(null);
   const [accessLoading, setAccessLoading] = useState(true);
   const [accessError, setAccessError] = useState('');
@@ -1273,6 +1282,91 @@ function GameApplication() {
     }
     void refreshAccess();
   }, [isLoaded, user?.id, refreshAccess]);
+  useEffect(() => {
+    if (!isLoaded) return;
+    const userId = user?.id;
+    if (!userId) {
+      analyticsSyncNowRef.current = () => {};
+      setAnalyticsPreferenceSyncPending(false);
+      setAnalyticsPreference(getAnalyticsPreference());
+      return;
+    }
+
+    let active = true;
+    let syncing = false;
+    setAnalyticsPreferenceSyncPending(true);
+
+    const syncPreference = async () => {
+      if (!active || syncing) return;
+      syncing = true;
+      let retryImmediately = false;
+      try {
+        const versionAtStart = analyticsPreferenceChangeRef.current;
+        const writeLocalPreference = async () => {
+          const versionToWrite = analyticsPreferenceChangeRef.current;
+          const enabled = getAnalyticsPreference();
+          const response = await fetch('/api/game/analytics-preference', {
+            method: 'PUT',
+            credentials: 'include',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ enabled }),
+          });
+          if (!response.ok) throw new Error('The analytics preference could not be saved.');
+          const body = await response.json() as { enabled?: unknown };
+          if (body.enabled !== enabled) throw new Error('The analytics preference response was invalid.');
+          analyticsPreferenceSyncedRef.current = versionToWrite;
+          if (versionToWrite !== analyticsPreferenceChangeRef.current) retryImmediately = true;
+        };
+
+        if (analyticsPreferenceChangeRef.current !== analyticsPreferenceSyncedRef.current) {
+          await writeLocalPreference();
+        } else {
+          const response = await fetch('/api/game/analytics-preference', {
+            credentials: 'include',
+            cache: 'no-store',
+          });
+          if (!response.ok) throw new Error('The account analytics preference could not be loaded.');
+          const body = await response.json() as { enabled?: unknown };
+          if (body.enabled !== null && typeof body.enabled !== 'boolean') {
+            throw new Error('The account analytics preference response was invalid.');
+          }
+
+          if (analyticsPreferenceChangeRef.current !== versionAtStart || body.enabled === null) {
+            await writeLocalPreference();
+          } else {
+            setAnalyticsEnabled(body.enabled);
+            setAnalyticsPreference(body.enabled);
+            analyticsPreferenceSyncedRef.current = versionAtStart;
+          }
+        }
+
+        if (active && analyticsPreferenceChangeRef.current === analyticsPreferenceSyncedRef.current) {
+          setAnalyticsPreferenceSyncPending(false);
+        }
+      } catch {
+        // Keep optional tracking disabled until the account preference can be confirmed.
+      } finally {
+        syncing = false;
+        if (active && retryImmediately) void syncPreference();
+      }
+    };
+
+    analyticsSyncNowRef.current = () => { void syncPreference(); };
+    void syncPreference();
+    const interval = window.setInterval(() => void syncPreference(), 3000);
+    const refreshWhenVisible = () => {
+      if (!document.hidden) void syncPreference();
+    };
+    window.addEventListener('focus', refreshWhenVisible);
+    document.addEventListener('visibilitychange', refreshWhenVisible);
+    return () => {
+      active = false;
+      window.clearInterval(interval);
+      window.removeEventListener('focus', refreshWhenVisible);
+      document.removeEventListener('visibilitychange', refreshWhenVisible);
+      analyticsSyncNowRef.current = () => {};
+    };
+  }, [isLoaded, user?.id]);
   useEffect(() => {
     if (!user?.id) return;
     const retryPendingSave = () => {
@@ -1918,8 +2012,13 @@ function GameApplication() {
     },
     onToggleAnalytics: () => {
       const nextPreference = !analyticsEnabled;
+      analyticsPreferenceChangeRef.current += 1;
       setAnalyticsEnabled(nextPreference);
       setAnalyticsPreference(nextPreference);
+      if (user?.id) {
+        setAnalyticsPreferenceSyncPending(true);
+        analyticsSyncNowRef.current();
+      }
     },
   };
 

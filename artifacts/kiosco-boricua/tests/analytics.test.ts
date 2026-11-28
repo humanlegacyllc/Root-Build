@@ -2,7 +2,13 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { afterEach, test } from 'node:test';
 import ts from 'typescript';
-import { isAnalyticsEnabled, setAnalyticsEnabled, trackEvent } from '../src/analytics.ts';
+import {
+  getAnalyticsPreference,
+  isAnalyticsEnabled,
+  setAnalyticsEnabled,
+  setAnalyticsPreferenceSyncPending,
+  trackEvent,
+} from '../src/analytics.ts';
 import { requestCheckoutSession } from '../src/checkout.ts';
 
 const appSource = readFileSync(new URL('../src/App.tsx', import.meta.url), 'utf8');
@@ -13,8 +19,45 @@ const originalWindow = Object.getOwnPropertyDescriptor(globalThis, 'window');
 
 afterEach(() => {
   setAnalyticsEnabled(true);
+  setAnalyticsPreferenceSyncPending(false);
   if (originalWindow) Object.defineProperty(globalThis, 'window', originalWindow);
   else Reflect.deleteProperty(globalThis, 'window');
+});
+
+test('signed-out analytics preference remains local and defaults to enabled', () => {
+  const storage = new Map<string, string>();
+  Object.defineProperty(globalThis, 'window', {
+    configurable: true,
+    value: {
+      localStorage: {
+        getItem: (key: string) => storage.get(key) ?? null,
+        setItem: (key: string, value: string) => storage.set(key, value),
+      },
+    },
+  });
+
+  assert.equal(getAnalyticsPreference(), true);
+  setAnalyticsEnabled(false);
+  assert.equal(getAnalyticsPreference(), false);
+  assert.equal(storage.get('kiosco-boricua-optional-analytics-v1'), 'false');
+});
+
+test('optional events stay disabled until an account preference is synced', () => {
+  const sentEvents: string[] = [];
+  Object.defineProperty(globalThis, 'window', {
+    configurable: true,
+    value: { umami: { track: (name: string) => sentEvents.push(name) } },
+  });
+
+  setAnalyticsEnabled(true);
+  setAnalyticsPreferenceSyncPending(true);
+  assert.equal(isAnalyticsEnabled(), false);
+  trackEvent('account_signup', { method: 'clerk' });
+  assert.deepEqual(sentEvents, []);
+
+  setAnalyticsPreferenceSyncPending(false);
+  trackEvent('account_signup', { method: 'clerk' });
+  assert.deepEqual(sentEvents, ['account_signup']);
 });
 
 test('all app analytics payloads use the privacy-safe event contract', () => {

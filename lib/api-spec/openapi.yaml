@@ -69,6 +69,41 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/GameSaveResponse"
+  /game/analytics-preference:
+    get:
+      operationId: getAnalyticsPreference
+      tags: [game]
+      summary: Get the authenticated player's optional analytics preference
+      responses:
+        "200":
+          description: Stored preference, or null when the account has not set one
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AnalyticsPreferenceResponse"
+        "401":
+          description: Sign-in required
+    put:
+      operationId: updateAnalyticsPreference
+      tags: [game]
+      summary: Update the authenticated player's optional analytics preference
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AnalyticsPreferenceUpdate"
+      responses:
+        "200":
+          description: Updated preference
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AnalyticsPreferenceResponse"
+        "400":
+          description: Invalid preference
+        "401":
+          description: Sign-in required
 components:
   schemas:
     HealthStatus:
@@ -163,4 +198,18 @@ components:
           type: integer
           minimum: 0
       required: [save, revision]
+    AnalyticsPreferenceResponse:
+      type: object
+      properties:
+        enabled:
+          type:
+            - boolean
+            - "null"
+      required: [enabled]
+    AnalyticsPreferenceUpdate:
+      type: object
+      properties:
+        enabled:
+          type: boolean
+      required: [enabled]
 

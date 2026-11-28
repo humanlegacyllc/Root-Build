@@ -22,6 +22,7 @@ type AnalyticsEventPayloads = {
 type AnalyticsData = Record<string, string | number | boolean>;
 const ANALYTICS_PREFERENCE_KEY = 'kiosco-boricua-optional-analytics-v1';
 let inMemoryAnalyticsPreference: boolean | null = null;
+let analyticsPreferenceSyncPending = false;
 
 declare global {
   interface Window {
@@ -32,6 +33,11 @@ declare global {
 }
 
 export function isAnalyticsEnabled(): boolean {
+  if (analyticsPreferenceSyncPending) return false;
+  return getAnalyticsPreference();
+}
+
+export function getAnalyticsPreference(): boolean {
   if (typeof window !== 'undefined') {
     try {
       const storedPreference = window.localStorage?.getItem(ANALYTICS_PREFERENCE_KEY);
@@ -43,6 +49,10 @@ export function isAnalyticsEnabled(): boolean {
   }
 
   return inMemoryAnalyticsPreference ?? true;
+}
+
+export function setAnalyticsPreferenceSyncPending(pending: boolean): void {
+  analyticsPreferenceSyncPending = pending;
 }
 
 export function setAnalyticsEnabled(enabled: boolean): void {

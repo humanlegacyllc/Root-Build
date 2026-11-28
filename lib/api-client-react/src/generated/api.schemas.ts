@@ -59,3 +59,13 @@ export interface SaveGameRequest {
   /** @minimum 0 */
   revision: number;
 }
+
+export interface AnalyticsPreferenceResponse {
+  /** @nullable */
+  enabled: boolean | null;
+}
+
+export interface AnalyticsPreferenceUpdate {
+  enabled: boolean;
+}
+

@@ -6,6 +6,7 @@ export const gameAccountsTable = pgTable("game_accounts", {
   userId: text("user_id").primaryKey(),
   stripeCustomerId: text("stripe_customer_id").unique(),
   trialCompleted: boolean("trial_completed").notNull().default(false),
+  optionalAnalyticsEnabled: boolean("optional_analytics_enabled"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow().$onUpdate(() => new Date()),
 });

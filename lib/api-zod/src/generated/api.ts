@@ -178,3 +178,25 @@ export const UpdateGameSaveResponse = zod.object({
   "revision": zod.int().min(updateGameSaveResponseRevisionMin),
   "updatedAt": zod.coerce.date().nullable()
 })
+
+
+/**
+ * @summary Get the authenticated player's optional analytics preference
+ */
+export const GetAnalyticsPreferenceResponse = zod.object({
+  "enabled": zod.boolean().nullable()
+})
+
+
+/**
+ * @summary Update the authenticated player's optional analytics preference
+ */
+export const UpdateAnalyticsPreferenceBody = zod.object({
+  "enabled": zod.boolean()
+})
+
+export const UpdateAnalyticsPreferenceResponse = zod.object({
+  "enabled": zod.boolean().nullable()
+})
+
+

@@ -2,7 +2,13 @@ import { randomUUID } from "node:crypto";
 import { Router, type IRouter, type Request, type Response } from "express";
 import { getAuth } from "@clerk/express";
 import { and, desc, eq, sql } from "drizzle-orm";
-import { UpdateGameSaveBody, UpdateGameSaveResponse } from "@workspace/api-zod";
+import {
+  GetAnalyticsPreferenceResponse,
+  UpdateAnalyticsPreferenceBody,
+  UpdateAnalyticsPreferenceResponse,
+  UpdateGameSaveBody,
+  UpdateGameSaveResponse,
+} from "@workspace/api-zod";
 import { db, gameAccountsTable, gameDevicesTable, gameEntitlementsTable, gameSavesTable } from "@workspace/db";
 import { getUncachableStripeClient } from "../stripeClient";
 import { canRegisterAnotherDevice, DEVICE_LIMIT, FULL_GAME_SKU, isAuthorizedSupportUser } from "../gameAccessPolicy";
@@ -212,6 +218,33 @@ router.post("/game/trial-complete", async (req, res): Promise<void> => {
     .set({ trialCompleted: true, updatedAt: new Date() })
     .where(eq(gameAccountsTable.userId, userId));
   res.json({ trialCompleted: true });
+});
+
+router.get("/game/analytics-preference", async (req, res): Promise<void> => {
+  const userId = getUserId(req, res);
+  if (!userId) return;
+  const account = await ensureAccount(userId);
+  res.json(GetAnalyticsPreferenceResponse.parse({
+    enabled: account.optionalAnalyticsEnabled,
+  }));
+});
+
+router.put("/game/analytics-preference", async (req, res): Promise<void> => {
+  const userId = getUserId(req, res);
+  if (!userId) return;
+  const parsed = UpdateAnalyticsPreferenceBody.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: "The analytics preference is invalid." });
+    return;
+  }
+  await ensureAccount(userId);
+  const [account] = await db.update(gameAccountsTable)
+    .set({ optionalAnalyticsEnabled: parsed.data.enabled, updatedAt: new Date() })
+    .where(eq(gameAccountsTable.userId, userId))
+    .returning({ optionalAnalyticsEnabled: gameAccountsTable.optionalAnalyticsEnabled });
+  res.json(UpdateAnalyticsPreferenceResponse.parse({
+    enabled: account?.optionalAnalyticsEnabled ?? parsed.data.enabled,
+  }));
 });
 
 router.get("/game/save", async (req, res): Promise<void> => {

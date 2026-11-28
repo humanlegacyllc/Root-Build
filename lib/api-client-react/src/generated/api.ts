@@ -25,6 +25,8 @@ import type {
 } from '@tanstack/react-query';
 
 import type {
+  AnalyticsPreferenceResponse,
+  AnalyticsPreferenceUpdate,
   GameSaveResponse,
   HealthStatus,
   SaveGameRequest
@@ -357,3 +359,191 @@ export const useUpdateGameSave = <TError = ErrorType<void | GameSaveResponse>,
       > => {
       return useMutation(getUpdateGameSaveMutationOptions(options), queryClient);
     }
+
+export const getGetAnalyticsPreferenceUrl = () => {
+
+
+
+
+  return `/api/game/analytics-preference`
+}
+
+/**
+ * @summary Get the authenticated player's optional analytics preference
+ */
+export const getAnalyticsPreference = async ( options?: Parameters<typeof customFetch>[1]): Promise<AnalyticsPreferenceResponse> => {
+
+  return customFetch<AnalyticsPreferenceResponse>(getGetAnalyticsPreferenceUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetAnalyticsPreferenceQueryKey = () => {
+    return [
+    `/api/game/analytics-preference`
+    ] as const;
+    }
+
+
+export const getGetAnalyticsPreferenceQueryOptions = <TData = Awaited<ReturnType<typeof getAnalyticsPreference>>, TError = ErrorType<void>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAnalyticsPreference>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetAnalyticsPreferenceQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getAnalyticsPreference>>> = ({ signal }) => getAnalyticsPreference({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getAnalyticsPreference>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetAnalyticsPreferenceQueryResult = NonNullable<Awaited<ReturnType<typeof getAnalyticsPreference>>>
+export type GetAnalyticsPreferenceQueryError = ErrorType<void>
+
+
+/** @summary Get the authenticated player's optional analytics preference */
+export function useGetAnalyticsPreference<TData = Awaited<ReturnType<typeof getAnalyticsPreference>>, TError = ErrorType<void>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAnalyticsPreference>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getAnalyticsPreference>>,
+          TError,
+          Awaited<ReturnType<typeof getAnalyticsPreference>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Get the authenticated player's optional analytics preference */
+export function useGetAnalyticsPreference<TData = Awaited<ReturnType<typeof getAnalyticsPreference>>, TError = ErrorType<void>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAnalyticsPreference>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getAnalyticsPreference>>,
+          TError,
+          Awaited<ReturnType<typeof getAnalyticsPreference>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Get the authenticated player's optional analytics preference */
+export function useGetAnalyticsPreference<TData = Awaited<ReturnType<typeof getAnalyticsPreference>>, TError = ErrorType<void>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAnalyticsPreference>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Get the authenticated player's optional analytics preference */
+export function useGetAnalyticsPreference<TData = Awaited<ReturnType<typeof getAnalyticsPreference>>, TError = ErrorType<void>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAnalyticsPreference>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetAnalyticsPreferenceQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getUpdateAnalyticsPreferenceUrl = () => {
+
+
+
+
+  return `/api/game/analytics-preference`
+}
+
+/**
+ * @summary Update the authenticated player's optional analytics preference
+ */
+export const updateAnalyticsPreference = async (analyticsPreferenceUpdate: AnalyticsPreferenceUpdate, options?: Parameters<typeof customFetch>[1]): Promise<AnalyticsPreferenceResponse> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<AnalyticsPreferenceResponse>(getUpdateAnalyticsPreferenceUrl(),
+  {
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(analyticsPreferenceUpdate)
+  }
+);}
+
+
+
+
+
+export const getUpdateAnalyticsPreferenceMutationKey = () => ['updateAnalyticsPreference'] as const;
+
+export const getUpdateAnalyticsPreferenceMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateAnalyticsPreference>>, TError,UpdateAnalyticsPreferenceMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateAnalyticsPreference>>, TError,UpdateAnalyticsPreferenceMutationVariables, TContext> => {
+
+const mutationKey = getUpdateAnalyticsPreferenceMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateAnalyticsPreference>>, UpdateAnalyticsPreferenceMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  updateAnalyticsPreference(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateAnalyticsPreferenceMutationResult = NonNullable<Awaited<ReturnType<typeof updateAnalyticsPreference>>>
+    export type UpdateAnalyticsPreferenceMutationBody = BodyType<AnalyticsPreferenceUpdate>
+    export type UpdateAnalyticsPreferenceMutationError = ErrorType<void>
+    export type UpdateAnalyticsPreferenceMutationVariables = {data: BodyType<AnalyticsPreferenceUpdate>}
+
+    /** @summary Update the authenticated player's optional analytics preference */
+export const useUpdateAnalyticsPreference = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateAnalyticsPreference>>, TError,UpdateAnalyticsPreferenceMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof updateAnalyticsPreference>>,
+        TError,
+        UpdateAnalyticsPreferenceMutationVariables,
+        TContext
+      > => {
+      return useMutation(getUpdateAnalyticsPreferenceMutationOptions(options), queryClient);
+    }
+

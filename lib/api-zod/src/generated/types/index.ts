@@ -6,6 +6,8 @@
  * OpenAPI spec version: 0.1.0
  */
 
+export * from './analyticsPreferenceResponse';
+export * from './analyticsPreferenceUpdate';
 export * from './gameSave';
 export * from './gameSaveResponse';
 export * from './gameSupply';
