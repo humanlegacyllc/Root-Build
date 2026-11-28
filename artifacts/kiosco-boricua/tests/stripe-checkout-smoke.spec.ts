@@ -5,12 +5,60 @@ import { db, gameAccountsTable, gameEntitlementsTable } from "@workspace/db";
 import { createTestAccount, deleteTestAccount, signInTestUser } from "./test-account";
 import { getStripeWebhookSecret, getUncachableStripeClient } from "../../api-server/src/stripeClient";
 
-test.skip(
-  process.env.RUN_STRIPE_TEST_CHECKOUT !== "1",
-  "Set RUN_STRIPE_TEST_CHECKOUT=1 to submit one Stripe test-mode card payment.",
-);
+test("signed-out checkout recovery cannot change an account entitlement", async ({ page, browser }) => {
+  const userId = await createTestAccount(page, true);
+  let anonymousContext: Awaited<ReturnType<Browser["newContext"]>> | undefined;
+  try {
+    anonymousContext = await browser.newContext();
+    const beforeRows = await db.select({
+      userId: gameEntitlementsTable.userId,
+      checkoutSessionId: gameEntitlementsTable.checkoutSessionId,
+      paymentIntentId: gameEntitlementsTable.paymentIntentId,
+      stripeCustomerId: gameEntitlementsTable.stripeCustomerId,
+      revokedAt: gameEntitlementsTable.revokedAt,
+      revocationReason: gameEntitlementsTable.revocationReason,
+    }).from(gameEntitlementsTable)
+      .where(eq(gameEntitlementsTable.userId, userId))
+      .limit(1);
+    expect(beforeRows).toHaveLength(1);
+
+    const anonymousPage = await anonymousContext.newPage();
+    await anonymousPage.goto("/");
+    const recovery = await anonymousPage.evaluate(async () => {
+      const response = await fetch("/api/game/checkout/recover", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ sessionId: "cs_test_signed_out_recovery" }),
+      });
+      return { status: response.status, body: await response.json() };
+    });
+
+    expect(recovery.status).toBe(401);
+    expect(recovery.body).toMatchObject({
+      error: "Sign in to access your game account.",
+    });
+    const afterRows = await db.select({
+      userId: gameEntitlementsTable.userId,
+      checkoutSessionId: gameEntitlementsTable.checkoutSessionId,
+      paymentIntentId: gameEntitlementsTable.paymentIntentId,
+      stripeCustomerId: gameEntitlementsTable.stripeCustomerId,
+      revokedAt: gameEntitlementsTable.revokedAt,
+      revocationReason: gameEntitlementsTable.revocationReason,
+    }).from(gameEntitlementsTable)
+      .where(eq(gameEntitlementsTable.userId, userId))
+      .limit(1);
+    expect(afterRows).toEqual(beforeRows);
+  } finally {
+    if (anonymousContext) await anonymousContext.close();
+    await deleteTestAccount(userId);
+  }
+});
 
 test("a paid hosted test checkout unlocks the same account on a second device", async ({ page, browser }) => {
+  test.skip(
+    process.env.RUN_STRIPE_TEST_CHECKOUT !== "1",
+    "Set RUN_STRIPE_TEST_CHECKOUT=1 to submit one Stripe test-mode card payment.",
+  );
   test.setTimeout(240_000);
 
   const stripe = await getUncachableStripeClient();
