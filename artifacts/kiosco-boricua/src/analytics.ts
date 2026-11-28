@@ -38,6 +38,7 @@ export const OPTIONAL_ANALYTICS_EVENTS = [
 const ANALYTICS_PREFERENCE_KEY = 'kiosco-boricua-optional-analytics-v1';
 let inMemoryAnalyticsPreference: boolean | null = null;
 let analyticsPreferenceSyncPending = false;
+let analyticsPreferenceWriteFailed = false;
 
 declare global {
   interface Window {
@@ -54,12 +55,21 @@ export function isAnalyticsEnabled(): boolean {
 
 export function getAnalyticsPreference(): boolean {
   if (typeof window !== 'undefined') {
+    // A failed opt-out write must not be overridden by a stale stored "true".
+    if (analyticsPreferenceWriteFailed && inMemoryAnalyticsPreference !== null) {
+      return inMemoryAnalyticsPreference;
+    }
+
     try {
-      const storedPreference = window.localStorage?.getItem(ANALYTICS_PREFERENCE_KEY);
+      const storage = window.localStorage;
+      if (!storage) return inMemoryAnalyticsPreference ?? false;
+      const storedPreference = storage.getItem(ANALYTICS_PREFERENCE_KEY);
       if (storedPreference === 'true') return true;
       if (storedPreference === 'false') return false;
+      if (storedPreference !== null && storedPreference !== undefined) return false;
     } catch {
-      // Fall back to the in-memory preference when browser storage is unavailable.
+      // Without a readable preference, preserve an explicit choice or fail closed.
+      return inMemoryAnalyticsPreference ?? false;
     }
   }
 
@@ -76,8 +86,10 @@ export function setAnalyticsEnabled(enabled: boolean): void {
 
   try {
     window.localStorage?.setItem(ANALYTICS_PREFERENCE_KEY, String(enabled));
+    analyticsPreferenceWriteFailed = false;
   } catch {
-    // Keep the preference in memory even when browser storage is unavailable.
+    // Keep an explicit choice in memory when browser storage is unavailable.
+    analyticsPreferenceWriteFailed = true;
   }
 }
 

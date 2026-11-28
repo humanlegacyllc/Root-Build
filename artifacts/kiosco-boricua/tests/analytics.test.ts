@@ -19,6 +19,15 @@ const checkoutSourceFile = ts.createSourceFile('checkout.ts', checkoutSource, ts
 const originalWindow = Object.getOwnPropertyDescriptor(globalThis, 'window');
 
 afterEach(() => {
+  Object.defineProperty(globalThis, 'window', {
+    configurable: true,
+    value: {
+      localStorage: {
+        getItem: () => null,
+        setItem: () => {},
+      },
+    },
+  });
   setAnalyticsEnabled(true);
   setAnalyticsPreferenceSyncPending(false);
   if (originalWindow) Object.defineProperty(globalThis, 'window', originalWindow);
@@ -296,6 +305,63 @@ test('a throwing hosted tracker never escapes into gameplay', () => {
     },
   });
   assert.doesNotThrow(() => trackEvent('free_trial_completed', { product: 'full_game' }));
+});
+
+test('storage access failures preserve an explicit opt-out without interrupting gameplay', () => {
+  const sentEvents: string[] = [];
+  Object.defineProperty(globalThis, 'window', {
+    configurable: true,
+    value: {
+      get localStorage() {
+        throw new Error('storage unavailable');
+      },
+      umami: { track: (name: string) => sentEvents.push(name) },
+    },
+  });
+
+  setAnalyticsEnabled(false);
+  assert.equal(getAnalyticsPreference(), false);
+  assert.equal(isAnalyticsEnabled(), false);
+  assert.doesNotThrow(() => trackEvent('free_trial_completed', { product: 'full_game' }));
+  assert.deepEqual(sentEvents, []);
+});
+
+test('a failed opt-out write cannot be overridden by stale stored consent', () => {
+  const sentEvents: string[] = [];
+  Object.defineProperty(globalThis, 'window', {
+    configurable: true,
+    value: {
+      localStorage: {
+        getItem: () => 'true',
+        setItem: () => { throw new Error('storage is read-only'); },
+      },
+      umami: { track: (name: string) => sentEvents.push(name) },
+    },
+  });
+
+  setAnalyticsEnabled(false);
+  assert.equal(getAnalyticsPreference(), false);
+  assert.doesNotThrow(() => trackEvent('account_signup', { method: 'clerk' }));
+  assert.deepEqual(sentEvents, []);
+});
+
+test('malformed saved preferences fail closed and do not interrupt gameplay', () => {
+  const sentEvents: string[] = [];
+  Object.defineProperty(globalThis, 'window', {
+    configurable: true,
+    value: {
+      localStorage: {
+        getItem: () => 'enabled',
+        setItem: () => {},
+      },
+      umami: { track: (name: string) => sentEvents.push(name) },
+    },
+  });
+
+  assert.equal(getAnalyticsPreference(), false);
+  assert.equal(isAnalyticsEnabled(), false);
+  assert.doesNotThrow(() => trackEvent('free_trial_completed', { product: 'full_game' }));
+  assert.deepEqual(sentEvents, []);
 });
 
 test('the saved opt-out disables every event until the preference is enabled again', () => {
