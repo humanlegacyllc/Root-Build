@@ -802,6 +802,79 @@ test("two active devices keep the farther stage progress after overlapping saves
   }
 });
 
+test("reloading during the stage celebration resumes from the saved next stage", async ({ page }) => {
+  await page.setViewportSize({ width: 844, height: 390 });
+  const initialSave = {
+    score: 500,
+    highScore: 500,
+    coins: 120,
+    orders: 9,
+    stage: 1,
+    stageOrders: 9,
+    level: 1,
+    inventory: [],
+    sound: false,
+    music: false,
+  };
+  await page.addInitScript(({ session, save }) => {
+    localStorage.setItem("kiosco-boricua-session-v1", JSON.stringify(session));
+    localStorage.setItem("kiosco-boricua-save-v1", JSON.stringify(save));
+  }, { session: stageOneOrder, save: initialSave });
+
+  const userId = await createTestAccount(page, true);
+  try {
+    await expectAccountSaveSynced(page);
+    const initialEnvelope = await page.evaluate(async () => {
+      const response = await fetch("/api/game/save", { credentials: "include" });
+      return response.json();
+    });
+    expect(initialEnvelope).toMatchObject({
+      save: { level: 1, stage: 1, stageOrders: 9 },
+      revision: 1,
+    });
+
+    await page.getByTestId("play-button").click();
+    await expect(page.getByTestId("game-screen")).toBeVisible();
+    const nextStageSave = page.waitForResponse((response) => {
+      const request = response.request();
+      if (!response.url().endsWith("/api/game/save") || request.method() !== "PUT") return false;
+      const body = request.postDataJSON() as {
+        save?: { level?: number; stage?: number; stageOrders?: number };
+      };
+      return body.save?.level === 1 && body.save.stage === 2 && body.save.stageOrders === 0;
+    });
+
+    await finishCurrentOrder(page);
+    const saveResponse = await nextStageSave;
+    expect(saveResponse.ok()).toBe(true);
+    await expect(page.getByTestId("stage-modal")).toBeVisible({ timeout: 8_000 });
+
+    const savedDuringCelebration = await page.evaluate(async () => {
+      const response = await fetch("/api/game/save", { credentials: "include" });
+      return response.json();
+    });
+    expect(savedDuringCelebration.revision).toBeGreaterThan(initialEnvelope.revision);
+    expect(savedDuringCelebration.save).toMatchObject({
+      level: 1,
+      stage: 2,
+      stageOrders: 0,
+      orders: 10,
+    });
+
+    await page.reload();
+    await page.getByTestId("play-button").click();
+    await expect(page.getByTestId("game-screen")).toBeVisible();
+    await expect(page.locator(".progress-tab")).toContainText("LEVEL 1");
+    await expect(page.locator(".progress-tab")).toContainText("STAGE 2");
+    await expect.poll(() => page.evaluate(() => {
+      const local = JSON.parse(localStorage.getItem("kiosco-boricua-save-v1") ?? "{}");
+      return { level: local.level, stage: local.stage, stageOrders: local.stageOrders };
+    })).toEqual({ level: 1, stage: 2, stageOrders: 0 });
+  } finally {
+    await deleteTestAccount(userId);
+  }
+});
+
 test("offline stage advancement is restored to the account when the browser reconnects", async ({ page }) => {
   await page.setViewportSize({ width: 844, height: 390 });
   const initialSave = {
