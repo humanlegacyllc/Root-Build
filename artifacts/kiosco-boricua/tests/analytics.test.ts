@@ -5,6 +5,7 @@ import ts from 'typescript';
 import {
   getAnalyticsPreference,
   isAnalyticsEnabled,
+  OPTIONAL_ANALYTICS_EVENTS,
   setAnalyticsEnabled,
   setAnalyticsPreferenceSyncPending,
   trackEvent,
@@ -130,6 +131,21 @@ test('all app analytics payloads use the privacy-safe event contract', () => {
       }
     }
   }
+});
+
+test('the player-facing notice documents every optional event', () => {
+  const documentedEvents = OPTIONAL_ANALYTICS_EVENTS.map(({ name }) => name).sort();
+  assert.deepEqual(documentedEvents, [
+    'account_signup',
+    'checkout_cancel',
+    'checkout_start',
+    'device_removed',
+    'free_trial_completed',
+    'game_unlock_verified',
+    'unlock_offer_dismissed',
+    'unlock_offer_viewed',
+  ]);
+  assert.equal(new Set(documentedEvents).size, documentedEvents.length);
 });
 
 test('checkout starts retain the source of each unlock offer without identifiers', () => {

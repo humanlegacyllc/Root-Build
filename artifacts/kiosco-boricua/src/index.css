@@ -279,6 +279,12 @@
 .settings-account-section { margin: 14px 0 4px; padding: 13px; border: 1px solid #dfcda6; border-radius: 14px; background: #fffdf5; text-align: left; }
 .settings-analytics-section { margin: 12px 0; text-align: left; }
 .settings-analytics-section p { margin: 0 4px 7px; color: #648277; font-size: 11px; line-height: 1.45; }
+.settings-analytics-notice { margin: 8px 0 0; padding: 9px 11px; border: 1px solid #dfcda6; border-radius: 11px; background: #fffdf5; color: #365d49; text-align: left; font-size: 11px; line-height: 1.5; }
+.settings-analytics-notice summary { color: #28584a; cursor: pointer; font-weight: 800; }
+.settings-analytics-notice-content { padding-top: 8px; }
+.settings-analytics-notice-content p { margin: 0 0 8px; color: #648277; font-size: 11px; line-height: 1.5; }
+.settings-analytics-notice-content ul { display: grid; gap: 5px; margin: 0 0 9px; padding-left: 19px; }
+.settings-analytics-notice-content a { color: #287c55; font-weight: 700; text-decoration: underline; }
 .settings-account-section h3 { margin: 0 0 8px; color: #28584a; font: 800 14px 'Baloo 2', sans-serif; }
 .settings-account-section .account-email { margin: 0 0 8px; font-size: 12px; }
 .settings-account-section .account-status, .settings-account-section .account-error { margin: 7px 0; font-size: 11px; line-height: 1.4; }

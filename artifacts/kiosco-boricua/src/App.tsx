@@ -8,6 +8,7 @@ import { getNextProgression, getProgressAfterUnlock } from './gameProgression';
 import {
   getAnalyticsPreference,
   isAnalyticsEnabled,
+  OPTIONAL_ANALYTICS_EVENTS,
   setAnalyticsEnabled,
   setAnalyticsPreferenceSyncPending,
   trackEvent,
@@ -2264,10 +2265,21 @@ function SettingsModal({ save, t, account, onPatch, onClose, onReset }: {
     <button className="setting-row" onClick={() => onPatch({ sound: !save.sound })} data-testid="sound-toggle"><span>{save.sound ? <Volume2 /> : <VolumeX />}{t.sound}</span><b className={save.sound ? 'switch-on' : ''}>{save.sound ? 'ON' : 'OFF'}</b></button>
     <button className="setting-row" onClick={() => onPatch({ music: !save.music })} data-testid="music-toggle"><span>{save.music ? <Volume2 /> : <VolumeX />}{t.music}</span><b className={save.music ? 'switch-on' : ''}>{save.music ? 'ON' : 'OFF'}</b></button>
     <div className="settings-analytics-section">
-      <p>Optional gameplay and purchase-flow events help improve the game. Events do not include account or payment IDs.</p>
+      <p>Optional gameplay and purchase-flow events help improve the game. Events do not include account, email, or payment IDs.</p>
       <button className="setting-row" onClick={account.onToggleAnalytics} aria-pressed={account.analyticsEnabled} data-testid="analytics-toggle">
         <span><Sparkles />Optional analytics</span><b className={account.analyticsEnabled ? 'switch-on' : ''}>{account.analyticsEnabled ? 'ON' : 'OFF'}</b>
       </button>
+      <details className="settings-analytics-notice" data-testid="analytics-privacy-notice">
+        <summary>What does optional analytics collect?</summary>
+        <div className="settings-analytics-notice-content">
+          <p>When enabled, Soul Food sends these event categories to Umami to understand how the game and its purchase flow are used:</p>
+          <ul>
+            {OPTIONAL_ANALYTICS_EVENTS.map((event) => <li key={event.name}><strong>{event.name.replaceAll('_', ' ')}:</strong> {event.purpose}</li>)}
+          </ul>
+          <p>Turning analytics off stops future optional events from being sent. It does not delete events already collected. When you are signed in, your choice is saved to your account; when signed out, it is saved in this browser on this device.</p>
+          <p>Umami's published retention depends on its hosting: Cloud data is retained for 6 months on Hobby, 2 years on Pro, and 5 years on Business; self-hosted data is kept until the site operator deletes it. We could not verify which hosting setup or plan is configured for Soul Food, so those periods are not a confirmed retention period for this game. <a href="https://docs.umami.is/docs/cloud/faq#how-long-is-my-analytics-data-retained" target="_blank" rel="noreferrer">Umami Cloud retention details</a> · <a href="https://docs.umami.is/docs/faq#8-how-long-is-data-retained" target="_blank" rel="noreferrer">self-hosted retention details</a>.</p>
+        </div>
+      </details>
     </div>
     <section className="settings-account-section" aria-labelledby="settings-account-title" data-testid="settings-account-section">
       <h3 id="settings-account-title">Account &amp; game access</h3>
