@@ -202,6 +202,11 @@ test("closing the server-verified unlocked dialog does not record an offer dismi
     await page.getByTestId("settings-unlock-button").click();
     await expect(page.getByTestId("unlock-modal")).toBeVisible();
 
+    const trialResult = await page.evaluate(async () => {
+      const response = await fetch("/api/game/trial-complete", { method: "POST", credentials: "include" });
+      return { ok: response.ok, body: await response.json() };
+    });
+    expect(trialResult).toMatchObject({ ok: true, body: { trialCompleted: true } });
     await db.insert(gameEntitlementsTable).values({
       userId,
       checkoutSessionId: `cs_test_${randomUUID()}`,
@@ -221,6 +226,20 @@ test("closing the server-verified unlocked dialog does not record an offer dismi
     await page.getByTestId("unlock-close").click();
 
     expect(await trackedEvents(page, "unlock_offer_dismissed")).toEqual([]);
+    await page.getByTestId("play-button").click();
+    await expect(page.getByTestId("game-screen")).toBeVisible();
+    await expect(page.getByTestId("unlock-modal")).toHaveCount(0);
+    await expect(page.locator(".progress-tab")).toContainText("LEVEL 1");
+    await expect(page.locator(".progress-tab")).toContainText("STAGE 2");
+
+    const access = await page.evaluate(async () => {
+      const response = await fetch("/api/game/access", { credentials: "include" });
+      return { ok: response.ok, body: await response.json() };
+    });
+    expect(access).toMatchObject({
+      ok: true,
+      body: { unlocked: true, trialCompleted: true },
+    });
   } finally {
     await deleteTestAccount(userId);
   }
