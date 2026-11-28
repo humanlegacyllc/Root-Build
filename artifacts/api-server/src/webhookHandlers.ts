@@ -1,4 +1,5 @@
 import { eq } from "drizzle-orm";
+import type Stripe from "stripe";
 import { db, gameAccountsTable } from "@workspace/db";
 import { getStripeWebhookSecret, getStripeSync, getUncachableStripeClient } from "./stripeClient";
 import { getEntitlementChange, qualifiesForFullGameEntitlement } from "./gameAccessPolicy";
@@ -8,6 +9,25 @@ import {
   restoreGameEntitlementAfterDisputeWin,
   revokeFullGameEntitlement,
 } from "./gameEntitlement";
+
+type DisputeSnapshot = Pick<Stripe.Dispute, "id" | "payment_intent" | "status">;
+
+export async function processClosedDispute(
+  eventDispute: Pick<Stripe.Dispute, "id">,
+  retrieveDispute: (disputeId: string) => Promise<DisputeSnapshot>,
+): Promise<void> {
+  // Read Stripe's current state so an old delivery cannot undo a newer result.
+  const dispute = await retrieveDispute(eventDispute.id);
+  const change = getEntitlementChange("charge.dispute.closed", dispute);
+  const paymentIntentId = typeof dispute.payment_intent === "string"
+    ? dispute.payment_intent
+    : dispute.payment_intent?.id;
+  if (paymentIntentId && change === "dispute_lost") {
+    await revokeFullGameEntitlement(paymentIntentId, change);
+  } else if (paymentIntentId && change === "dispute_won") {
+    await restoreGameEntitlementAfterDisputeWin(paymentIntentId);
+  }
+}
 
 export class WebhookHandlers {
   static async processWebhook(payload: Buffer, signature: string): Promise<void> {
@@ -31,17 +51,7 @@ export class WebhookHandlers {
     }
     if (event.type === "charge.dispute.closed") {
       const eventDispute = event.data.object;
-      // Read the current dispute state so an old delivery cannot undo a newer result.
-      const dispute = await stripe.disputes.retrieve(eventDispute.id);
-      const change = getEntitlementChange(event.type, dispute);
-      const paymentIntentId = typeof dispute.payment_intent === "string"
-        ? dispute.payment_intent
-        : dispute.payment_intent?.id;
-      if (paymentIntentId && change === "dispute_lost") {
-        await revokeFullGameEntitlement(paymentIntentId, change);
-      } else if (paymentIntentId && change === "dispute_won") {
-        await restoreGameEntitlementAfterDisputeWin(paymentIntentId);
-      }
+      await processClosedDispute(eventDispute, (disputeId) => stripe.disputes.retrieve(disputeId));
       return;
     }
     if (event.type !== "checkout.session.completed" && event.type !== "checkout.session.async_payment_succeeded") return;

@@ -12,9 +12,9 @@ import {
 import {
   grantFullGameEntitlement,
   getSupportEntitlementStatus,
-  restoreGameEntitlementAfterDisputeWin,
   revokeFullGameEntitlement,
 } from "../src/gameEntitlement.ts";
+import { processClosedDispute } from "../src/webhookHandlers.ts";
 
 const expected = {
   userId: "user_1",
@@ -211,7 +211,29 @@ test("database entitlement state survives refund, replacement purchase, and disp
     assert.equal(afterOldEventReplay?.revokedAt, null);
 
     await grantFullGameEntitlement(disputeUserId, checkout(`cs_dispute_${suffix}`, `pi_dispute_${suffix}`));
-    await revokeFullGameEntitlement(`pi_dispute_${suffix}`, "dispute_lost");
+    const disputeId = `dp_dispute_${suffix}`;
+    const disputeSnapshot = (status: "lost" | "won") => ({
+      id: disputeId,
+      payment_intent: `pi_dispute_${suffix}`,
+      status,
+    });
+    const deliverClosedDispute = async (
+      eventStatus: "lost" | "won",
+      currentStatus: "lost" | "won",
+    ) => processClosedDispute(disputeSnapshot(eventStatus), async (requestedDisputeId) => {
+      assert.equal(requestedDisputeId, disputeId);
+      return disputeSnapshot(currentStatus);
+    });
+
+    // An old lost delivery must not revoke access after Stripe says the dispute was won.
+    await deliverClosedDispute("lost", "won");
+    assert.deepEqual(await getSupportEntitlementStatus(disputeUserId), {
+      unlocked: true,
+      accessRevokedReason: null,
+    });
+
+    // An old won delivery must not restore access after Stripe says the dispute was lost.
+    await deliverClosedDispute("won", "lost");
     assert.deepEqual(await getSupportEntitlementStatus(disputeUserId), {
       unlocked: false,
       accessRevokedReason: "dispute_lost",
@@ -219,7 +241,9 @@ test("database entitlement state survives refund, replacement purchase, and disp
     const [lostDispute] = await db.select().from(gameEntitlementsTable)
       .where(eq(gameEntitlementsTable.userId, disputeUserId));
     assert.equal(lostDispute?.revocationReason, "dispute_lost");
-    await restoreGameEntitlementAfterDisputeWin(`pi_dispute_${suffix}`);
+
+    // A later current win restores access even when its delivery carries an old lost state.
+    await deliverClosedDispute("lost", "won");
     assert.deepEqual(await getSupportEntitlementStatus(disputeUserId), {
       unlocked: true,
       accessRevokedReason: null,
@@ -234,8 +258,13 @@ test("database entitlement state survives refund, replacement purchase, and disp
       checkout(`cs_full_refund_dispute_${suffix}`, `pi_full_refund_dispute_${suffix}`),
     );
     await revokeFullGameEntitlement(`pi_full_refund_dispute_${suffix}`, "full_refund");
-    await revokeFullGameEntitlement(`pi_full_refund_dispute_${suffix}`, "dispute_lost");
-    await restoreGameEntitlementAfterDisputeWin(`pi_full_refund_dispute_${suffix}`);
+    const fullRefundDispute = (status: "lost" | "won") => ({
+      id: `dp_full_refund_${suffix}`,
+      payment_intent: `pi_full_refund_dispute_${suffix}`,
+      status,
+    });
+    await processClosedDispute(fullRefundDispute("won"), async () => fullRefundDispute("lost"));
+    await processClosedDispute(fullRefundDispute("lost"), async () => fullRefundDispute("won"));
     const [fullRefundStillRevoked] = await db.select().from(gameEntitlementsTable)
       .where(and(
         eq(gameEntitlementsTable.userId, refundedDisputeUserId),
