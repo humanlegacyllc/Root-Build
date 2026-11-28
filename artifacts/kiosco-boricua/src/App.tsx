@@ -1095,6 +1095,7 @@ function GameApplication() {
   const [checkoutBusy, setCheckoutBusy] = useState(false);
   const [checkoutMessage, setCheckoutMessage] = useState('');
   const [unlockOfferSource, setUnlockOfferSource] = useState<'trial_completion' | 'game_start' | 'settings_menu' | null>(null);
+  const unlockOfferDismissalPendingRef = useRef(false);
   const [portraitMode, setPortraitMode] = useState(() => window.matchMedia('(orientation: portrait)').matches);
   const [room, setRoom] = useState<'front' | 'back'>(session.room || 'front');
   const [order, setOrder] = useState<Slot[]>(session.order || newOrder(loadSave().level));
@@ -1782,11 +1783,14 @@ function GameApplication() {
   const orderComplete = order.length > 0 && order.every((_, i) => placed[i]);
   const stockStatus = (s: Supply) => s.qty === 0 ? 'OUT' : s.qty <= 3 ? 'CRITICAL' : s.qty <= 7 ? 'LOW' : 'ENOUGH';
   const showUnlockOffer = (source: 'trial_completion' | 'game_start' | 'settings_menu') => {
+    unlockOfferDismissalPendingRef.current = true;
     setUnlockOfferSource(source);
     trackEvent('unlock_offer_viewed', { product: 'full_game', source });
     setModal('unlock');
   };
   const recordUnlockOfferDismissal = () => {
+    if (!unlockOfferDismissalPendingRef.current) return;
+    unlockOfferDismissalPendingRef.current = false;
     if (unlockOfferSource && !access?.unlocked) {
       trackEvent('unlock_offer_dismissed', { product: 'full_game', source: unlockOfferSource });
     }
@@ -2125,7 +2129,7 @@ function GameApplication() {
     {modal === 'unlock' && <UnlockModal
       onClose={() => { recordUnlockOfferDismissal(); setModal(null); setPaused(false); }}
       onUnlock={startCheckout}
-      onManageDevices={() => { setUnlockOfferSource(null); setModal('settings'); setShowDevices(true); }}
+      onManageDevices={() => { unlockOfferDismissalPendingRef.current = false; setUnlockOfferSource(null); setModal('settings'); setShowDevices(true); }}
       checkoutPending={checkoutBusy}
       checkoutMessage={checkoutMessage}
       unlocked={Boolean(access?.unlocked)}
@@ -2279,7 +2283,7 @@ function GameApplication() {
       onUnlock={startCheckout}
       checkoutPending={checkoutBusy}
       checkoutMessage={checkoutMessage}
-      onManageDevices={() => { setUnlockOfferSource(null); setModal('settings'); setShowDevices(true); setPaused(true); }}
+      onManageDevices={() => { unlockOfferDismissalPendingRef.current = false; setUnlockOfferSource(null); setModal('settings'); setShowDevices(true); setPaused(true); }}
       unlocked={Boolean(access?.unlocked)}
       accessRevokedReason={access?.accessRevokedReason ?? null}
     />}

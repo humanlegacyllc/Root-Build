@@ -138,6 +138,27 @@ test("closing the offer from settings records one settings dismissal", async ({ 
   }
 });
 
+test("repeated rapid close activations record only one offer dismissal", async ({ page }) => {
+  const userId = await openSignedInGame(page);
+  try {
+    await page.getByTestId("settings-button").click();
+    await page.getByTestId("settings-unlock-button").click();
+    const closeButton = page.getByTestId("unlock-close");
+    await expect(closeButton).toBeVisible();
+
+    await closeButton.evaluate((button) => {
+      for (let click = 0; click < 3; click += 1) {
+        button.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+      }
+    });
+
+    await expect(page.getByTestId("unlock-modal")).toHaveCount(0);
+    await expectOneDismissal(page, "settings_menu");
+  } finally {
+    await deleteTestAccount(userId);
+  }
+});
+
 test("reopening the offer from settings after device management uses the settings source", async ({ page }) => {
   const userId = await openSignedInGame(page);
   try {
