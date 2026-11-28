@@ -354,7 +354,7 @@ router.post("/game/checkout", async (req, res): Promise<void> => {
   const checkout = await stripe.checkout.sessions.create({
     mode: "payment",
     customer: customerId,
-    allowed_payment_method_types: ["card"],
+    // Let Stripe's Managed Payments configuration select compatible methods.
     line_items: [{ price: priceId, quantity: 1 }],
     client_reference_id: userId,
     metadata: { userId, sku: FULL_GAME_SKU },

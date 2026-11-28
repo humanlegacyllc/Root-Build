@@ -221,6 +221,7 @@ test("a fourth device is blocked until one registered device is removed", async 
       return { status: response.status, body: await response.json() };
     });
     expect(initial.status).toBe(200);
+    expect(initial.body.registeredDevices).toHaveLength(1);
 
     for (let index = 0; index < 3; index += 1) {
       const device = await signInAnotherDevice(browser, userId);

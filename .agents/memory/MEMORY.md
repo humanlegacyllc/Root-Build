@@ -2,10 +2,11 @@
 - [Game art direction](game-art-direction.md) — match the dimensional cartoon signage reference; use matching room banners and single-column food tiles.
 - [Dependency update safety](dependency-update-safety.md) — pnpm updates can rewrite workspace YAML and strip comments; preserve the release-age protection and its rationale.
 - [Mobile game controls](mobile-game-controls.md) — require landscape play, preserve touch scrolling, and keep Level 1–3 menu columns in the clarified order.
-- [Freemium game progression](freemium-game-progression.md) — keep three Level 1 stages playable before the $3.99 unlock; Level 2 adds Sauces and Level 3 Desserts.
+- [Freemium game progression](freemium-game-progression.md) — limit the trial to Level 1, Stage 1; the $3.99 unlock follows an account across at most three devices.
 - [Stockroom supply rotation](stockroom-supply-rotation.md) — keep the Back End to at most 55 visible ingredient rows per stage and include current-order needs.
 - [Stripe connector credential shape](stripe-connector-credential-shape.md) — the connected Stripe API exposes its server key as `settings.secret`; StripeSync persists webhook secrets in its managed table.
 - [Unclaimed Stripe sandbox webhooks](unclaimed-stripe-sandbox-webhooks.md) — a paid checkout can leave automatic delivery pending; a signed replay verifies the app handler but not delivery.
+- [Stripe Managed Payments](stripe-managed-payments.md) — preserve the connected account's merchant-of-record configuration; keep tax-inclusive pricing consistent with exact-amount verification.
 - [Game save conflicts](game-save-conflicts.md) — stale-save 409 responses carry the latest save envelope and must be parsed so clients can merge and retry.
 - [Refunded game access](game-refund-access-policy.md) — full refunds and lost disputes revoke access; winning disputes restore it unless a full refund occurred.
 - [Optional analytics preference](optional-analytics-preference.md) — use account preference when signed in, keep signed-out choice local, and gate optional events until settings sync.

@@ -60,6 +60,13 @@ export async function signInTestUser(page: Page, userId: string): Promise<void> 
     null,
     { timeout: 30_000 },
   );
+  // Observe the app's initial registration request instead of sending a second
+  // cookie-less request in parallel, which would register a phantom device.
+  const accessReady = page.waitForResponse((response) =>
+    new URL(response.url()).pathname === "/api/game/access" &&
+    (response.status() === 200 || response.status() === 403),
+    { timeout: 30_000 },
+  );
   await page.evaluate(async (ticket) => {
     const clerk = (window as Window & { Clerk?: any }).Clerk;
     if (!clerk?.client?.signIn || !clerk.setActive) throw new Error("Clerk sign-in is unavailable in the browser.");
@@ -70,10 +77,7 @@ export async function signInTestUser(page: Page, userId: string): Promise<void> 
     await clerk.setActive({ session: attempt.createdSessionId });
   }, signInToken.token);
   await page.getByTestId("play-button").waitFor({ state: "visible", timeout: 30_000 });
-  await page.waitForFunction(async () => {
-    const response = await fetch("/api/game/access", { credentials: "include" });
-    return response.status === 200 || response.status === 403;
-  }, null, { timeout: 30_000 });
+  await accessReady;
 }
 
 export async function deleteTestAccount(userId: string): Promise<void> {

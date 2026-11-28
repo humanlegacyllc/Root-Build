@@ -1,5 +1,5 @@
 import { eq } from "drizzle-orm";
-import { expect, test, type Browser, type Frame, type Page } from "@playwright/test";
+import { expect, test, type Browser, type Page } from "@playwright/test";
 import type Stripe from "stripe";
 import { db, gameAccountsTable, gameEntitlementsTable } from "@workspace/db";
 import { createTestAccount, deleteTestAccount, signInTestUser } from "./test-account";
@@ -13,6 +13,10 @@ test.skip(
 test("a paid hosted test checkout unlocks the same account on a second device", async ({ page, browser }) => {
   test.setTimeout(180_000);
 
+  const stripe = await getUncachableStripeClient();
+  const modeCheck = await stripe.prices.list({ limit: 1 });
+  expect(modeCheck.data.length).toBeGreaterThan(0);
+  expect(modeCheck.data.every((price) => price.livemode === false), "Never submit a real payment in this test").toBe(true);
   const userId = await createTestAccount(page, false);
   let secondDevice: { context: Awaited<ReturnType<Browser["newContext"]>>; page: Page } | undefined;
   let otherAccountId: string | undefined;
@@ -23,49 +27,56 @@ test("a paid hosted test checkout unlocks the same account on a second device", 
     await page.getByTestId("checkout-button").click();
     await expect(page).toHaveURL(/checkout\.stripe\.com/, { timeout: 30_000 });
 
+    // Current Managed Payments hosted UI: "Email" + "Payment method" headings, card row "Pay with card".
     const getPaymentFrame = async () => {
       for (const frame of page.frames()) {
         const text = await frame.locator("body").innerText().catch(() => "");
-        if (text.includes("Contact information") && text.includes("Payment method")) return frame;
+        if (text.includes("Payment method") && text.includes("Email")) return frame;
       }
       return undefined;
     };
     await expect.poll(async () => Boolean(await getPaymentFrame()), { timeout: 30_000 }).toBe(true);
     const paymentFrame = await getPaymentFrame();
     if (!paymentFrame) throw new Error("Stripe Checkout payment form did not finish loading.");
-    await paymentFrame.getByRole("button", { name: "Card" }).click();
 
-    const fillField = async (name: RegExp, selectors: string[], value: string) => {
-      const frames: Frame[] = page.frames();
-      for (const frame of frames) {
-        const labeled = frame.getByLabel(name).first();
-        if (await labeled.count()) {
-          await labeled.fill(value);
-          return;
-        }
-        for (const selector of selectors) {
-          const input = frame.locator(selector).first();
-          if (await input.count()) {
-            await input.fill(value);
-            return;
-          }
-        }
-      }
-      throw new Error(`Stripe Checkout did not expose the ${name.source} field.`);
-    };
+    // The "Pay with card" accordion button is zero-sized and overlaid by the Card row,
+    // so expand the card form by clicking the visible Card row.
+    const cardRow = paymentFrame.locator("#payment-method-label-card");
+    await expect(cardRow).toBeAttached({ timeout: 15_000 });
+    const cardRowBox = await cardRow.boundingBox();
+    if (!cardRowBox) throw new Error("Stripe Checkout Card payment option is not visible.");
+    await page.mouse.click(cardRowBox.x + cardRowBox.width / 2, cardRowBox.y + cardRowBox.height / 2);
+    await expect(paymentFrame.locator("#cardNumber")).toBeVisible({ timeout: 15_000 });
 
-    const email = paymentFrame.getByLabel(/email/i).first();
-    await email.fill("checkout-smoke@example.com");
-    await fillField(/card number/i, ['input[autocomplete="cc-number"]', 'input[name="cardnumber"]'], "4242424242424242");
-    await fillField(/expiration/i, ['input[autocomplete="cc-exp"]', 'input[name="exp-date"]'], "1234");
-    await fillField(/security code|cvc/i, ['input[autocomplete="cc-csc"]', 'input[name="cvc"]'], "123");
-    await fillField(/name on card/i, ['input[autocomplete="cc-name"]', 'input[name="name"]'], "Test Card");
-    await fillField(/zip code/i, ['input[autocomplete="billing postal-code"]', 'input[name="postalCode"]'], "10001");
-    const saveWithLink = paymentFrame.getByRole("checkbox", { name: /save my information for faster checkout/i });
-    await saveWithLink.uncheck();
+    const manualAddress = paymentFrame.getByRole("button", { name: "Enter address manually" });
+    if (await manualAddress.isVisible().catch(() => false)) await manualAddress.click();
+    await expect(paymentFrame.locator("#billingAddressLine1")).toBeVisible({ timeout: 10_000 });
+
+    await paymentFrame.locator("#email").fill("checkout-smoke@example.com");
+    await paymentFrame.locator("#cardNumber").fill("4242424242424242");
+    await paymentFrame.locator("#cardExpiry").fill("1234");
+    await paymentFrame.locator("#cardCvc").fill("123");
+    await paymentFrame.locator("#billingName").fill("Test Card");
+    await paymentFrame.locator("#billingAddressLine1").fill("1 Test Street");
+    await paymentFrame.locator("#billingLocality").fill("Testville");
+    await paymentFrame.locator("#billingPostalCode").fill("10001");
+    await paymentFrame.locator("#billingAdministrativeArea").selectOption("NY");
+    const saveWithLink = paymentFrame.locator("#enableStripePass");
+    if (await saveWithLink.isChecked()) await saveWithLink.uncheck();
     await expect(saveWithLink).not.toBeChecked();
 
-    const payButton = paymentFrame.getByRole("button", { name: /pay/i }).last();
+    // Before paying, confirm the hosted session is a test-mode, open $3.99 USD session for this account.
+    const checkoutSessionId = new URL(page.url()).pathname.match(/cs_[A-Za-z0-9_]+/)?.[0];
+    if (!checkoutSessionId) throw new Error("Stripe Checkout session id is missing from the hosted URL.");
+    const preflightSession = await stripe.checkout.sessions.retrieve(checkoutSessionId);
+    expect(preflightSession.livemode, "Checkout must be a test-mode session").toBe(false);
+    expect(preflightSession.amount_total).toBe(399);
+    expect(preflightSession.currency).toBe("usd");
+    expect(preflightSession.status).toBe("open");
+    expect(preflightSession.metadata?.userId).toBe(userId);
+    console.log(`Preflight Stripe checkout session ${checkoutSessionId}: livemode=false amount_total=399 currency=usd`);
+
+    const payButton = paymentFrame.getByTestId("hosted-payment-submit-button");
     const successReturn = page.waitForURL((url) =>
       url.searchParams.get("checkout") === "success" && Boolean(url.searchParams.get("session_id")),
       { timeout: 90_000 },
@@ -73,14 +84,23 @@ test("a paid hosted test checkout unlocks the same account on a second device", 
     await payButton.click();
     await successReturn;
 
-    const stripe = await getUncachableStripeClient();
-    const completedEvents = await stripe.events.list({ types: ["checkout.session.completed"], limit: 100 });
-    const completedEvent = completedEvents.data.find((event) => {
-      const session = event.data.object as Stripe.Checkout.Session;
-      return session.metadata?.userId === userId && session.payment_status === "paid";
-    });
+    const findPaidCompletedEvent = async () => {
+      const completedEvents = await stripe.events.list({ types: ["checkout.session.completed"], limit: 100 });
+      return completedEvents.data.find((event) => {
+        const session = event.data.object as Stripe.Checkout.Session;
+        return session.id === checkoutSessionId && session.payment_status === "paid";
+      });
+    };
+    let completedEvent = await findPaidCompletedEvent();
+    for (let attempt = 0; !completedEvent && attempt < 30; attempt += 1) {
+      await new Promise((resolve) => setTimeout(resolve, 2_000));
+      completedEvent = await findPaidCompletedEvent();
+    }
     if (!completedEvent) throw new Error("Stripe did not create a paid Checkout Session event for this account.");
     const paidSession = completedEvent.data.object as Stripe.Checkout.Session;
+    console.log(
+      `Paid Stripe checkout session ${paidSession.id}: status=${paidSession.status} payment_status=${paidSession.payment_status} livemode=${paidSession.livemode} amount_total=${paidSession.amount_total} event=${completedEvent.id} pending_webhooks=${completedEvent.pending_webhooks}`,
+    );
 
     // Recovery must grant access from Stripe's live session even before webhook delivery.
     await expect.poll(async () => {
@@ -93,7 +113,7 @@ test("a paid hosted test checkout unlocks the same account on a second device", 
       return rows[0]?.checkoutSessionId;
     }, { timeout: 30_000, intervals: [500, 1_000, 2_000] }).toBe(paidSession.id);
 
-    await expect(page.getByTestId("access-status")).toContainText("Full game unlocked", { timeout: 30_000 });
+    await expect(page.getByTestId("unlock-modal")).toContainText("Full game unlocked", { timeout: 30_000 });
 
     const endpoints = await stripe.webhookEndpoints.list({ limit: 100 });
     const webhookEndpoint = endpoints.data.find((endpoint) =>

@@ -13,6 +13,8 @@ async function seedFullGameProduct() {
   const product = existing.data[0] ?? await stripe.products.create({
     name: "Soul Food — Full Game Unlock",
     description: "One-time unlock of all remaining stages and levels, including Sauces, Desserts, expanded menus, and future standard levels. Use on up to three registered devices.",
+    // Permanent-access video game; required by Stripe Managed Payments.
+    tax_code: "txcd_10201000",
     metadata: { sku },
   }, { idempotencyKey: "soul-food-full-game-product-v1" });
 
@@ -27,6 +29,8 @@ async function seedFullGameProduct() {
     product: product.id,
     unit_amount: priceCents,
     currency: "usd",
+    // Keep the advertised $3.99 total when Managed Payments calculates tax.
+    tax_behavior: "inclusive",
   }, { idempotencyKey: "soul-food-full-game-price-usd-399-v1" });
 
   // Report identifiers only; no payment credentials are read or printed.
