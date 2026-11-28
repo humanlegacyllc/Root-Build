@@ -382,6 +382,14 @@ router.post("/game/checkout/recover", async (req, res): Promise<void> => {
     res.status(404).json({ error: "This payment could not be verified for this account." });
     return;
   }
+  if (verification.session.status === "expired") {
+    res.status(410).json({
+      error: "This Checkout Session has expired.",
+      unlocked: false,
+      recovered: false,
+    });
+    return;
+  }
   if (!verification.paid) {
     res.status(202).json({ unlocked: false, recovered: false });
     return;

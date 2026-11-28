@@ -283,6 +283,49 @@ test("a paid hosted test checkout unlocks the same account on a second device", 
     expect(await entitlementSnapshot(otherAccountId)).toBeNull();
     expect(await entitlementSnapshot(userId)).toEqual(ownerEntitlementBefore);
 
+    // An expired session can still match every account and purchase field, but
+    // it must remain locked and must not create or change an entitlement.
+    const [otherAccountBeforeExpiry] = await db.select({
+      stripeCustomerId: gameAccountsTable.stripeCustomerId,
+    }).from(gameAccountsTable)
+      .where(eq(gameAccountsTable.userId, otherAccountId))
+      .limit(1);
+    const expiredSession = await stripe.checkout.sessions.expire(pendingSession!.id);
+    expect(expiredSession.status).toBe("expired");
+    expect(expiredSession.payment_status).toBe("unpaid");
+    expect(expiredSession.mode).toBe("payment");
+    expect(expiredSession.amount_total).toBe(399);
+    expect(expiredSession.currency).toBe("usd");
+    expect(expiredSession.metadata).toMatchObject({ userId: otherAccountId, sku: "soul-food-full-game" });
+    expect(expiredSession.client_reference_id).toBe(otherAccountId);
+    expect(typeof expiredSession.customer === "string"
+      ? expiredSession.customer
+      : expiredSession.customer?.id).toBe(otherAccountBeforeExpiry?.stripeCustomerId);
+    const expiredLineItems = await stripe.checkout.sessions.listLineItems(expiredSession.id, { limit: 2 });
+    expect(expiredLineItems.data).toHaveLength(1);
+    expect(expiredLineItems.data[0]).toMatchObject({
+      quantity: 1,
+      amount_total: 399,
+      currency: "usd",
+    });
+    const expiredRecovery = await otherDevice.page.evaluate(async (sessionId) => {
+      const response = await fetch("/api/game/checkout/recover", {
+        method: "POST",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ sessionId }),
+      });
+      return { status: response.status, body: await response.json() };
+    }, expiredSession.id);
+    expect(expiredRecovery.status).toBe(410);
+    expect(expiredRecovery.body).toMatchObject({
+      error: "This Checkout Session has expired.",
+      unlocked: false,
+      recovered: false,
+    });
+    expect(await entitlementSnapshot(otherAccountId)).toBeNull();
+    expect(await entitlementSnapshot(userId)).toEqual(ownerEntitlementBefore);
+
     const firstDeviceAccess = await page.evaluate(async () => {
       const response = await fetch("/api/game/access", { credentials: "include" });
       return response.json();
