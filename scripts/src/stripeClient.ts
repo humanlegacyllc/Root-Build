@@ -17,8 +17,15 @@ async function getStripeSecretKey(): Promise<string> {
   const settings = data.items?.[0]?.settings;
   const secretKey = settings?.secret_key ?? settings?.secret;
   if (!secretKey) throw new Error("The connected Stripe integration has no secret key.");
-  if (!secretKey.startsWith("sk_test_") && !secretKey.startsWith("rk_test_")) {
-    throw new Error("Full-game product setup is restricted to Stripe test-mode credentials.");
+  const isTestKey = secretKey.startsWith("sk_test_") || secretKey.startsWith("rk_test_");
+  const isLiveKey = secretKey.startsWith("sk_live_") || secretKey.startsWith("rk_live_");
+  const isProduction = process.env.NODE_ENV === "production";
+  if (isProduction ? !isLiveKey : !isTestKey) {
+    throw new Error(
+      isProduction
+        ? "Full-game product setup requires Stripe live-mode credentials."
+        : "Full-game product setup is restricted to Stripe test-mode credentials.",
+    );
   }
   return secretKey;
 }
