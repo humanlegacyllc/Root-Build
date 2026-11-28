@@ -9,7 +9,7 @@ import {
   UpdateGameSaveBody,
   UpdateGameSaveResponse,
 } from "@workspace/api-zod";
-import { db, gameAccountsTable, gameDevicesTable, gameEntitlementsTable, gameSavesTable } from "@workspace/db";
+import { db, gameAccountsTable, gameDevicesTable, gameEntitlementsTable, gameSavesTable, gameSupportLookupAuditsTable } from "@workspace/db";
 import { getUncachableStripeClient } from "../stripeClient";
 import { canRegisterAnotherDevice, DEVICE_LIMIT, FULL_GAME_SKU, isAuthorizedSupportUser } from "../gameAccessPolicy";
 import {
@@ -162,25 +162,39 @@ router.get("/game/support/entitlements/:userId", async (req, res): Promise<void>
   const supportUserId = getUserId(req, res);
   if (!supportUserId) return;
 
+  const userId = Array.isArray(req.params.userId) ? req.params.userId[0] : req.params.userId;
+  const targetUserId = userId ?? "";
+  const recordLookup = async (outcome: "success" | "denied") => {
+    await db.insert(gameSupportLookupAuditsTable).values({
+      staffUserId: supportUserId,
+      targetUserId,
+      outcome,
+    });
+  };
+
   const configuredSupportUserIds = process.env.SOUL_FOOD_SUPPORT_USER_IDS;
   if (!configuredSupportUserIds?.trim()) {
+    await recordLookup("denied");
     res.status(503).json({ error: "Support lookup is not configured." });
     return;
   }
   if (!isAuthorizedSupportUser(supportUserId, configuredSupportUserIds)) {
+    await recordLookup("denied");
     res.status(403).json({ error: "You are not authorized to look up game access." });
     return;
   }
 
-  const userId = Array.isArray(req.params.userId) ? req.params.userId[0] : req.params.userId;
   if (!userId || userId.length > 255 || userId.trim() !== userId || /\s/.test(userId)) {
+    await recordLookup("denied");
     res.status(400).json({ error: "A valid account ID is required." });
     return;
   }
 
+  const entitlementStatus = await getSupportEntitlementStatus(userId);
+  await recordLookup("success");
   res.json({
     accountId: userId,
-    ...await getSupportEntitlementStatus(userId),
+    ...entitlementStatus,
   });
 });
 
