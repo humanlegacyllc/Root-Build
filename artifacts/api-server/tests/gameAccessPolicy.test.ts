@@ -149,6 +149,7 @@ test("database entitlement state survives refund, replacement purchase, and disp
     const [stillRefunded] = await db.select().from(gameEntitlementsTable)
       .where(eq(gameEntitlementsTable.userId, refundedUserId));
     assert.equal(stillRefunded?.checkoutSessionId, originalPurchase.id);
+    assert.ok(stillRefunded?.revokedAt);
     assert.equal(stillRefunded?.revocationReason, "full_refund");
 
     assert.equal((await grantFullGameEntitlement(refundedUserId, replacementPurchase)).unlocked, true);

@@ -11,7 +11,7 @@ test.skip(
 );
 
 test("a paid hosted test checkout unlocks the same account on a second device", async ({ page, browser }) => {
-  test.setTimeout(180_000);
+  test.setTimeout(240_000);
 
   const stripe = await getUncachableStripeClient();
   const modeCheck = await stripe.prices.list({ limit: 1 });
@@ -287,6 +287,67 @@ test("a paid hosted test checkout unlocks the same account on a second device", 
     });
     expect(secondDeviceAccess).toMatchObject({ unlocked: true, maxDevices: 3 });
     expect(secondDeviceAccess.registeredDevices).toHaveLength(2);
+
+    const paymentIntentId = typeof paidSession.payment_intent === "string"
+      ? paidSession.payment_intent
+      : paidSession.payment_intent?.id;
+    if (!paymentIntentId) throw new Error("The paid Checkout Session has no payment intent.");
+    await stripe.refunds.create({ payment_intent: paymentIntentId });
+    const isFullRefundForPurchase = (event: Stripe.Event) => {
+      const charge = event.data.object as Stripe.Charge;
+      const eventPaymentIntentId = typeof charge.payment_intent === "string"
+        ? charge.payment_intent
+        : charge.payment_intent?.id;
+      return eventPaymentIntentId === paymentIntentId &&
+        charge.amount > 0 &&
+        charge.amount_refunded >= charge.amount;
+    };
+    await expect.poll(async () => {
+      const refundEvents = await stripe.events.list({ types: ["charge.refunded"], limit: 100 });
+      return refundEvents.data.some(isFullRefundForPurchase);
+    }, { timeout: 30_000, intervals: [500, 1_000, 2_000] }).toBe(true);
+
+    const refundEvents = await stripe.events.list({ types: ["charge.refunded"], limit: 100 });
+    const refundEvent = refundEvents.data.find(isFullRefundForPurchase);
+    if (!refundEvent) throw new Error("Stripe did not create a full-refund event for the test purchase.");
+
+    const deliverEvent = async (event: Stripe.Event) => {
+      const payload = JSON.stringify(event);
+      const signature = stripe.webhooks.generateTestHeaderString({
+        payload,
+        secret: await getStripeWebhookSecret(),
+      });
+      return fetch(webhookEndpoint.url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "Stripe-Signature": signature },
+        body: payload,
+      });
+    };
+
+    const refundResponse = await deliverEvent(refundEvent);
+    expect(refundResponse.status).toBe(200);
+    await expect.poll(async () => {
+      const entitlement = await entitlementSnapshot(userId);
+      return entitlement?.revocationReason === "full_refund" && Boolean(entitlement.revokedAt);
+    }, { timeout: 30_000, intervals: [500, 1_000, 2_000] }).toBe(true);
+
+    const lateCheckoutResponse = await deliverEvent(completedEvent);
+    expect(lateCheckoutResponse.status).toBe(200);
+    const lockedEntitlement = await entitlementSnapshot(userId);
+    expect(lockedEntitlement).toMatchObject({
+      checkoutSessionId: paidSession.id,
+      paymentIntentId,
+      revocationReason: "full_refund",
+    });
+    expect(lockedEntitlement?.revokedAt).toBeTruthy();
+    const lockedAccess = await page.evaluate(async () => {
+      const response = await fetch("/api/game/access", { credentials: "include" });
+      return response.json();
+    });
+    expect(lockedAccess).toMatchObject({
+      unlocked: false,
+      accessRevokedReason: "full_refund",
+    });
   } finally {
     if (secondDevice) await secondDevice.context.close();
     if (otherDevice) await otherDevice.context.close();
