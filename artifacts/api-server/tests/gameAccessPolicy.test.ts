@@ -122,7 +122,8 @@ test("database entitlement state survives refund, replacement purchase, and disp
   const refundedUserId = `entitlement-refund-${suffix}`;
   const disputeUserId = `entitlement-dispute-${suffix}`;
   const refundedDisputeUserId = `entitlement-refunded-dispute-${suffix}`;
-  const userIds = [refundedUserId, disputeUserId, refundedDisputeUserId];
+  const retryUserId = `entitlement-webhook-retry-${suffix}`;
+  const userIds = [refundedUserId, disputeUserId, refundedDisputeUserId, retryUserId];
   const checkout = (id: string, paymentIntentId: string) => ({
     id,
     payment_intent: paymentIntentId,
@@ -132,6 +133,32 @@ test("database entitlement state survives refund, replacement purchase, and disp
   try {
     const originalPurchase = checkout(`cs_original_${suffix}`, `pi_original_${suffix}`);
     const replacementPurchase = checkout(`cs_replacement_${suffix}`, `pi_replacement_${suffix}`);
+
+    const paidSession = checkout(`cs_paid_retry_${suffix}`, `pi_paid_retry_${suffix}`);
+    let syncAttempts = 0;
+    const deliverPaidWebhook = async () => {
+      syncAttempts += 1;
+      if (syncAttempts === 1) throw new Error("Temporary Stripe synchronization failure.");
+      return grantFullGameEntitlement(retryUserId, paidSession);
+    };
+
+    await assert.rejects(deliverPaidWebhook, /Temporary Stripe synchronization failure/);
+    assert.deepEqual(
+      await db.select().from(gameEntitlementsTable)
+        .where(eq(gameEntitlementsTable.userId, retryUserId)),
+      [],
+      "a failed synchronization must not create a partial entitlement",
+    );
+
+    assert.equal((await deliverPaidWebhook()).unlocked, true, "the retry should grant the paid session");
+    assert.equal((await deliverPaidWebhook()).unlocked, true, "a repeated delivery should remain idempotent");
+    const retryEntitlements = await db.select().from(gameEntitlementsTable)
+      .where(eq(gameEntitlementsTable.userId, retryUserId));
+    assert.equal(retryEntitlements.length, 1);
+    assert.equal(retryEntitlements[0]?.userId, retryUserId);
+    assert.equal(retryEntitlements[0]?.checkoutSessionId, paidSession.id);
+    assert.equal(retryEntitlements[0]?.paymentIntentId, `pi_paid_retry_${suffix}`);
+    assert.equal(retryEntitlements[0]?.stripeCustomerId, `cus_test_${suffix}`);
 
     assert.equal((await grantFullGameEntitlement(refundedUserId, originalPurchase)).unlocked, true);
     assert.deepEqual(await getSupportEntitlementStatus(refundedUserId), {

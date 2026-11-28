@@ -130,6 +130,23 @@ test("a paid hosted test checkout unlocks the same account on a second device", 
       payload,
       secret: await getStripeWebhookSecret(),
     });
+    const failedDelivery = await fetch(webhookEndpoint.url, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "Stripe-Signature": stripe.webhooks.generateTestHeaderString({
+          payload,
+          secret: "whsec_temporary_test_failure",
+        }),
+      },
+      body: payload,
+    });
+    expect(failedDelivery.ok, "the injected failed delivery must not be acknowledged").toBe(false);
+    expect(await db.select().from(gameEntitlementsTable)
+      .where(eq(gameEntitlementsTable.userId, userId))).toHaveLength(0);
+
+    // Recovery and a subsequent valid webhook delivery must converge on one
+    // entitlement for the paid session and its owning account.
     const [recoveryResult, webhookResponse] = await Promise.all([
       page.evaluate(async (sessionId) => {
         const response = await fetch("/api/game/checkout/recover", {
