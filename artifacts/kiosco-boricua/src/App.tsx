@@ -47,6 +47,7 @@ const SAVE_KEY = 'kiosco-boricua-save-v1';
 const LEGACY_SAVE_KEY = 'kiosco-boricua-pre-unlock-save-v1';
 const SAVE_OWNER_KEY = 'kiosco-boricua-save-owner-v1';
 const PENDING_SAVE_KEY = 'kiosco-boricua-pending-account-save-v1';
+const PLAY_AFTER_AUTH_KEY = 'soul-food-play-after-auth-v1';
 const basePath = import.meta.env.BASE_URL.replace(/\/$/, '');
 const clerkPublishableKey = publishableKeyFromHost(window.location.hostname, import.meta.env.VITE_CLERK_PUBLISHABLE_KEY);
 const clerkProxyUrl = import.meta.env.VITE_CLERK_PROXY_URL;
@@ -89,7 +90,12 @@ function stripBase(path: string): string {
 }
 
 function SignInPage() {
-  return <div className="auth-screen"><SignIn routing="path" path={`${basePath}/sign-in`} signUpUrl={`${basePath}/sign-up`} /></div>;
+  return <div className="auth-screen"><SignIn
+    routing="path"
+    path={`${basePath}/sign-in`}
+    signUpUrl={`${basePath}/sign-up`}
+    forceRedirectUrl={`${basePath}/?signin=success`}
+  /></div>;
 }
 
 function SignUpPage() {
@@ -1071,6 +1077,7 @@ function GameApplication() {
   const previousSavedStateRef = useRef(save);
   const [screen, setScreen] = useState<'home' | 'game'>('home');
   const [showAccountGate, setShowAccountGate] = useState(false);
+  const [resumePlayAfterAuth, setResumePlayAfterAuth] = useState(false);
   const [analyticsEnabled, setAnalyticsPreference] = useState(isAnalyticsEnabled);
   const analyticsPreferenceChangeRef = useRef(0);
   const analyticsPreferenceSyncedRef = useRef(0);
@@ -1507,10 +1514,16 @@ function GameApplication() {
   }, [isLoaded, user?.id]);
   useEffect(() => {
     if (!isLoaded || !user) return;
-    const signupResult = new URLSearchParams(window.location.search).get('signup');
-    if (signupResult !== 'success') return;
+    const search = new URLSearchParams(window.location.search);
+    const signupResult = search.get('signup') === 'success';
+    const signinResult = search.get('signin') === 'success';
+    if (!signupResult && !signinResult) return;
     window.history.replaceState({}, '', window.location.pathname);
-    trackEvent('account_signup', { method: 'clerk' });
+    if (signupResult) trackEvent('account_signup', { method: 'clerk' });
+    if (sessionStorage.getItem(PLAY_AFTER_AUTH_KEY) === '1') {
+      sessionStorage.removeItem(PLAY_AFTER_AUTH_KEY);
+      setResumePlayAfterAuth(true);
+    }
   }, [isLoaded, user?.id]);
   useEffect(() => {
     if (!isLoaded || !user) return;
@@ -1865,6 +1878,11 @@ function GameApplication() {
     }
     setScreen('game'); setModal(null); setPaused(false);
   };
+  useEffect(() => {
+    if (!resumePlayAfterAuth || !user || accessLoading || !access) return;
+    setResumePlayAfterAuth(false);
+    startGame();
+  }, [resumePlayAfterAuth, user?.id, accessLoading, access, startGame]);
   const openBack = () => { if (alert && lowStockCycleActive) setSupplyBonusPending(true); setRoom('back'); setAlert(false); setPurchase({}); setToast(''); };
   const totalPurchase = displaySupplies.reduce((sum, s) => sum + (purchase[s.id] || 0) * s.cost, 0);
   const completePurchase = () => {
@@ -2061,8 +2079,16 @@ function GameApplication() {
     />}
     {showAccountGate && !user && <AccountGateModal
       onClose={() => setShowAccountGate(false)}
-      onSignUp={() => { setShowAccountGate(false); setLocation('/sign-up'); }}
-      onSignIn={() => { setShowAccountGate(false); setLocation('/sign-in'); }}
+      onSignUp={() => {
+        sessionStorage.setItem(PLAY_AFTER_AUTH_KEY, '1');
+        setShowAccountGate(false);
+        setLocation('/sign-up');
+      }}
+      onSignIn={() => {
+        sessionStorage.setItem(PLAY_AFTER_AUTH_KEY, '1');
+        setShowAccountGate(false);
+        setLocation('/sign-in');
+      }}
     />}
     {modal === 'unlock' && <UnlockModal
       onClose={() => { recordUnlockOfferDismissal(); setModal(null); setPaused(false); }}

@@ -34,6 +34,28 @@ test("the home page keeps account options hidden until Play is selected", async 
   await expect(page.getByTestId("settings-account-section")).toContainText("Create account");
 });
 
+test("choosing account setup from Play carries the launch intent to sign-up", async ({ page }) => {
+  await page.goto("/");
+  await page.getByTestId("play-button").click();
+  await page.getByTestId("account-gate-sign-up").click();
+  await expect(page).toHaveURL(/\/sign-up/);
+  await expect.poll(() => page.evaluate(() => sessionStorage.getItem("soul-food-play-after-auth-v1"))).toBe("1");
+});
+
+test("returning from account setup starts the new player's Level 1 Stage 1 game", async ({ page }) => {
+  await page.setViewportSize({ width: 844, height: 390 });
+  const userId = await createTestAccount(page, false);
+  try {
+    await page.evaluate(() => sessionStorage.setItem("soul-food-play-after-auth-v1", "1"));
+    await page.goto("/?signup=success");
+    await expect(page.getByTestId("game-screen")).toBeVisible({ timeout: 15_000 });
+    await expect(page.locator(".progress-tab")).toContainText("LEVEL 1");
+    await expect(page.locator(".progress-tab")).toContainText("STAGE 1");
+  } finally {
+    await deleteTestAccount(userId);
+  }
+});
+
 async function finishOneOrder(page: Page) {
   for (const [foodId, slot] of [
     ["southern-fried-chicken", 0],
